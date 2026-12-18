@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { Circle, CircleMarker, MapContainer, TileLayer, useMap } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import type { GpsPosition } from './useGeolocation'
@@ -32,11 +32,14 @@ function Recenter({ position, recenterKey }: { position: GpsPosition | null; rec
 interface Props {
   position: GpsPosition | null
   recenterKey: number
+  className?: string
+  /** Extra layers (stop markers, click handlers…). */
+  children?: ReactNode
 }
 
-export function MapView({ position, recenterKey }: Props) {
+export function MapView({ position, recenterKey, className = 'absolute inset-0', children }: Props) {
   return (
-    <MapContainer center={DEFAULT_CENTER} zoom={6} zoomControl={false} className="absolute inset-0 z-0" style={{ background: '#161d1a' }}>
+    <MapContainer center={DEFAULT_CENTER} zoom={6} zoomControl={false} className={`${className} z-0`} style={{ background: '#161d1a' }}>
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -58,6 +61,7 @@ export function MapView({ position, recenterKey }: Props) {
         </>
       )}
       <Recenter position={position} recenterKey={recenterKey} />
+      {children}
     </MapContainer>
   )
 }

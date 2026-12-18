@@ -1,0 +1,51 @@
+import { useMemo } from 'react'
+import { Marker, Polyline, useMapEvents } from 'react-leaflet'
+import L from 'leaflet'
+import type { Parada } from '../types'
+
+function pinIcon(orden: number, selected: boolean): L.DivIcon {
+  return L.divIcon({
+    className: '',
+    html: `<div class="stop-pin${selected ? ' stop-pin--selected' : ''}">${orden}</div>`,
+    iconSize: [36, 36],
+    iconAnchor: [18, 18],
+  })
+}
+
+interface MarkersProps {
+  paradas: Parada[]
+  selectedId: string | null
+  onMove: (id: string, lat: number, lng: number) => void
+  onSelect: (id: string) => void
+}
+
+// Numbered, draggable markers joined by a line in creation order.
+export function StopMarkers({ paradas, selectedId, onMove, onSelect }: MarkersProps) {
+  const line = useMemo(() => paradas.map((p): [number, number] => [p.lat, p.lng]), [paradas])
+  return (
+    <>
+      {line.length > 1 && <Polyline positions={line} pathOptions={{ color: '#9ee939', weight: 4, opacity: 0.8 }} />}
+      {paradas.map((p) => (
+        <Marker
+          key={p.id}
+          position={[p.lat, p.lng]}
+          icon={pinIcon(p.orden, p.id === selectedId)}
+          draggable
+          zIndexOffset={p.id === selectedId ? 1000 : 0}
+          eventHandlers={{
+            dragend: (e) => {
+              const { lat, lng } = (e.target as L.Marker).getLatLng()
+              onMove(p.id, lat, lng)
+            },
+            click: () => onSelect(p.id),
+          }}
+        />
+      ))}
+    </>
+  )
+}
+
+export function MapClickHandler({ onClick }: { onClick: (lat: number, lng: number) => void }) {
+  useMapEvents({ click: (e) => onClick(e.latlng.lat, e.latlng.lng) })
+  return null
+}
