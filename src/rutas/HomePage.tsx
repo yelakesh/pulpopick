@@ -1,4 +1,4 @@
-import { useAuth } from '../auth/AuthContext'
+import { useAuth } from '../auth/authContext'
 
 // Placeholder until block 2 (route list).
 export function HomePage() {

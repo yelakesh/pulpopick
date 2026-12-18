@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Navigate } from 'react-router-dom'
-import { useAuth } from './AuthContext'
+import { useAuth } from './authContext'
 import { authErrorMessage } from './authErrors'
 import { isFirebaseConfigured } from '../firebase/config'
 import { BrandMark } from '../components/BrandMark'
