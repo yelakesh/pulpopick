@@ -2,6 +2,7 @@ import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './auth/AuthProvider'
 import { LoginPage } from './auth/LoginPage'
 import { ProtectedRoute } from './auth/ProtectedRoute'
+import { ModoRutaPage } from './modo-ruta/ModoRutaPage'
 import { RutaEditorPage } from './rutas/RutaEditorPage'
 import { RutasPage } from './rutas/RutasPage'
 
@@ -16,6 +17,7 @@ export default function App() {
           <Route element={<ProtectedRoute />}>
             <Route path="/" element={<RutasPage />} />
             <Route path="/ruta/nueva" element={<RutaEditorPage />} />
+            <Route path="/ruta/:id" element={<ModoRutaPage />} />
             <Route path="/ruta/:id/editar" element={<RutaEditorPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
