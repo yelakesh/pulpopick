@@ -10,8 +10,11 @@ const DEFAULT_CENTER: [number, number] = [40.4168, -3.7038]
 function Recenter({ position, recenterKey }: { position: GpsPosition | null; recenterKey: number }) {
   const map = useMap()
   const centered = useRef(false)
+  // The button effect must not re-run on every GPS update, so it reads the latest position from a ref.
+  const latest = useRef(position)
 
   useEffect(() => {
+    latest.current = position
     if (position && !centered.current) {
       centered.current = true
       map.setView([position.lat, position.lng], 18)
@@ -19,9 +22,9 @@ function Recenter({ position, recenterKey }: { position: GpsPosition | null; rec
   }, [map, position])
 
   useEffect(() => {
-    if (recenterKey > 0 && position) map.setView([position.lat, position.lng], Math.max(map.getZoom(), 17))
-    // Only react to the button press, not to every GPS update.
-  }, [recenterKey])
+    const current = latest.current
+    if (recenterKey > 0 && current) map.setView([current.lat, current.lng], Math.max(map.getZoom(), 17))
+  }, [map, recenterKey])
 
   return null
 }
