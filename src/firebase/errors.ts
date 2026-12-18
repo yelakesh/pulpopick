@@ -14,3 +14,10 @@ export function firestoreErrorMessage(error: unknown): string {
   }
   return 'Ha ocurrido un error con la base de datos. Inténtalo de nuevo.'
 }
+
+export function saveErrorMessage(error: unknown): string {
+  if (error instanceof FirebaseError && error.code === 'permission-denied') {
+    return 'Tu cuenta no tiene permiso para guardar rutas. Pide al administrador que te autorice.'
+  }
+  return 'No se ha podido guardar la ruta. Tus paradas siguen aquí: revisa la conexión y vuelve a pulsar Guardar.'
+}

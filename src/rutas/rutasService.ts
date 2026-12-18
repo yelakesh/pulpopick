@@ -1,6 +1,6 @@
-import { collection, deleteDoc, doc, onSnapshot, type Unsubscribe } from 'firebase/firestore'
+import { collection, deleteDoc, doc, getDoc, onSnapshot, serverTimestamp, setDoc, updateDoc, type DocumentReference, type Unsubscribe } from 'firebase/firestore'
 import { db } from '../firebase/config'
-import type { Ruta } from '../types'
+import type { Parada, Ruta } from '../types'
 
 const rutasCollection = collection(db, 'rutas')
 
@@ -23,4 +23,23 @@ export function subscribeToRutas(
 
 export function deleteRuta(id: string): Promise<void> {
   return deleteDoc(doc(db, 'rutas', id))
+}
+
+export async function getRuta(id: string): Promise<Ruta | null> {
+  const snapshot = await getDoc(doc(db, 'rutas', id))
+  return snapshot.exists() ? { ...(snapshot.data() as Omit<Ruta, 'id'>), id: snapshot.id } : null
+}
+
+// The id is generated before saving so that retrying a failed save rewrites the same
+// document instead of creating a duplicate.
+export function newRutaRef(): DocumentReference {
+  return doc(rutasCollection)
+}
+
+export function createRuta(ref: DocumentReference, nombre: string, propietarioUid: string, paradas: Parada[]): Promise<void> {
+  return setDoc(ref, { nombre, propietarioUid, creadaEn: serverTimestamp(), actualizadaEn: serverTimestamp(), paradas })
+}
+
+export function updateRuta(id: string, nombre: string, paradas: Parada[]): Promise<void> {
+  return updateDoc(doc(db, 'rutas', id), { nombre, paradas, actualizadaEn: serverTimestamp() })
 }

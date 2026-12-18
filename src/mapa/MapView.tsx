@@ -7,7 +7,7 @@ import type { GpsPosition } from './useGeolocation'
 const DEFAULT_CENTER: [number, number] = [40.4168, -3.7038]
 
 // Moves the map to the user on the first fix, and again whenever `recenterKey` changes.
-function Recenter({ position, recenterKey }: { position: GpsPosition | null; recenterKey: number }) {
+function Recenter({ position, recenterKey, autoCenter }: { position: GpsPosition | null; recenterKey: number; autoCenter: boolean }) {
   const map = useMap()
   const centered = useRef(false)
   // The button effect must not re-run on every GPS update, so it reads the latest position from a ref.
@@ -15,11 +15,11 @@ function Recenter({ position, recenterKey }: { position: GpsPosition | null; rec
 
   useEffect(() => {
     latest.current = position
-    if (position && !centered.current) {
+    if (position && autoCenter && !centered.current) {
       centered.current = true
       map.setView([position.lat, position.lng], 18)
     }
-  }, [map, position])
+  }, [map, position, autoCenter])
 
   useEffect(() => {
     const current = latest.current
@@ -33,11 +33,13 @@ interface Props {
   position: GpsPosition | null
   recenterKey: number
   className?: string
+  /** Centre on the first GPS fix. Turn off when the map is framed on existing stops. */
+  autoCenter?: boolean
   /** Extra layers (stop markers, click handlers…). */
   children?: ReactNode
 }
 
-export function MapView({ position, recenterKey, className = 'absolute inset-0', children }: Props) {
+export function MapView({ position, recenterKey, className = 'absolute inset-0', autoCenter = true, children }: Props) {
   return (
     <MapContainer center={DEFAULT_CENTER} zoom={6} zoomControl={false} className={`${className} z-0`} style={{ background: '#161d1a' }}>
       <TileLayer
@@ -60,7 +62,7 @@ export function MapView({ position, recenterKey, className = 'absolute inset-0',
           />
         </>
       )}
-      <Recenter position={position} recenterKey={recenterKey} />
+      <Recenter position={position} recenterKey={recenterKey} autoCenter={autoCenter} />
       {children}
     </MapContainer>
   )

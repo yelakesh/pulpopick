@@ -16,6 +16,7 @@ export default function App() {
           <Route element={<ProtectedRoute />}>
             <Route path="/" element={<RutasPage />} />
             <Route path="/ruta/nueva" element={<RutaEditorPage />} />
+            <Route path="/ruta/:id/editar" element={<RutaEditorPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

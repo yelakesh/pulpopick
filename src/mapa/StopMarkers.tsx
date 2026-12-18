@@ -1,5 +1,5 @@
-import { useMemo } from 'react'
-import { Marker, Polyline, useMapEvents } from 'react-leaflet'
+import { useEffect, useMemo, useState } from 'react'
+import { Marker, Polyline, useMap, useMapEvents } from 'react-leaflet'
 import L from 'leaflet'
 import type { Parada } from '../types'
 
@@ -47,5 +47,17 @@ export function StopMarkers({ paradas, selectedId, onMove, onSelect }: MarkersPr
 
 export function MapClickHandler({ onClick }: { onClick: (lat: number, lng: number) => void }) {
   useMapEvents({ click: (e) => onClick(e.latlng.lat, e.latlng.lng) })
+  return null
+}
+
+// Frames the map on the given stops once, when an existing route is opened.
+export function FitToStops({ paradas }: { paradas: Parada[] }) {
+  const map = useMap()
+  // Only the stops present on mount count: later edits must not move the map under the driver's finger.
+  const [initial] = useState(paradas)
+  useEffect(() => {
+    if (initial.length === 0) return
+    map.fitBounds(L.latLngBounds(initial.map((p): [number, number] => [p.lat, p.lng])), { padding: [40, 40], maxZoom: 18 })
+  }, [map, initial])
   return null
 }
