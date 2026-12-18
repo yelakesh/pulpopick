@@ -1,0 +1,476 @@
+<!DOCTYPE html><html lang="es" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Crear y editar ruta — PulpoPick</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#84CC16',
+        'light-primary': '#416900',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#84CC16',
+        'light-on-primary-container': '#315200',
+        'light-secondary': '#006C49',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#6CF8BB',
+        'light-on-secondary-container': '#00714D',
+        'light-tertiary': '#97339A',
+        'light-on-tertiary': '#FFFFFF',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F4FBF6',
+        'light-on-background': '#161D1A',
+        'light-surface': '#F4FBF6',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#EEF5F0',
+        'light-surface-container': '#E8F0EA',
+        'light-surface-container-high': '#E2EAE5',
+        'light-surface-container-highest': '#DDE4DF',
+        'light-on-surface': '#161D1A',
+        'light-surface-variant': '#DDE6CB',
+        'light-on-surface-variant': '#424936',
+        'light-outline': '#727A64',
+        'light-outline-variant': '#C1CAB0',
+        'dark-primary': '#9EE939',
+        'dark-on-primary': '#1F3700',
+        'dark-primary-container': '#84CC16',
+        'dark-on-primary-container': '#315200',
+        'dark-secondary': '#4EDEA3',
+        'dark-on-secondary': '#003824',
+        'dark-secondary-container': '#00A572',
+        'dark-on-secondary-container': '#002114',
+        'dark-tertiary': '#FFC1F9',
+        'dark-on-tertiary': '#5A005F',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#0E1512',
+        'dark-on-background': '#DDE4DF',
+        'dark-surface': '#0E1512',
+        'dark-surface-container-lowest': '#09100D',
+        'dark-surface-container-low': '#161D1A',
+        'dark-surface-container': '#1A211E',
+        'dark-surface-container-high': '#242C28',
+        'dark-surface-container-highest': '#2F3633',
+        'dark-on-surface': '#DDE4DF',
+        'dark-surface-variant': '#424936',
+        'dark-on-surface-variant': '#C1CAB0',
+        'dark-outline': '#8B947D',
+        'dark-outline-variant': '#424936',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Archivo"', 'sans-serif'],
+        'headline': ['"Archivo"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'tap-feedback': '100ms',
+        'panel-enter': '220ms',
+        'panel-exit': '150ms',
+      },
+      transitionDelay: {
+        'tap-feedback': '0ms',
+        'panel-enter': '0ms',
+        'panel-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'tap-feedback': 'ease-out',
+        'panel-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'panel-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-[430px] mx-auto bg-light-surface dark:bg-dark-surface flex flex-col relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Contextual Task Flow Header -->
+    <header class="sticky top-0 z-20 bg-light-surface dark:bg-dark-surface border-b border-light-outline-variant dark:border-dark-outline-variant px-lg py-md flex items-center justify-between gap-sm">
+      <div class="flex items-center gap-sm min-w-0">
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Volver a rutas guardadas" onclick="showEditorToast(&#39;Volviendo a rutas guardadas&#39;)" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container active:scale-[0.96] transition-transform duration-tap-feedback ease-tap-feedback shrink-0">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+        </button>
+
+        <div class="flex flex-col min-w-0">
+          <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-primary dark:text-dark-primary">Editor de ruta</span>
+          <h1 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">Crear y editar ruta</h1>
+        </div>
+      </div>
+
+      <span id="header-stops-badge" data-design-text-token="mono-md" class="shrink-0 font-mono text-mono-md px-md py-xs rounded-full bg-light-surface-container dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface tabular-nums">4 paradas</span>
+    </header>
+
+    <!-- Route Name Input Section -->
+    <section class="px-lg py-md bg-light-surface dark:bg-dark-surface border-b border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-xs">
+      <label for="route-name-input" data-design-text-token="label-lg" class="font-body text-label-lg text-light-on-surface dark:text-dark-on-surface">Nombre de la ruta</label>
+      <div class="relative flex items-center">
+        <span class="material-symbols-outlined text-[20px] text-light-primary dark:text-dark-primary absolute left-md pointer-events-none" aria-hidden="true">recycling</span>
+        <input id="route-name-input" type="text" value="Ruta 5 — Polígono Norte" placeholder="Ej. Ruta 5 — Polígono Norte" class="w-full min-h-[48px] pl-2xl pr-lg py-sm rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-body text-body-md placeholder:text-light-on-surface-variant dark:placeholder:text-dark-on-surface-variant focus:outline-none focus:border-light-primary dark:focus:border-dark-primary focus:ring-1 focus:ring-light-primary dark:focus:ring-dark-primary">
+      </div>
+    </section>
+
+    <!-- Interactive Light Daylight Map Canvas -->
+    <section aria-label="Mapa para marcar y ajustar paradas" class="relative w-full h-[260px] bg-light-surface border-b border-light-outline-variant dark:border-dark-outline-variant overflow-hidden">
+      <svg id="editor-map-svg" viewBox="0 0 390 260" class="w-full h-full block cursor-crosshair" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mapa interactivo para añadir o mover paradas">
+        <!-- Light Daylight Street Map Background -->
+        <rect width="390" height="260" fill="#EEF5F0"></rect>
+        <!-- Secondary streets -->
+        <g stroke="#FFFFFF" stroke-width="6" stroke-linecap="round">
+          <line x1="0" y1="54" x2="390" y2="68"></line>
+          <line x1="0" y1="140" x2="390" y2="122"></line>
+          <line x1="0" y1="214" x2="390" y2="202"></line>
+          <line x1="70" y1="0" x2="54" y2="260"></line>
+          <line x1="180" y1="0" x2="192" y2="260"></line>
+          <line x1="298" y1="0" x2="280" y2="260"></line>
+        </g>
+        <!-- Main avenue -->
+        <path d="M 16 232 L 96 188 L 182 136 L 284 88 L 368 42" fill="none" stroke="#D4DCD6" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"></path>
+
+        <!-- Dynamic Route Polyline -->
+        <path id="editor-route-path" d="M 56 210 L 138 162 L 228 114 L 318 70" fill="none" stroke="#65A100" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path>
+
+        <!-- Live Truck GPS Position -->
+        <g id="editor-gps-marker" transform="translate(274, 152)">
+          <circle cx="0" cy="0" r="18" fill="#006C49" opacity="0.18"></circle>
+          <circle cx="0" cy="0" r="9" fill="#006C49" stroke="#FFFFFF" stroke-width="2.5"></circle>
+        </g>
+
+        <!-- Dynamic Stop Pins Group -->
+        <g id="editor-pins-layer"></g>
+      </svg>
+
+      <!-- Floating GPS Live Pill -->
+      <div class="absolute top-md left-md inline-flex items-center gap-xs px-md py-xs rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-secondary shadow-sm pointer-events-none">
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">gps_fixed</span>
+        <span data-design-text-token="label-sm" class="font-body text-label-sm">GPS listo</span>
+      </div>
+
+      <!-- Floating Tap Hint Pill -->
+      <div id="map-mode-pill" class="absolute bottom-md left-md inline-flex items-center gap-xs px-md py-xs rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface shadow-sm pointer-events-none">
+        <span class="material-symbols-outlined text-[16px] text-light-primary" aria-hidden="true">touch_app</span>
+        <span id="map-mode-text" data-design-text-token="label-sm" class="font-body text-label-sm">Toca el mapa para añadir</span>
+      </div>
+
+      <!-- Floating Center GPS Button -->
+      <button type="button" aria-label="Centrar mapa en mi posición GPS" onclick="showEditorToast(&#39;Mapa centrado en tu posición actual&#39;)" class="absolute bottom-md right-md w-11 h-11 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface shadow-md inline-flex items-center justify-center hover:bg-light-surface-container-low active:scale-[0.96] transition-transform duration-tap-feedback">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">my_location</span>
+      </button>
+    </section>
+
+    <!-- Main Editor Content -->
+    <main class="flex-1 px-lg pt-md pb-[108px] flex flex-col gap-lg">
+
+      <!-- Quick GPS Mark Stop CTA -->
+      <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" onclick="addStopFromGps()" class="w-full inline-flex items-center justify-center gap-sm min-h-[52px] px-xl py-md rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-high border-2 border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary font-body text-label-lg shadow-sm hover:bg-light-surface-container dark:hover:bg-dark-surface-container-highest active:scale-[0.98] transition-transform duration-tap-feedback ease-tap-feedback">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">add_location_alt</span>
+        <span data-design-text-token="label-lg">Marcar parada</span>
+      </button>
+
+      <!-- Ordered Stops List -->
+      <section class="flex flex-col gap-sm">
+        <div class="flex items-center justify-between gap-sm">
+          <h2 id="stops-section-title" data-design-text-token="label-lg" class="font-body text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant">Orden de paradas (4)</h2>
+          <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Ajusta o borra</span>
+        </div>
+
+        <div id="stops-list" class="flex flex-col gap-sm"></div>
+      </section>
+
+    </main>
+
+    <!-- Docked Save Route Bar -->
+    <div class="fixed bottom-0 inset-x-0 z-20 max-w-[430px] mx-auto bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border-t border-light-outline-variant dark:border-dark-outline-variant px-lg py-md shadow-lg">
+      <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" onclick="saveRoute()" class="w-full inline-flex items-center justify-center gap-sm min-h-14 px-xl py-md rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-body text-label-lg shadow-sm hover:bg-light-primary-container dark:hover:bg-dark-primary-container active:scale-[0.98] transition-transform duration-tap-feedback ease-tap-feedback">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">save</span>
+        <span data-design-text-token="label-lg">Guardar ruta</span>
+      </button>
+    </div>
+
+    <!-- Toast -->
+    <div id="editor-toast" hidden role="status" aria-live="polite" class="fixed bottom-24 inset-x-lg max-w-[398px] mx-auto z-30 bg-light-on-surface dark:bg-dark-on-surface text-light-surface dark:text-dark-surface px-lg py-md rounded-full shadow-md flex items-center justify-center">
+      <span id="editor-toast-text" data-design-text-token="body-md" class="font-body text-body-md"></span>
+    </div>
+
+  </div>
+
+  <script>
+    let stops = [
+      { id: 1, name: 'C/ Industria, 14', meta: '40.4218, -3.6812 · GPS', x: 56, y: 210 },
+      { id: 2, name: 'Av. de los Talleres, 3', meta: '40.4231, -3.6794 · GPS', x: 138, y: 162 },
+      { id: 3, name: 'Nave Logística Sur, acceso B', meta: '40.4246, -3.6771 · Mapa', x: 228, y: 114 },
+      { id: 4, name: 'Glorieta del Transporte', meta: '40.4262, -3.6748 · GPS', x: 318, y: 70 }
+    ];
+
+    let adjustingStopIndex = null;
+    let toastTimer = null;
+
+    function showEditorToast(message) {
+      const toast = document.getElementById('editor-toast');
+      document.getElementById('editor-toast-text').textContent = message;
+      toast.hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.hidden = true;
+      }, 2200);
+    }
+
+    function renderEditor() {
+      const count = stops.length;
+      document.getElementById('header-stops-badge').textContent = count + (count === 1 ? ' parada' : ' paradas');
+      document.getElementById('stops-section-title').textContent = 'Orden de paradas (' + count + ')';
+
+      const modeText = document.getElementById('map-mode-text');
+      if (adjustingStopIndex !== null) {
+        modeText.textContent = 'Toca el mapa para mover #' + (adjustingStopIndex + 1);
+      } else {
+        modeText.textContent = 'Toca el mapa para añadir';
+      }
+
+      // Render SVG polyline & pins
+      const pathEl = document.getElementById('editor-route-path');
+      if (stops.length > 1) {
+        const d = stops.map((s, idx) => (idx === 0 ? 'M ' : ' L ') + s.x + ' ' + s.y).join('');
+        pathEl.setAttribute('d', d);
+      } else {
+        pathEl.setAttribute('d', '');
+      }
+
+      const pinsLayer = document.getElementById('editor-pins-layer');
+      pinsLayer.innerHTML = '';
+      stops.forEach((s, idx) => {
+        const isAdjusting = adjustingStopIndex === idx;
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        g.setAttribute('transform', 'translate(' + s.x + ', ' + s.y + ')');
+        g.style.cursor = 'pointer';
+        g.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleAdjustStop(idx);
+        });
+
+        if (isAdjusting) {
+          const halo = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          halo.setAttribute('cx', '0');
+          halo.setAttribute('cy', '0');
+          halo.setAttribute('r', '20');
+          halo.setAttribute('fill', '#84CC16');
+          halo.setAttribute('opacity', '0.35');
+          g.appendChild(halo);
+        }
+
+        const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        circle.setAttribute('cx', '0');
+        circle.setAttribute('cy', '0');
+        circle.setAttribute('r', isAdjusting ? '13' : '11');
+        circle.setAttribute('fill', isAdjusting ? '#84CC16' : '#FFFFFF');
+        circle.setAttribute('stroke', isAdjusting ? '#1F3700' : '#416900');
+        circle.setAttribute('stroke-width', '2.5');
+        g.appendChild(circle);
+
+        const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        text.setAttribute('x', '0');
+        text.setAttribute('y', '4');
+        text.setAttribute('text-anchor', 'middle');
+        text.setAttribute('fill', '#161D1A');
+        text.setAttribute('font-family', 'Spline Sans Mono, monospace');
+        text.setAttribute('font-size', '10');
+        text.setAttribute('font-weight', '700');
+        text.textContent = String(idx + 1);
+        g.appendChild(text);
+
+        pinsLayer.appendChild(g);
+      });
+
+      // Render stop list
+      const list = document.getElementById('stops-list');
+      list.innerHTML = '';
+
+      if (stops.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-lg text-center';
+        empty.innerHTML = '<p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Sin paradas todavía. Pulsa «Marcar parada» o toca el mapa.</p>';
+        list.appendChild(empty);
+        return;
+      }
+
+      stops.forEach((s, idx) => {
+        const isAdjusting = adjustingStopIndex === idx;
+        const row = document.createElement('article');
+        row.className = 'rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border ' +
+          (isAdjusting ? 'border-light-primary dark:border-dark-primary' : 'border-light-outline-variant dark:border-dark-outline-variant') +
+          ' px-md py-md flex items-center justify-between gap-sm';
+
+        row.innerHTML = `
+          <div class="flex items-center gap-md min-w-0">
+            <span data-design-text-token="mono-md" class="shrink-0 w-8 h-8 rounded-full inline-flex items-center justify-center font-mono text-mono-md tabular-nums ${isAdjusting ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary' : 'bg-light-surface-container dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface'}">#${idx + 1}</span>
+            <div class="flex flex-col min-w-0">
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface truncate">${s.name}</span>
+              <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums truncate">${s.meta}</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-xs shrink-0">
+            <button
+              type="button"
+              aria-label="Ajustar posición de parada ${idx + 1}"
+              onclick="toggleAdjustStop(${idx})"
+              class="inline-flex items-center justify-center w-10 h-10 rounded-full ${isAdjusting ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary' : 'bg-light-surface-container dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface'} hover:opacity-90 active:scale-[0.96] transition-transform duration-tap-feedback"
+            >
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">open_with</span>
+            </button>
+            <button
+              type="button"
+              aria-label="Borrar parada ${idx + 1}"
+              onclick="deleteStop(${idx})"
+              class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container dark:bg-dark-surface-container-high text-light-error dark:text-dark-error hover:bg-light-error-container dark:hover:bg-dark-error-container active:scale-[0.96] transition-transform duration-tap-feedback"
+            >
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+            </button>
+          </div>
+        `;
+        list.appendChild(row);
+      });
+    }
+
+    function toggleAdjustStop(idx) {
+      adjustingStopIndex = adjustingStopIndex === idx ? null : idx;
+      renderEditor();
+      if (adjustingStopIndex !== null) {
+        showEditorToast('Toca el mapa para mover la parada #' + (idx + 1));
+      }
+    }
+
+    function deleteStop(idx) {
+      stops.splice(idx, 1);
+      if (adjustingStopIndex === idx) {
+        adjustingStopIndex = null;
+      } else if (adjustingStopIndex !== null && adjustingStopIndex > idx) {
+        adjustingStopIndex -= 1;
+      }
+      renderEditor();
+      showEditorToast('Parada eliminada · lista renumerada');
+    }
+
+    function addStopFromGps() {
+      const gpsX = 274 + Math.round((Math.random() - 0.5) * 28);
+      const gpsY = 152 + Math.round((Math.random() - 0.5) * 28);
+      const nextNum = stops.length + 1;
+      stops.push({
+        id: Date.now(),
+        name: 'Punto GPS #' + nextNum,
+        meta: '40.427' + nextNum + ', -3.673' + nextNum + ' · GPS',
+        x: Math.max(24, Math.min(366, gpsX)),
+        y: Math.max(24, Math.min(236, gpsY))
+      });
+      adjustingStopIndex = null;
+      renderEditor();
+      showEditorToast('Parada #' + nextNum + ' marcada con GPS');
+    }
+
+    function saveRoute() {
+      const input = document.getElementById('route-name-input');
+      const name = input.value.trim();
+      if (!name) {
+        input.focus();
+        showEditorToast('Escribe un nombre para la ruta');
+        return;
+      }
+      showEditorToast('Ruta «' + name + '» guardada (' + stops.length + ' paradas)');
+    }
+
+    document.getElementById('editor-map-svg').addEventListener('click', (event) => {
+      const svg = event.currentTarget;
+      const rect = svg.getBoundingClientRect();
+      const x = Math.round(((event.clientX - rect.left) / rect.width) * 390);
+      const y = Math.round(((event.clientY - rect.top) / rect.height) * 260);
+      const clampedX = Math.max(20, Math.min(370, x));
+      const clampedY = Math.max(20, Math.min(240, y));
+
+      if (adjustingStopIndex !== null) {
+        stops[adjustingStopIndex].x = clampedX;
+        stops[adjustingStopIndex].y = clampedY;
+        stops[adjustingStopIndex].meta = 'Posición ajustada en mapa';
+        const movedNum = adjustingStopIndex + 1;
+        adjustingStopIndex = null;
+        renderEditor();
+        showEditorToast('Parada #' + movedNum + ' reubicada');
+      } else {
+        const nextNum = stops.length + 1;
+        stops.push({
+          id: Date.now(),
+          name: 'Punto en mapa #' + nextNum,
+          meta: 'Marcado manualmente · Mapa',
+          x: clampedX,
+          y: clampedY
+        });
+        renderEditor();
+        showEditorToast('Parada #' + nextNum + ' añadida en el mapa');
+      }
+    });
+
+    renderEditor();
+  </script>
+
+
+</body></html>

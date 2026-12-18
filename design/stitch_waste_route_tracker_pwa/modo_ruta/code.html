@@ -1,0 +1,408 @@
+<!DOCTYPE html><html lang="es" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Modo ruta — PulpoPick</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#84CC16',
+        'light-primary': '#416900',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#84CC16',
+        'light-on-primary-container': '#315200',
+        'light-secondary': '#006C49',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#6CF8BB',
+        'light-on-secondary-container': '#00714D',
+        'light-tertiary': '#97339A',
+        'light-on-tertiary': '#FFFFFF',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F4FBF6',
+        'light-on-background': '#161D1A',
+        'light-surface': '#F4FBF6',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#EEF5F0',
+        'light-surface-container': '#E8F0EA',
+        'light-surface-container-high': '#E2EAE5',
+        'light-surface-container-highest': '#DDE4DF',
+        'light-on-surface': '#161D1A',
+        'light-surface-variant': '#DDE6CB',
+        'light-on-surface-variant': '#424936',
+        'light-outline': '#727A64',
+        'light-outline-variant': '#C1CAB0',
+        'dark-primary': '#9EE939',
+        'dark-on-primary': '#1F3700',
+        'dark-primary-container': '#84CC16',
+        'dark-on-primary-container': '#315200',
+        'dark-secondary': '#4EDEA3',
+        'dark-on-secondary': '#003824',
+        'dark-secondary-container': '#00A572',
+        'dark-on-secondary-container': '#002114',
+        'dark-tertiary': '#FFC1F9',
+        'dark-on-tertiary': '#5A005F',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#0E1512',
+        'dark-on-background': '#DDE4DF',
+        'dark-surface': '#0E1512',
+        'dark-surface-container-lowest': '#09100D',
+        'dark-surface-container-low': '#161D1A',
+        'dark-surface-container': '#1A211E',
+        'dark-surface-container-high': '#242C28',
+        'dark-surface-container-highest': '#2F3633',
+        'dark-on-surface': '#DDE4DF',
+        'dark-surface-variant': '#424936',
+        'dark-on-surface-variant': '#C1CAB0',
+        'dark-outline': '#8B947D',
+        'dark-outline-variant': '#424936',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Archivo"', 'sans-serif'],
+        'headline': ['"Archivo"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'tap-feedback': '100ms',
+        'panel-enter': '220ms',
+        'panel-exit': '150ms',
+      },
+      transitionDelay: {
+        'tap-feedback': '0ms',
+        'panel-enter': '0ms',
+        'panel-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'tap-feedback': 'ease-out',
+        'panel-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'panel-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-[430px] mx-auto bg-light-surface dark:bg-dark-surface flex flex-col relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Contextual Task Flow Header -->
+    <header class="sticky top-0 z-20 bg-light-surface dark:bg-dark-surface border-b border-light-outline-variant dark:border-dark-outline-variant px-lg py-md flex flex-col gap-sm">
+      <div class="flex items-center justify-between gap-sm">
+        <div class="flex items-center gap-sm min-w-0">
+          <!-- Back Button -->
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Volver a rutas guardadas" onclick="showRouteToast(&#39;Volviendo a rutas guardadas&#39;)" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container active:scale-[0.96] transition-transform duration-tap-feedback ease-tap-feedback shrink-0">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+          </button>
+
+          <div class="flex flex-col min-w-0">
+            <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-primary dark:text-dark-primary">Modo ruta</span>
+            <h1 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">Ruta 5 — Polígono Norte</h1>
+          </div>
+        </div>
+
+        <!-- Wake Lock Active Pill -->
+        <button id="wakelock-pill" type="button" onclick="toggleWakeLock()" aria-pressed="true" class="shrink-0 inline-flex items-center gap-xs px-md py-xs rounded-full bg-light-secondary-container dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant text-light-on-secondary-container dark:text-dark-secondary font-body text-label-sm">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">screen_lock_portrait</span>
+          <span id="wakelock-label" data-design-text-token="label-sm">Pantalla activa</span>
+        </button>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="flex items-center justify-between gap-md">
+        <span id="progress-label" data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface dark:text-dark-on-surface tabular-nums">Parada 15 de 18</span>
+        <div class="flex-1 h-2 rounded-full bg-light-surface-container dark:bg-dark-surface-container-high overflow-hidden">
+          <div id="progress-fill" class="h-full rounded-full bg-light-primary dark:bg-dark-primary transition-all duration-panel-enter" style="width: 83%;"></div>
+        </div>
+        <span id="remaining-label" data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">4 restantes</span>
+      </div>
+    </header>
+
+    <!-- Live Map Canvas -->
+    <section aria-label="Mapa en vivo de la ruta" class="relative w-full h-[272px] bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border-b border-light-outline-variant dark:border-dark-outline-variant overflow-hidden">
+      <svg viewBox="0 0 390 272" class="w-full h-full block" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mapa con posición GPS del camión y siguiente parada resaltada">
+        <!-- Dark Street Map Grid -->
+        <rect width="390" height="272" fill="#09100D"></rect>
+        <!-- Secondary streets -->
+        <g stroke="#1A211E" stroke-width="6" stroke-linecap="round">
+          <line x1="0" y1="56" x2="390" y2="72"></line>
+          <line x1="0" y1="148" x2="390" y2="128"></line>
+          <line x1="0" y1="224" x2="390" y2="212"></line>
+          <line x1="68" y1="0" x2="52" y2="272"></line>
+          <line x1="176" y1="0" x2="188" y2="272"></line>
+          <line x1="296" y1="0" x2="278" y2="272"></line>
+        </g>
+        <!-- Main avenue -->
+        <path d="M 16 244 L 96 196 L 182 142 L 284 92 L 368 44" fill="none" stroke="#242C28" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"></path>
+
+        <!-- Completed route segment -->
+        <path d="M 16 244 L 96 196" fill="none" stroke="#4EDEA3" stroke-width="4" stroke-linecap="round" stroke-dasharray="6 6" opacity="0.65"></path>
+
+        <!-- Upcoming route path -->
+        <path d="M 96 196 L 182 142 L 284 92 L 368 44" fill="none" stroke="#9EE939" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path>
+
+        <!-- Completed Stop #14 -->
+        <circle cx="48" cy="225" r="7" fill="#161D1A" stroke="#4EDEA3" stroke-width="2.5"></circle>
+
+        <!-- Live Truck GPS Position -->
+        <g transform="translate(96, 196)">
+          <circle cx="0" cy="0" r="18" fill="#4EDEA3" opacity="0.18"></circle>
+          <circle cx="0" cy="0" r="10" fill="#4EDEA3" stroke="#09100D" stroke-width="2.5"></circle>
+        </g>
+
+        <!-- Next Stop Highlighted (#15) -->
+        <g id="map-next-stop" transform="translate(182, 142)">
+          <circle cx="0" cy="0" r="22" fill="#9EE939" opacity="0.22"></circle>
+          <circle cx="0" cy="0" r="13" fill="#9EE939" stroke="#09100D" stroke-width="2.5"></circle>
+          <text id="map-next-num" x="0" y="4" text-anchor="middle" fill="#1F3700" font-family="Spline Sans Mono, monospace" font-size="11" font-weight="700">15</text>
+        </g>
+
+        <!-- Upcoming Stop #16 -->
+        <g transform="translate(284, 92)">
+          <circle cx="0" cy="0" r="10" fill="#1A211E" stroke="#8B947D" stroke-width="2"></circle>
+          <text x="0" y="3.5" text-anchor="middle" fill="#DDE4DF" font-family="Spline Sans Mono, monospace" font-size="10" font-weight="600">16</text>
+        </g>
+
+        <!-- Upcoming Stop #17 -->
+        <g transform="translate(348, 56)">
+          <circle cx="0" cy="0" r="10" fill="#1A211E" stroke="#8B947D" stroke-width="2"></circle>
+          <text x="0" y="3.5" text-anchor="middle" fill="#DDE4DF" font-family="Spline Sans Mono, monospace" font-size="10" font-weight="600">17</text>
+        </g>
+      </svg>
+
+      <!-- Floating GPS Live Pill -->
+      <div class="absolute top-md left-md inline-flex items-center gap-xs px-md py-xs rounded-full bg-light-surface-container-low/95 dark:bg-dark-surface-container/95 border border-light-outline-variant dark:border-dark-outline-variant text-light-secondary dark:text-dark-secondary">
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">gps_fixed</span>
+        <span data-design-text-token="label-sm" class="font-body text-label-sm">GPS en vivo</span>
+      </div>
+
+      <!-- Floating Center GPS Button -->
+      <button type="button" aria-label="Centrar mapa en mi posición" onclick="showRouteToast(&#39;Mapa centrado en el camión&#39;)" class="absolute bottom-md right-md w-11 h-11 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface shadow-md inline-flex items-center justify-center hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high active:scale-[0.96] transition-transform duration-tap-feedback">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">my_location</span>
+      </button>
+    </section>
+
+    <!-- Main Cab HUD Content -->
+    <main class="flex-1 px-lg pt-lg pb-[108px] flex flex-col gap-md">
+
+      <!-- Active Next Stop Card -->
+      <section id="active-stop-card" class="w-full bg-light-surface-container-lowest dark:bg-dark-surface-container-low rounded-lg p-lg border-2 border-light-primary dark:border-dark-primary shadow-sm flex flex-col gap-md">
+        <div class="flex items-center justify-between gap-sm">
+          <div class="inline-flex items-center gap-xs text-light-primary dark:text-dark-primary">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">recycling</span>
+            <span data-design-text-token="label-sm" class="font-body text-label-sm">Siguiente parada</span>
+          </div>
+          <span id="stop-badge-num" data-design-text-token="mono-md" class="font-mono text-mono-md px-md py-xs rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary tabular-nums">#15</span>
+        </div>
+
+        <div class="flex items-end justify-between gap-md">
+          <div class="flex flex-col gap-xs min-w-0">
+            <h2 id="stop-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface text-balance">C/ Industria, 14</h2>
+            <p id="stop-subtitle" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Cubo lateral · Polígono Norte</p>
+          </div>
+          <div class="flex flex-col items-end shrink-0">
+            <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Distancia</span>
+            <span id="stop-distance" data-design-text-token="mono-lg" class="font-mono text-mono-lg text-light-primary dark:text-dark-primary tabular-nums">140 m</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Route Completed Banner (hidden until all stops done) -->
+      <section id="route-completed-card" hidden class="w-full bg-light-secondary-container dark:bg-dark-surface-container-low rounded-lg p-xl border-2 border-light-secondary dark:border-dark-secondary shadow-sm flex flex-col items-center text-center gap-md">
+        <div class="w-14 h-14 rounded-full bg-light-secondary dark:bg-dark-secondary text-light-on-secondary dark:text-dark-on-secondary flex items-center justify-center">
+          <span class="material-symbols-outlined text-[32px]" aria-hidden="true">task_alt</span>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <h2 data-design-text-token="headline-lg-mobile" class="font-headline text-headline-lg-mobile text-light-on-surface dark:text-dark-on-surface">Ruta completada</h2>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">Has recogido las 18 paradas de Ruta 5 — Polígono Norte.</p>
+        </div>
+      </section>
+
+      <!-- Upcoming Stops Queue -->
+      <section id="upcoming-section" class="flex flex-col gap-sm">
+        <div class="flex items-center justify-between">
+          <h3 data-design-text-token="label-lg" class="font-body text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant">Próximas paradas</h3>
+          <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">En orden de ruta</span>
+        </div>
+
+        <div id="upcoming-list" class="flex flex-col gap-sm">
+          <div class="rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-lg py-md flex items-center justify-between gap-sm">
+            <div class="flex items-center gap-sm min-w-0">
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">#16</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface truncate">Av. de los Talleres, 3</span>
+            </div>
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums shrink-0">320 m</span>
+          </div>
+
+          <div class="rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-lg py-md flex items-center justify-between gap-sm">
+            <div class="flex items-center gap-sm min-w-0">
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">#17</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface truncate">Nave Logística Sur, acceso B</span>
+            </div>
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums shrink-0">540 m</span>
+          </div>
+
+          <div class="rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant px-lg py-md flex items-center justify-between gap-sm">
+            <div class="flex items-center gap-sm min-w-0">
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">#18</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface truncate">Glorieta del Transporte</span>
+            </div>
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums shrink-0">810 m</span>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Docked Cab Action Bar -->
+    <div class="fixed bottom-0 inset-x-0 z-20 max-w-[430px] mx-auto bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border-t border-light-outline-variant dark:border-dark-outline-variant px-lg py-md shadow-lg">
+      <button id="mark-done-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" onclick="markStopDone()" class="w-full inline-flex items-center justify-center gap-sm min-h-[56px] px-xl py-md rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-body text-label-lg shadow-sm hover:bg-light-primary-container dark:hover:bg-dark-primary-container active:scale-[0.98] transition-transform duration-tap-feedback ease-tap-feedback">
+        <span id="mark-done-icon" class="material-symbols-outlined text-[24px]" aria-hidden="true">check_circle</span>
+        <span id="mark-done-label" data-design-text-token="label-lg">Marcar parada como hecha</span>
+      </button>
+    </div>
+
+    <!-- Toast -->
+    <div id="route-toast" hidden role="status" aria-live="polite" class="fixed bottom-[92px] inset-x-lg max-w-[398px] mx-auto z-30 bg-light-on-surface dark:bg-dark-on-surface text-light-surface dark:text-dark-surface px-lg py-md rounded-full shadow-md flex items-center justify-center">
+      <span id="route-toast-text" data-design-text-token="body-md" class="font-body text-body-md"></span>
+    </div>
+
+  </div>
+
+  <script>
+    const stopsQueue = [
+      { num: 15, title: 'C/ Industria, 14', subtitle: 'Cubo lateral · Polígono Norte', distance: '140 m' },
+      { num: 16, title: 'Av. de los Talleres, 3', subtitle: 'Contenedor reciclaje · Esquina norte', distance: '190 m' },
+      { num: 17, title: 'Nave Logística Sur, acceso B', subtitle: 'Cubo doble · Muelle carga', distance: '230 m' },
+      { num: 18, title: 'Glorieta del Transporte', subtitle: 'Última parada · Salida A-4', distance: '270 m' }
+    ];
+
+    let currentIndex = 0;
+    let wakeLockOn = true;
+    let toastTimer = null;
+
+    function showRouteToast(message) {
+      const toast = document.getElementById('route-toast');
+      document.getElementById('route-toast-text').textContent = message;
+      toast.hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.hidden = true;
+      }, 2200);
+    }
+
+    function toggleWakeLock() {
+      wakeLockOn = !wakeLockOn;
+      const pill = document.getElementById('wakelock-pill');
+      const label = document.getElementById('wakelock-label');
+      pill.setAttribute('aria-pressed', String(wakeLockOn));
+      label.textContent = wakeLockOn ? 'Pantalla activa' : 'Pantalla normal';
+      showRouteToast(wakeLockOn ? 'Pantalla bloqueada encendida' : 'Bloqueo de pantalla desactivado');
+    }
+
+    function markStopDone() {
+      if (currentIndex >= stopsQueue.length) {
+        showRouteToast('Volviendo a rutas guardadas');
+        return;
+      }
+
+      currentIndex += 1;
+
+      if (currentIndex >= stopsQueue.length) {
+        document.getElementById('active-stop-card').hidden = true;
+        document.getElementById('upcoming-section').hidden = true;
+        document.getElementById('route-completed-card').hidden = false;
+        document.getElementById('progress-label').textContent = '18 de 18 paradas';
+        document.getElementById('remaining-label').textContent = 'Completada';
+        document.getElementById('progress-fill').style.width = '100%';
+        document.getElementById('mark-done-icon').textContent = 'arrow_back';
+        document.getElementById('mark-done-label').textContent = 'Volver a mis rutas';
+        showRouteToast('Ruta completada');
+        return;
+      }
+
+      const next = stopsQueue[currentIndex];
+      const remaining = stopsQueue.length - currentIndex;
+      const pct = Math.round(((18 - remaining) / 18) * 100);
+
+      document.getElementById('stop-badge-num').textContent = '#' + next.num;
+      document.getElementById('stop-title').textContent = next.title;
+      document.getElementById('stop-subtitle').textContent = next.subtitle;
+      document.getElementById('stop-distance').textContent = next.distance;
+      document.getElementById('map-next-num').textContent = String(next.num);
+      document.getElementById('progress-label').textContent = 'Parada ' + next.num + ' de 18';
+      document.getElementById('remaining-label').textContent = remaining + (remaining === 1 ? ' restante' : ' restantes');
+      document.getElementById('progress-fill').style.width = pct + '%';
+
+      const list = document.getElementById('upcoming-list');
+      if (list.firstElementChild) {
+        list.firstElementChild.remove();
+      }
+
+      showRouteToast('Parada #' + (next.num - 1) + ' completada');
+    }
+  </script>
+
+
+</body></html>

@@ -1,0 +1,166 @@
+# CLAUDE.md - App de rutas de recogida
+
+
+## 1. Contexto y objetivo
+
+Aplicación web instalable (PWA) para que un conductor de camión de recogida de residuos cree, guarde y recorra rutas. Cada ruta es una lista ordenada de paradas (puntos donde hay que recoger un cubo). El conductor marca paradas con el GPS mientras conduce, guarda la ruta con un nombre (por ejemplo "Ruta 5") y otro día la carga para seguir las paradas en el mapa.
+
+- Uso: 1 o 2 personas como máximo. No es una app pública.
+- Sin fines comerciales en esta fase. Es un favor, aunque puede venderse más adelante (ver sección 10).
+- Idioma de la interfaz: español de España. Código, comentarios y nombres de variables en inglés.
+- Sin dominio propio. Se aloja en un hosting compartido con HTTPS.
+
+## 2. Alcance
+
+### Dentro del MVP
+- Login con email y contraseña (Firebase Auth). Solo cuentas creadas manualmente por el administrador.
+- Lista de rutas guardadas, con nombre y número de paradas.
+- Crear ruta nueva: nombre, marcar paradas con el GPS actual (botón "Marcar parada") o tocando el mapa.
+- Numeración automática de paradas en el orden de creación.
+- Ajustar la posición de una parada arrastrando su marcador o tocando el mapa.
+- Borrar una parada.
+- Guardar, editar y borrar rutas.
+- Modo ruta: cargar una ruta, mostrar la posición en vivo, resaltar la siguiente parada y mostrar la distancia hasta ella.
+- Marcar una parada como hecha. Al completar todas, mostrar "Ruta completada".
+- Mantener la pantalla encendida durante el modo ruta (Wake Lock API).
+- Instalable en pantalla de inicio (Android y iPhone).
+
+### Fuera del MVP (no implementar sin pedirlo)
+- Registro abierto de usuarios.
+- Notificaciones push.
+- Mapas offline.
+- Reordenar paradas con arrastre.
+- Notas por parada (se añadirán después).
+- Detección automática de llegada (se añadirá después).
+- Botón "navegar en Google Maps/Waze" (se añadirá después).
+- Panel de administración, estadísticas o exportaciones.
+
+## 3. Stack (decisiones tomadas)
+
+| Parte | Tecnología | Motivo |
+|---|---|---|
+| Framework | React + TypeScript + Vite | Build estático sencillo y buen soporte PWA |
+| PWA | `vite-plugin-pwa` | Genera manifest y service worker |
+| Mapa | Leaflet + react-leaflet + tiles de OpenStreetMap | Gratis, sin API key |
+| Auth | Firebase Authentication (email/contraseña) | Gratis con este volumen |
+| Base de datos | Cloud Firestore | Gratis con este volumen, sin pausa por inactividad |
+| Estilos | Tailwind  | Sencillez |
+| Hosting | Hostinger, subcarpeta `public_html/rutas` por HTTPS | Ya contratado |
+
+- Diseño de interfaz utilizando skill frontend-design basándote en el estilo que tienes en la carpeta "design"
+- Diseño mobile-first, con referencia de 375 px de ancho.
+- Botones de al menos 48 px para usarlos con una mano y con el móvil en un soporte.
+- Alto contraste y textos grandes, porque se usará con luz de calle.
+- Mapa a pantalla completa en modo ruta, y paneles inferiores para acciones.
+
+## 4. Modelo de datos (Firestore)
+
+Colección `rutas`. Un documento por ruta, con las paradas dentro como array:
+
+```
+rutas/{rutaId}
+  nombre: string            // "Ruta 5"
+  propietarioUid: string    // uid del creador
+  creadaEn: timestamp
+  actualizadaEn: timestamp
+  paradas: [
+    {
+      id: string            // identificador local, p. ej. crypto.randomUUID()
+      orden: number         // 1, 2, 3...
+      lat: number
+      lng: number
+      hecha: boolean        // solo tiene sentido en modo ruta
+    }
+  ]
+```
+
+Motivo: una ruta es siempre un único documento que se lee y escribe completo. Con 2 usuarios y decenas de paradas por ruta no hay problema de tamaño (límite de 1 MiB por documento). No crear subcolecciones sin motivo.
+
+Colección `usuariosPermitidos` (opcional, para la regla de seguridad): documentos cuyo id es el uid autorizado.
+
+## 5. Seguridad
+
+- Nunca escribir credenciales de Firebase ni contraseñas en el código. La configuración va en variables `VITE_FIREBASE_*` en `.env.local`, que está en `.gitignore`.
+- Reglas de Firestore obligatorias desde el primer despliegue. No usar el modo de prueba (abierto).
+
+Regla de referencia (ajustar al uid real):
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function autorizado() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/usuariosPermitidos/$(request.auth.uid));
+    }
+    match /rutas/{rutaId} {
+      allow read, write: if autorizado();
+    }
+    match /usuariosPermitidos/{uid} {
+      allow read: if false;
+      allow write: if false;
+    }
+  }
+}
+```
+
+- Las cuentas se crean a mano en la consola de Firebase. No hay pantalla de registro.
+- No registrar datos personales fuera de email y coordenadas de paradas.
+
+## 6. Comportamiento y criterios de aceptación
+
+- El GPS pide permiso la primera vez. Si se deniega, mostrar un mensaje claro y ofrecer marcar tocando el mapa.
+- Precisión: mostrar el radio de precisión del GPS. Si es mayor de 30 m, avisar antes de marcar.
+- Modo ruta: la siguiente parada se resalta en un color distinto. Al marcarla como hecha, pasa a la siguiente automáticamente.
+- Umbral de llegada: pendiente de decisión. Por ahora solo marcado manual. No implementar detección automática.
+- Sin conexión: la app debe cargar su interfaz (service worker). Guardar sin conexión no está en el MVP, así que mostrar aviso si no hay red al guardar.
+- Errores de red o de Firestore: mensaje visible, nunca fallo silencioso. No perder las paradas ya marcadas en memoria si falla un guardado.
+
+## 7. Estructura de carpetas
+
+```
+src/
+  auth/          login, contexto de sesión
+  firebase/      inicialización y acceso a Firestore
+  rutas/         listado, creación, edición y borrado de rutas
+  mapa/          componentes Leaflet, marcadores, posición en vivo
+  modo-ruta/     seguimiento de paradas y Wake Lock
+  components/    componentes genéricos
+  types/         tipos compartidos (Ruta, Parada)
+public/          iconos PWA y favicon
+```
+
+Los tipos `Ruta` y `Parada` van en `src/types/` y se usan en todo el proyecto. No duplicarlos.
+
+## 8. Convenciones de trabajo
+
+- TypeScript estricto. No usar `any` salvo que esté justificado con un comentario.
+- Un commit por funcionalidad pequeña, con mensaje en español o inglés, siempre en el mismo idioma.
+- Antes de dar algo por terminado: `npm run build` sin errores y `npm run lint` limpio.
+- Probar siempre el flujo completo en un móvil real (o en el modo móvil de las herramientas de desarrollo) con GPS simulado y, al menos una vez, en la calle.
+- Explicar el porqué de las decisiones de código no obvias en un comentario breve.
+- No añadir dependencias sin justificarlo en el mensaje del commit.
+
+## 9. Despliegue
+
+1. `npm run build` genera la carpeta `dist/`.
+2. Subir el contenido de `dist/` a `public_html/rutas/` en Hostinger (Administrador de archivos o FTP).
+3. Configurar `base: '/rutas/'` en `vite.config.ts` si la app se sirve desde esa subcarpeta, y revisar `start_url` del manifest.
+4. Comprobar HTTPS, login, lectura y escritura en Firestore, instalación en Android (Chrome) y en iPhone (Safari, Compartir > Añadir a pantalla de inicio).
+
+## 10. Decisiones abiertas
+
+Preguntar al usuario antes de implementar cualquiera de estas:
+
+- ¿El orden de las paradas es siempre el de creación o hay que poder reordenarlas? (Por defecto: orden de creación.)
+- ¿Umbral de llegada automática? (Por defecto: no implementar.)
+- ¿Las rutas son privadas por usuario o compartidas entre los dos? (Por defecto: compartidas, todas visibles para los usuarios permitidos.)
+- Si la app se vende más adelante: licencia, propiedad del código y mantenimiento se decidirán fuera de este repositorio.
+
+## 11. Cómo empezar
+
+1. Crear el proyecto con `npm create vite@latest rutas-camion -- --template react-ts`.
+2. Añadir `vite-plugin-pwa`, `leaflet`, `react-leaflet`, `firebase`.
+3. Crear el proyecto de Firebase, activar Authentication (email/contraseña) y Firestore, y aplicar las reglas de la sección 5.
+4. Implementar en este orden: login, lista de rutas, mapa con posición actual, marcar paradas, guardar y cargar ruta, modo ruta, PWA y despliegue.
+5. Parar tras cada bloque para validarlo con el usuario antes de seguir.

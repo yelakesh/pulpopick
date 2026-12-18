@@ -1,0 +1,22 @@
+import { HashRouter, Route, Routes } from 'react-router-dom'
+import { AuthProvider } from './auth/AuthContext'
+import { LoginPage } from './auth/LoginPage'
+import { ProtectedRoute } from './auth/ProtectedRoute'
+import { HomePage } from './rutas/HomePage'
+
+// HashRouter: the app lives in a subfolder of a shared host with no rewrite rules,
+// so path-based routes would 404 on reload.
+export default function App() {
+  return (
+    <AuthProvider>
+      <HashRouter>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route element={<ProtectedRoute />}>
+            <Route path="/" element={<HomePage />} />
+          </Route>
+        </Routes>
+      </HashRouter>
+    </AuthProvider>
+  )
+}

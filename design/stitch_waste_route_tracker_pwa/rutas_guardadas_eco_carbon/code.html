@@ -1,0 +1,435 @@
+<!DOCTYPE html><html lang="es" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rutas guardadas — RutaRecogida</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#84CC16',
+        'light-primary': '#416900',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#84CC16',
+        'light-on-primary-container': '#315200',
+        'light-secondary': '#006C49',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#6CF8BB',
+        'light-on-secondary-container': '#00714D',
+        'light-tertiary': '#97339A',
+        'light-on-tertiary': '#FFFFFF',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F4FBF6',
+        'light-on-background': '#161D1A',
+        'light-surface': '#F4FBF6',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#EEF5F0',
+        'light-surface-container': '#E8F0EA',
+        'light-surface-container-high': '#E2EAE5',
+        'light-surface-container-highest': '#DDE4DF',
+        'light-on-surface': '#161D1A',
+        'light-surface-variant': '#DDE6CB',
+        'light-on-surface-variant': '#424936',
+        'light-outline': '#727A64',
+        'light-outline-variant': '#C1CAB0',
+        'dark-primary': '#9EE939',
+        'dark-on-primary': '#1F3700',
+        'dark-primary-container': '#84CC16',
+        'dark-on-primary-container': '#315200',
+        'dark-secondary': '#4EDEA3',
+        'dark-on-secondary': '#003824',
+        'dark-secondary-container': '#00A572',
+        'dark-on-secondary-container': '#002114',
+        'dark-tertiary': '#FFC1F9',
+        'dark-on-tertiary': '#5A005F',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#0E1512',
+        'dark-on-background': '#DDE4DF',
+        'dark-surface': '#0E1512',
+        'dark-surface-container-lowest': '#09100D',
+        'dark-surface-container-low': '#161D1A',
+        'dark-surface-container': '#1A211E',
+        'dark-surface-container-high': '#242C28',
+        'dark-surface-container-highest': '#2F3633',
+        'dark-on-surface': '#DDE4DF',
+        'dark-surface-variant': '#424936',
+        'dark-on-surface-variant': '#C1CAB0',
+        'dark-outline': '#8B947D',
+        'dark-outline-variant': '#424936',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Archivo"', 'sans-serif'],
+        'headline': ['"Archivo"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'tap-feedback': '100ms',
+        'panel-enter': '220ms',
+        'panel-exit': '150ms',
+      },
+      transitionDelay: {
+        'tap-feedback': '0ms',
+        'panel-enter': '0ms',
+        'panel-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'tap-feedback': 'ease-out',
+        'panel-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'panel-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-[430px] mx-auto bg-light-surface dark:bg-dark-surface flex flex-col relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Sleek Eco-Carbon Cab Header -->
+    <header class="sticky top-0 z-10 bg-light-surface dark:bg-dark-surface border-b border-light-outline-variant dark:border-dark-outline-variant px-lg pt-lg pb-md flex flex-col gap-md">
+      <div class="flex items-center justify-between gap-sm">
+        <div class="flex items-center gap-sm">
+          <!-- Custom Symbolic Recycling + Route Emblem -->
+          <div class="w-[40px] h-[40px] rounded-md bg-light-primary-container dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant text-light-on-primary-container dark:text-dark-primary flex items-center justify-center shrink-0">
+            <svg viewBox="0 0 24 24" class="w-[22px] h-[22px]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.004-1.784L7.196 9.5"></path>
+              <path d="M11 19h8.203a1.83 1.83 0 0 0 1.556-.89 1.784 1.784 0 0 0 0-1.775l-1.226-2.12"></path>
+              <path d="m14 16-3 3 3 3"></path>
+              <path d="M8.293 13.596 7.196 9.5 3.1 10.598"></path>
+              <path d="m9.344 5.811 1.093-1.892A1.83 1.83 0 0 1 11.985 3a1.784 1.784 0 0 1 1.546.888l3.943 6.843"></path>
+              <path d="m13.378 9.633 4.096 1.098 1.097-4.096"></path>
+            </svg>
+          </div>
+          <div class="flex flex-col">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">PulpoPick</span>
+            
+          </div>
+        </div>
+
+        <div class="flex items-center gap-sm">
+          <!-- COMPONENT: badge-success -->
+          <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-light-secondary-container dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant text-light-on-secondary-container dark:text-dark-secondary font-body text-label-sm">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">my_location</span>
+            <span data-design-text-token="label-sm">GPS listo</span>
+          </span>
+
+          <!-- COMPONENT: button-icon -->
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Cerrar sesión" title="Cerrar sesión" class="inline-flex items-center justify-center w-[40px] h-[40px] rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container active:scale-[0.96] transition-transform duration-tap-feedback ease-tap-feedback">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">logout</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="flex items-baseline justify-between gap-sm">
+        <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-lg-mobile" class="font-headline text-headline-lg-mobile text-light-on-surface dark:text-dark-on-surface text-balance">Rutas guardadas</h1>
+        <span id="route-summary-count" data-design-text-token="mono-md" class="font-mono text-mono-md text-light-primary dark:text-dark-primary tabular-nums">4 rutas</span>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-lg pt-md pb-[108px] flex flex-col gap-md">
+
+      <!-- Eco-Route Summary Hero Strip with Symbolic Recycling Watermark -->
+      <section class="relative overflow-hidden rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-lg flex items-center justify-between gap-md">
+        <div class="flex flex-col gap-xs relative z-10">
+          <div class="inline-flex items-center gap-xs text-light-secondary dark:text-dark-secondary">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">recycling</span>
+            <span data-design-text-token="label-sm" class="font-body text-label-sm">Panel de recogida</span>
+          </div>
+          <p data-design-text-token="mono-lg" class="font-mono text-mono-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">68 cubos</p>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">39,8 km totales en rutas activas</p>
+        </div>
+
+        <!-- Symbolic Recycling Loop Graphic -->
+        <div class="w-[72px] h-[72px] rounded-full bg-light-surface-container dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center shrink-0 text-light-primary dark:text-dark-primary">
+          <span class="material-symbols-outlined text-[36px]" aria-hidden="true">recycling</span>
+        </div>
+      </section>
+
+      <div id="routes-list" class="grid grid-cols-1 gap-md">
+
+        <!-- Route 1 -->
+        <!-- COMPONENT: card-action -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" data-route-id="ruta-5" class="w-full bg-light-surface-container-lowest dark:bg-dark-surface-container-low rounded-lg p-lg border border-light-outline-variant dark:border-dark-outline-variant shadow-sm flex flex-col gap-md">
+          <header class="flex items-start justify-between gap-sm">
+            <div class="flex items-start gap-sm min-w-0">
+              <div class="w-10 h-10 rounded-full bg-light-surface-container dark:bg-dark-surface-container-high text-light-secondary dark:text-dark-secondary flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">recycling</span>
+              </div>
+              <div class="flex flex-col gap-xs min-w-0">
+                <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">Ruta 5 — Polígono Norte</h2>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">12,4 km · Ayer, 06:15</p>
+              </div>
+            </div>
+            <!-- COMPONENT: badge-numeric -->
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="shrink-0 inline-flex items-center justify-center px-md py-xs rounded-full bg-light-surface-container dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface font-mono text-mono-md tabular-nums">
+              <span data-design-text-token="mono-md">18 paradas</span>
+            </span>
+          </header>
+
+          <footer class="flex items-center justify-between gap-sm pt-sm border-t border-light-surface-container dark:border-dark-outline-variant">
+            <!-- COMPONENT: button-primary -->
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" onclick="showActionFeedback('Iniciando Ruta 5 — Polígono Norte')" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-lg rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-body text-label-lg hover:bg-light-primary-container dark:hover:bg-dark-primary-container active:scale-[0.98] transition-transform duration-tap-feedback ease-tap-feedback">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">navigation</span>
+              <span data-design-text-token="label-lg">Iniciar ruta</span>
+            </button>
+
+            <div class="flex items-center gap-xs">
+              <button type="button" aria-label="Editar Ruta 5" onclick="showActionFeedback('Abriendo editor de Ruta 5')" class="inline-flex items-center justify-center w-[44px] h-[44px] rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-highest active:scale-[0.96] transition-transform duration-tap-feedback ease-tap-feedback">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">edit</span>
+              </button>
+              <button type="button" aria-label="Borrar Ruta 5" onclick="confirmDeleteRoute('ruta-5', 'Ruta 5 — Polígono Norte')" class="inline-flex items-center justify-center w-[44px] h-[44px] rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-high text-light-error dark:text-dark-error hover:bg-light-error-container dark:hover:bg-dark-error-container active:scale-[0.96] transition-transform duration-tap-feedback ease-tap-feedback">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">delete</span>
+              </button>
+            </div>
+          </footer>
+        </article>
+
+        <!-- Route 2 -->
+        <!-- COMPONENT: card-action -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" data-route-id="ruta-2" class="w-full bg-light-surface-container-lowest dark:bg-dark-surface-container-low rounded-lg p-lg border border-light-outline-variant dark:border-dark-outline-variant shadow-sm flex flex-col gap-md">
+          <header class="flex items-start justify-between gap-sm">
+            <div class="flex items-start gap-sm min-w-0">
+              <div class="w-10 h-10 rounded-full bg-light-surface-container dark:bg-dark-surface-container-high text-light-secondary dark:text-dark-secondary flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">compost</span>
+              </div>
+              <div class="flex flex-col gap-xs min-w-0">
+                <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">Ruta 2 — Casco Antiguo</h2>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">6,8 km · Hace 2 días</p>
+              </div>
+            </div>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="shrink-0 inline-flex items-center justify-center px-md py-xs rounded-full bg-light-surface-container dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface font-mono text-mono-md tabular-nums">
+              <span data-design-text-token="mono-md">23 paradas</span>
+            </span>
+          </header>
+
+          <footer class="flex items-center justify-between gap-sm pt-sm border-t border-light-surface-container dark:border-dark-outline-variant">
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" onclick="showActionFeedback('Iniciando Ruta 2 — Casco Antiguo')" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-lg rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-body text-label-lg hover:bg-light-primary-container dark:hover:bg-dark-primary-container active:scale-[0.98] transition-transform duration-tap-feedback ease-tap-feedback">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">navigation</span>
+              <span data-design-text-token="label-lg">Iniciar ruta</span>
+            </button>
+
+            <div class="flex items-center gap-xs">
+              <button type="button" aria-label="Editar Ruta 2" onclick="showActionFeedback('Abriendo editor de Ruta 2')" class="inline-flex items-center justify-center w-[44px] h-[44px] rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-highest active:scale-[0.96] transition-transform duration-tap-feedback ease-tap-feedback">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">edit</span>
+              </button>
+              <button type="button" aria-label="Borrar Ruta 2" onclick="confirmDeleteRoute('ruta-2', 'Ruta 2 — Casco Antiguo')" class="inline-flex items-center justify-center w-[44px] h-[44px] rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-high text-light-error dark:text-dark-error hover:bg-light-error-container dark:hover:bg-dark-error-container active:scale-[0.96] transition-transform duration-tap-feedback ease-tap-feedback">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">delete</span>
+              </button>
+            </div>
+          </footer>
+        </article>
+
+        <!-- Route 3 -->
+        <!-- COMPONENT: card-action -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" data-route-id="ruta-8" class="w-full bg-light-surface-container-lowest dark:bg-dark-surface-container-low rounded-lg p-lg border border-light-outline-variant dark:border-dark-outline-variant shadow-sm flex flex-col gap-md">
+          <header class="flex items-start justify-between gap-sm">
+            <div class="flex items-start gap-sm min-w-0">
+              <div class="w-10 h-10 rounded-full bg-light-surface-container dark:bg-dark-surface-container-high text-light-secondary dark:text-dark-secondary flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">eco</span>
+              </div>
+              <div class="flex flex-col gap-xs min-w-0">
+                <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">Ruta 8 — El Pinar</h2>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">15,7 km · Lunes, 05:50</p>
+              </div>
+            </div>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="shrink-0 inline-flex items-center justify-center px-md py-xs rounded-full bg-light-surface-container dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface font-mono text-mono-md tabular-nums">
+              <span data-design-text-token="mono-md">14 paradas</span>
+            </span>
+          </header>
+
+          <footer class="flex items-center justify-between gap-sm pt-sm border-t border-light-surface-container dark:border-dark-outline-variant">
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" onclick="showActionFeedback('Iniciando Ruta 8 — El Pinar')" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-lg rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-body text-label-lg hover:bg-light-primary-container dark:hover:bg-dark-primary-container active:scale-[0.98] transition-transform duration-tap-feedback ease-tap-feedback">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">navigation</span>
+              <span data-design-text-token="label-lg">Iniciar ruta</span>
+            </button>
+
+            <div class="flex items-center gap-xs">
+              <button type="button" aria-label="Editar Ruta 8" onclick="showActionFeedback('Abriendo editor de Ruta 8')" class="inline-flex items-center justify-center w-[44px] h-[44px] rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-highest active:scale-[0.96] transition-transform duration-tap-feedback ease-tap-feedback">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">edit</span>
+              </button>
+              <button type="button" aria-label="Borrar Ruta 8" onclick="confirmDeleteRoute('ruta-8', 'Ruta 8 — El Pinar')" class="inline-flex items-center justify-center w-[44px] h-[44px] rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-high text-light-error dark:text-dark-error hover:bg-light-error-container dark:hover:bg-dark-error-container active:scale-[0.96] transition-transform duration-tap-feedback ease-tap-feedback">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">delete</span>
+              </button>
+            </div>
+          </footer>
+        </article>
+
+        <!-- Route 4 -->
+        <!-- COMPONENT: card-action -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" data-route-id="ruta-1" class="w-full bg-light-surface-container-lowest dark:bg-dark-surface-container-low rounded-lg p-lg border border-light-outline-variant dark:border-dark-outline-variant shadow-sm flex flex-col gap-md">
+          <header class="flex items-start justify-between gap-sm">
+            <div class="flex items-start gap-sm min-w-0">
+              <div class="w-10 h-10 rounded-full bg-light-surface-container dark:bg-dark-surface-container-high text-light-secondary dark:text-dark-secondary flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">delete_sweep</span>
+              </div>
+              <div class="flex flex-col gap-xs min-w-0">
+                <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">Ruta 1 — Mercado y Centro</h2>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">4,9 km · 11 dic</p>
+              </div>
+            </div>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="shrink-0 inline-flex items-center justify-center px-md py-xs rounded-full bg-light-surface-container dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface font-mono text-mono-md tabular-nums">
+              <span data-design-text-token="mono-md">13 paradas</span>
+            </span>
+          </header>
+
+          <footer class="flex items-center justify-between gap-sm pt-sm border-t border-light-surface-container dark:border-dark-outline-variant">
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" onclick="showActionFeedback('Iniciando Ruta 1 — Mercado y Centro')" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-lg rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-body text-label-lg hover:bg-light-primary-container dark:hover:bg-dark-primary-container active:scale-[0.98] transition-transform duration-tap-feedback ease-tap-feedback">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">navigation</span>
+              <span data-design-text-token="label-lg">Iniciar ruta</span>
+            </button>
+
+            <div class="flex items-center gap-xs">
+              <button type="button" aria-label="Editar Ruta 1" onclick="showActionFeedback('Abriendo editor de Ruta 1')" class="inline-flex items-center justify-center w-[44px] h-[44px] rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-highest active:scale-[0.96] transition-transform duration-tap-feedback ease-tap-feedback">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">edit</span>
+              </button>
+              <button type="button" aria-label="Borrar Ruta 1" onclick="confirmDeleteRoute('ruta-1', 'Ruta 1 — Mercado y Centro')" class="inline-flex items-center justify-center w-[44px] h-[44px] rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-high text-light-error dark:text-dark-error hover:bg-light-error-container dark:hover:bg-dark-error-container active:scale-[0.96] transition-transform duration-tap-feedback ease-tap-feedback">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">delete</span>
+              </button>
+            </div>
+          </footer>
+        </article>
+
+      </div>
+    </main>
+
+    <!-- Docked Thumb-Zone Action Bar -->
+    <div class="fixed bottom-0 inset-x-0 z-20 max-w-[430px] mx-auto bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border-t border-light-outline-variant dark:border-dark-outline-variant px-lg py-md shadow-lg">
+      <!-- COMPONENT: button-with-icon -->
+      <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" onclick="showActionFeedback('Creando nueva ruta con GPS')" class="w-full inline-flex items-center justify-center gap-sm min-h-[52px] px-xl py-md rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-body text-label-lg shadow-sm hover:bg-light-primary-container dark:hover:bg-dark-primary-container active:scale-[0.98] transition-transform duration-tap-feedback ease-tap-feedback">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">add_location_alt</span>
+        <span data-design-text-token="label-lg">Nueva ruta</span>
+      </button>
+    </div>
+
+    <!-- Action Feedback Toast -->
+    <div id="action-toast" hidden="" role="status" aria-live="polite" class="fixed bottom-[88px] inset-x-lg max-w-[398px] mx-auto z-30 bg-light-on-surface dark:bg-dark-on-surface text-light-surface dark:text-dark-surface px-lg py-md rounded-full shadow-md flex items-center justify-between gap-sm">
+      <span id="action-toast-text" data-design-text-token="body-md" class="font-body text-body-md text-light-surface dark:text-dark-surface"></span>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="delete-modal" hidden="" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title" class="fixed inset-0 z-40 bg-light-on-surface/60 dark:bg-dark-surface-container-lowest/75 flex items-center justify-center p-lg">
+      <div class="w-full max-w-[358px] bg-light-surface-container-lowest dark:bg-dark-surface-container-low rounded-lg p-xl border border-light-outline-variant dark:border-dark-outline-variant shadow-lg flex flex-col gap-lg">
+        <div class="flex flex-col gap-xs">
+          <h2 id="delete-modal-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">¿Borrar esta ruta?</h2>
+          <p id="delete-modal-desc" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty">Se eliminarán todas sus paradas guardadas.</p>
+        </div>
+        <div class="flex items-center justify-end gap-sm">
+          <button type="button" onclick="closeDeleteModal()" class="inline-flex items-center justify-center min-h-[44px] px-lg rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant font-body text-label-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container-highest">
+            <span data-design-text-token="label-lg">Cancelar</span>
+          </button>
+          <button type="button" onclick="executeDeleteRoute()" class="inline-flex items-center justify-center min-h-[44px] px-lg rounded-full bg-light-error dark:bg-dark-error text-light-on-error dark:text-dark-on-error font-body text-label-lg hover:opacity-90">
+            <span data-design-text-token="label-lg">Borrar ruta</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    let pendingDeleteId = null;
+    let toastTimer = null;
+
+    function showActionFeedback(message) {
+      const toast = document.getElementById('action-toast');
+      const text = document.getElementById('action-toast-text');
+      text.textContent = message;
+      toast.hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.hidden = true;
+      }, 2400);
+    }
+
+    function confirmDeleteRoute(routeId, routeName) {
+      pendingDeleteId = routeId;
+      document.getElementById('delete-modal-desc').textContent =
+        'Se eliminará «' + routeName + '» y todas sus paradas guardadas.';
+      document.getElementById('delete-modal').hidden = false;
+    }
+
+    function closeDeleteModal() {
+      pendingDeleteId = null;
+      document.getElementById('delete-modal').hidden = true;
+    }
+
+    function executeDeleteRoute() {
+      if (pendingDeleteId) {
+        const card = document.querySelector('[data-route-id="' + pendingDeleteId + '"]');
+        if (card) {
+          card.remove();
+        }
+        const remaining = document.querySelectorAll('#routes-list > article').length;
+        document.getElementById('route-summary-count').textContent =
+          remaining + (remaining === 1 ? ' ruta' : ' rutas');
+        showActionFeedback('Ruta borrada');
+      }
+      closeDeleteModal();
+    }
+  </script>
+
+
+<iframe data-snapdom-internal="" aria-hidden="true" style="position: absolute; left: -9999px; top: 0px; width: 0px; height: 0px; border: 0px; visibility: hidden; pointer-events: none;"></iframe></body></html>
