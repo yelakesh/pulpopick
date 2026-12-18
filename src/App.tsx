@@ -2,6 +2,7 @@ import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './auth/AuthProvider'
 import { LoginPage } from './auth/LoginPage'
 import { ProtectedRoute } from './auth/ProtectedRoute'
+import { RutaEditorPage } from './rutas/RutaEditorPage'
 import { RutasPage } from './rutas/RutasPage'
 
 // HashRouter: the app lives in a subfolder of a shared host with no rewrite rules,
@@ -14,6 +15,7 @@ export default function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route element={<ProtectedRoute />}>
             <Route path="/" element={<RutasPage />} />
+            <Route path="/ruta/nueva" element={<RutaEditorPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

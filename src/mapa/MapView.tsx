@@ -1,0 +1,60 @@
+import { useEffect, useRef } from 'react'
+import { Circle, CircleMarker, MapContainer, TileLayer, useMap } from 'react-leaflet'
+import 'leaflet/dist/leaflet.css'
+import type { GpsPosition } from './useGeolocation'
+
+// Centre of Spain, only used until the first GPS fix arrives.
+const DEFAULT_CENTER: [number, number] = [40.4168, -3.7038]
+
+// Moves the map to the user on the first fix, and again whenever `recenterKey` changes.
+function Recenter({ position, recenterKey }: { position: GpsPosition | null; recenterKey: number }) {
+  const map = useMap()
+  const centered = useRef(false)
+
+  useEffect(() => {
+    if (position && !centered.current) {
+      centered.current = true
+      map.setView([position.lat, position.lng], 18)
+    }
+  }, [map, position])
+
+  useEffect(() => {
+    if (recenterKey > 0 && position) map.setView([position.lat, position.lng], Math.max(map.getZoom(), 17))
+    // Only react to the button press, not to every GPS update.
+  }, [recenterKey])
+
+  return null
+}
+
+interface Props {
+  position: GpsPosition | null
+  recenterKey: number
+}
+
+export function MapView({ position, recenterKey }: Props) {
+  return (
+    <MapContainer center={DEFAULT_CENTER} zoom={6} zoomControl={false} className="absolute inset-0 z-0" style={{ background: '#161d1a' }}>
+      <TileLayer
+        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+        url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+        maxZoom={19}
+      />
+      {position && (
+        <>
+          {/* Accuracy radius, so the driver can judge how reliable the position is. */}
+          <Circle
+            center={[position.lat, position.lng]}
+            radius={position.accuracy}
+            pathOptions={{ color: '#2b8cff', weight: 1, fillColor: '#2b8cff', fillOpacity: 0.15 }}
+          />
+          <CircleMarker
+            center={[position.lat, position.lng]}
+            radius={9}
+            pathOptions={{ color: '#ffffff', weight: 3, fillColor: '#2b8cff', fillOpacity: 1 }}
+          />
+        </>
+      )}
+      <Recenter position={position} recenterKey={recenterKey} />
+    </MapContainer>
+  )
+}
