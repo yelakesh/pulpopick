@@ -1,9 +1,42 @@
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
+import { VitePWA } from 'vite-plugin-pwa'
 
 // The app is served from a subfolder of the shared hosting (public_html/rutas).
 export default defineConfig({
   base: '/rutas/',
-  plugins: [react(), tailwindcss()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    VitePWA({
+      registerType: 'autoUpdate',
+      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+      manifest: {
+        name: 'PulpoPick',
+        short_name: 'PulpoPick',
+        description: 'Rutas de recogida: marca paradas con el GPS y recórrelas después.',
+        lang: 'es',
+        start_url: '/rutas/',
+        scope: '/rutas/',
+        display: 'standalone',
+        orientation: 'portrait',
+        background_color: '#0e1512',
+        theme_color: '#0e1512',
+        icons: [
+          { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },
+          // The glyph sits inside the safe zone, so the same file works as a maskable icon.
+          { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
+      workbox: {
+        // Only the app shell is cached (no offline maps, no Firestore data).
+        globPatterns: ['**/*.{js,css,html,svg,png,woff,woff2}'],
+        // The icon font is large; raise the limit so the UI loads offline.
+        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+        navigateFallback: '/rutas/index.html',
+      },
+    }),
+  ],
 })

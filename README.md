@@ -16,3 +16,20 @@ PWA para crear, guardar y recorrer rutas de recogida. Instrucciones completas en
 
 - `npm run build` genera `dist/` (se sube a `public_html/rutas/`).
 - `npm run lint` comprueba el código.
+
+## Despliegue en Hostinger
+
+1. Con `.env.local` rellenado, ejecuta `npm run build`. Las variables `VITE_FIREBASE_*` se incrustan en el build.
+2. Sube **el contenido** de `dist/` (no la carpeta) a `public_html/rutas/` con el Administrador de archivos o FTP.
+3. En Firebase > Authentication > Configuración > Dominios autorizados, añade el dominio donde se aloja la app (si no, el login falla).
+4. Abre `https://TU-DOMINIO/rutas/` y comprueba: HTTPS, login, lectura y escritura de rutas.
+5. Al subir una versión nueva, la app se actualiza sola la siguiente vez que se abre con conexión.
+
+### Instalar en el móvil
+- **Android (Chrome):** menú ⋮ > Instalar aplicación / Añadir a pantalla de inicio.
+- **iPhone (Safari):** Compartir > Añadir a pantalla de inicio.
+
+### Notas
+- La interfaz carga sin conexión (service worker). Los mapas y los datos de rutas necesitan red; guardar sin red muestra un aviso.
+- Las URLs llevan `#/` (por ejemplo `/rutas/#/ruta/nueva`): así no hace falta configurar redirecciones en el hosting.
+- El GPS del navegador solo funciona por HTTPS.
