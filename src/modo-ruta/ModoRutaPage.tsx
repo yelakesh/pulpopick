@@ -196,7 +196,7 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
           {completed && (
             <>
               <div className="flex flex-col items-center text-center gap-sm">
-                <div className="w-14 h-14 rounded-full bg-secondary text-[#003824] flex items-center justify-center">
+                <div className="w-14 h-14 rounded-full bg-secondary text-[#05291d] flex items-center justify-center">
                   <Icon name="task_alt" className="text-[32px]" />
                 </div>
                 <h2 className="text-headline-lg-mobile">Ruta completada</h2>

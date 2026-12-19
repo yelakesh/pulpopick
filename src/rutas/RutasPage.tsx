@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/authContext'
 import { firestoreErrorMessage } from '../firebase/errors'
-import cuboPhoto from '../assets/photo-cubo.webp'
+import emblem from '../assets/logo-emblem.webp'
+import headerPhoto from '../assets/photo-prohibido.webp'
 import { BrandMark } from '../components/BrandMark'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Icon } from '../components/Icon'
@@ -50,33 +51,40 @@ export function RutasPage() {
 
   return (
     <div className="min-h-dvh w-full max-w-[430px] mx-auto flex flex-col">
-      <header className="sticky top-0 z-10 bg-surface border-b border-outline-variant px-lg pt-lg pb-md flex flex-col gap-md">
-        <div className="flex items-center justify-between gap-sm">
-          <div className="flex items-center gap-sm">
-            <BrandMark />
-            <span className="font-title text-title-md">PulpoPick</span>
+      <header className="relative overflow-hidden">
+        <img src={headerPhoto} alt="" className="absolute inset-0 w-full h-full object-cover object-[100%_50%] brightness-[0.6] saturate-[0.75]" />
+        {/* Melts the photo into the page: dark on the left for the title, fully faded at the bottom. */}
+        <div className="absolute inset-0 bg-linear-to-r from-surface from-25% via-surface/80 via-55% to-surface/5" />
+        <div className="absolute inset-0 bg-linear-to-t from-surface via-surface/30 via-40% to-surface/50" />
+
+        <div className="relative min-h-[210px] px-lg pt-lg pb-xl flex flex-col justify-between gap-2xl">
+          <div className="flex items-center justify-between gap-sm">
+            <div className="flex items-center gap-sm">
+              <BrandMark />
+              <span className="font-headline text-title-lg tracking-tight">PulpoPick</span>
+            </div>
+            <button
+              type="button"
+              onClick={logOut}
+              aria-label="Cerrar sesión"
+              title="Cerrar sesión"
+              className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-surface/60 backdrop-blur border border-white/10"
+            >
+              <Icon name="logout" className="text-[20px]" />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={logOut}
-            aria-label="Cerrar sesión"
-            title="Cerrar sesión"
-            className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-surface-container-low border border-outline-variant"
-          >
-            <Icon name="logout" className="text-[20px]" />
-          </button>
-        </div>
-        <div className="flex items-baseline justify-between gap-sm">
-          <h1 className="text-headline-lg-mobile text-balance">Rutas guardadas</h1>
-          {rutas && (
-            <span className="font-mono text-[14px] text-primary tabular-nums">
-              {rutas.length} {rutas.length === 1 ? 'ruta' : 'rutas'}
-            </span>
-          )}
+          <div className="flex flex-col gap-xs">
+            <h1 className="text-[30px] leading-[36px] tracking-tight text-balance">Rutas guardadas</h1>
+            {rutas && rutas.length > 0 && (
+              <p className="text-body-md text-on-surface-variant tabular-nums">
+                {rutas.length} {rutas.length === 1 ? 'ruta' : 'rutas'} y {totalStops} {totalStops === 1 ? 'parada' : 'paradas'} en total
+              </p>
+            )}
+          </div>
         </div>
       </header>
 
-      <main className="flex-1 px-lg pt-md pb-[108px] flex flex-col gap-md">
+      <main className="flex-1 px-lg pb-[112px] flex flex-col gap-md">
         {error && (
           <div role="alert" className="alert">
             <Icon name="error" className="text-[18px] shrink-0" />
@@ -88,13 +96,6 @@ export function RutasPage() {
 
         {rutas && rutas.length > 0 && (
           <>
-            <section className="rounded-lg bg-surface-container-low border border-outline-variant p-lg flex items-center justify-between gap-md">
-              <div className="flex flex-col gap-xs">
-                <p className="font-mono text-mono-lg tabular-nums">{totalStops} paradas</p>
-                <p className="text-body-md text-on-surface-variant">en {rutas.length} {rutas.length === 1 ? 'ruta guardada' : 'rutas guardadas'}</p>
-              </div>
-              <img src={cuboPhoto} alt="" width={72} height={72} className="w-[72px] h-[72px] rounded-md object-cover object-[50%_72%] border border-outline-variant shrink-0" />
-            </section>
             <div className="grid grid-cols-1 gap-md">
               {rutas.map((ruta) => (
                 <RutaCard key={ruta.id} ruta={ruta} onDelete={setToDelete} />
@@ -105,7 +106,10 @@ export function RutasPage() {
 
         {rutas && rutas.length === 0 && !error && (
           <div className="flex flex-col items-center gap-md text-center py-2xl">
-            <img src={cuboPhoto} alt="" className="w-full max-w-[280px] h-[160px] rounded-lg object-cover object-[50%_70%] border border-outline-variant" />
+            <div className="relative">
+              <div className="absolute inset-0 rounded-full bg-primary/15 blur-3xl" aria-hidden="true" />
+              <img src={emblem} alt="" className="relative w-[150px] h-auto drop-shadow-[0_12px_28px_rgba(0,0,0,0.55)]" />
+            </div>
             <h2 className="text-title-lg">Aún no hay rutas</h2>
             <p className="text-body-md text-on-surface-variant max-w-[280px]">
               Crea la primera y marca las paradas con el GPS mientras conduces.
@@ -114,7 +118,7 @@ export function RutasPage() {
         )}
       </main>
 
-      <div className="fixed bottom-0 inset-x-0 z-20 max-w-[430px] mx-auto bg-surface-lowest border-t border-outline-variant px-lg py-md">
+      <div className="fixed bottom-0 inset-x-0 z-20 max-w-[430px] mx-auto bg-surface/85 backdrop-blur-lg border-t border-white/5 px-lg pt-md pb-[max(12px,env(safe-area-inset-bottom))]">
         <Link to="/ruta/nueva" className="btn-primary">
           <Icon name="add_location_alt" className="text-[22px]" />
           Nueva ruta

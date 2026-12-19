@@ -21,9 +21,8 @@ export default defineConfig({
         scope: '/',
         display: 'standalone',
         orientation: 'portrait',
-        // Matches the icon background so the launch splash looks seamless.
-        background_color: '#f4f7fb',
-        theme_color: '#0e1512',
+        background_color: '#0a1118',
+        theme_color: '#0a1118',
         icons: [
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
           { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },

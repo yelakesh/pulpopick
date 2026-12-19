@@ -41,7 +41,7 @@ interface Props {
 
 export function MapView({ position, recenterKey, className = 'absolute inset-0', autoCenter = true, children }: Props) {
   return (
-    <MapContainer center={DEFAULT_CENTER} zoom={6} zoomControl={false} className={`${className} z-0`} style={{ background: '#161d1a' }}>
+    <MapContainer center={DEFAULT_CENTER} zoom={6} zoomControl={false} className={`${className} z-0`} style={{ background: '#152230' }}>
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"

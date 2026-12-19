@@ -1,14 +1,6 @@
-import logoMark from '../assets/logo-mark.webp'
+import logoEmblem from '../assets/logo-emblem.webp'
 
-// Emblem of the logo (truck + route) as a small brand mark.
-export function BrandMark() {
-  return (
-    <img
-      src={logoMark}
-      alt="PulpoPick"
-      width={40}
-      height={40}
-      className="w-10 h-10 rounded-md border border-outline-variant shrink-0 bg-white object-cover"
-    />
-  )
+// Logo emblem (truck on the route), transparent, for headers.
+export function BrandMark({ className = 'h-11' }: { className?: string }) {
+  return <img src={logoEmblem} alt="PulpoPick" className={`${className} w-auto drop-shadow-[0_4px_10px_rgba(0,0,0,0.5)]`} />
 }

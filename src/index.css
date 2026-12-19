@@ -7,31 +7,32 @@
 @import '@fontsource/spline-sans-mono/700.css';
 @import '@fontsource-variable/material-symbols-outlined/index.css';
 
-/* Design tokens taken from design/stitch_waste_route_tracker_pwa (dark "eco-carbon" theme).
-   Only the dark theme is used: it reads better in a truck cab. */
+/* Palette taken from the logo: the lime green of the truck and wordmark for primary actions,
+   over the near-black navy of the road. Single dark theme: it reads better in a truck cab and
+   lets the logo glow. */
 @theme {
-  --color-background: #0e1512;
-  --color-on-background: #dde4df;
-  --color-surface: #0e1512;
-  --color-surface-lowest: #09100d;
-  --color-surface-container-low: #161d1a;
-  --color-surface-container: #1a211e;
-  --color-surface-container-high: #242c28;
-  --color-surface-container-highest: #2f3633;
-  --color-on-surface: #dde4df;
-  --color-on-surface-variant: #c1cab0;
-  --color-outline: #8b947d;
-  --color-outline-variant: #424936;
-  --color-primary: #9ee939;
-  --color-on-primary: #1f3700;
-  --color-primary-container: #84cc16;
-  --color-on-primary-container: #315200;
-  --color-secondary: #4edea3;
-  --color-secondary-container: #00a572;
-  --color-tertiary: #ffc1f9;
-  --color-error: #ffb4ab;
-  --color-error-container: #93000a;
-  --color-on-error-container: #ffdad6;
+  --color-background: #0a1118;
+  --color-on-background: #eaf1f4;
+  --color-surface: #0a1118;
+  --color-surface-lowest: #060b10;
+  --color-surface-container-low: #111b25;
+  --color-surface-container: #152230;
+  --color-surface-container-high: #1d2e3f;
+  --color-surface-container-highest: #26394d;
+  --color-on-surface: #eaf1f4;
+  --color-on-surface-variant: #a9b9c4;
+  --color-outline: #6b8190;
+  --color-outline-variant: #25394a;
+  --color-primary: #a2df38;
+  --color-on-primary: #14260a;
+  --color-primary-container: #8fcb25;
+  --color-on-primary-container: #1b3306;
+  --color-secondary: #3ddc97;
+  --color-secondary-container: #0f4d39;
+  --color-tertiary: #38bdf8;
+  --color-error: #ff8b85;
+  --color-error-container: #5a1518;
+  --color-on-error-container: #ffdad7;
 
   --radius-sm: 8px;
   --radius-md: 16px;
@@ -122,7 +123,10 @@ h1, h2, h3 { font-family: var(--font-headline); font-weight: 700; }
     font-size: 15px; font-weight: 600; transition: transform 100ms ease-out;
   }
   .btn-primary:active, .btn-secondary:active, .btn-danger:active { transform: scale(0.98); }
-  .btn-primary { width: 100%; background: var(--color-primary); color: var(--color-on-primary); }
+  .btn-primary {
+    width: 100%; background: var(--color-primary); color: var(--color-on-primary);
+    box-shadow: 0 8px 24px -8px rgba(162, 223, 56, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  }
   .btn-primary:disabled { opacity: 0.6; }
   .btn-secondary { background: var(--color-surface-container-high); border: 1px solid var(--color-outline-variant); }
   .btn-danger { background: var(--color-error-container); color: var(--color-on-error-container); }
@@ -142,14 +146,14 @@ h1, h2, h3 { font-family: var(--font-headline); font-weight: 700; }
 .stop-pin {
   width: 36px; height: 36px; border-radius: 9999px;
   display: flex; align-items: center; justify-content: center;
-  background: #ffffff; color: #1f3700; border: 3px solid #416900;
+  background: #ffffff; color: #0a1118; border: 3px solid #1d2e3f;
   font-family: var(--font-mono); font-weight: 700; font-size: 15px;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
 }
-.stop-pin--selected { background: var(--color-primary); border-color: #1f3700; box-shadow: 0 0 0 8px rgba(158, 233, 57, 0.4); }
-.stop-pin--done { background: #2f3633; color: #9ee939; border-color: #424936; box-shadow: none; opacity: 0.85; }
+.stop-pin--selected { background: var(--color-primary); border-color: #14260a; color: #14260a; box-shadow: 0 0 0 8px rgba(162, 223, 56, 0.35); }
+.stop-pin--done { background: #1d2e3f; color: var(--color-primary); border-color: #25394a; box-shadow: none; opacity: 0.9; }
 .stop-pin--next {
   width: 48px; height: 48px; font-size: 20px;
-  background: var(--color-primary); border: 4px solid #1f3700; color: #1f3700;
-  box-shadow: 0 0 0 10px rgba(158, 233, 57, 0.4);
+  background: var(--color-primary); border: 4px solid #14260a; color: #14260a;
+  box-shadow: 0 0 0 10px rgba(162, 223, 56, 0.35);
 }

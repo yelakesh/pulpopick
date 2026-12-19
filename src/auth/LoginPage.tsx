@@ -3,8 +3,8 @@ import { Navigate } from 'react-router-dom'
 import { useAuth } from './authContext'
 import { authErrorMessage } from './authErrors'
 import { isFirebaseConfigured } from '../firebase/config'
-import heroPhoto from '../assets/hero-prohibido.webp'
 import logoFull from '../assets/logo-full.webp'
+import heroPhoto from '../assets/photo-cubo.webp'
 import { Icon } from '../components/Icon'
 
 export function LoginPage() {
@@ -35,30 +35,30 @@ export function LoginPage() {
   }
 
   return (
-    <div className="min-h-dvh w-full max-w-[430px] mx-auto flex flex-col">
-      <header className="relative h-[200px] overflow-hidden shrink-0">
-        <img src={heroPhoto} alt="" className="absolute inset-0 w-full h-full object-cover object-[72%_40%]" />
-        {/* Fades the photo into the dark page so the logo card sits on a calm background. */}
-        <div className="absolute inset-0 bg-linear-to-b from-black/55 via-black/25 to-surface" />
-        <span role="status" className="absolute top-lg left-lg inline-flex items-center gap-xs px-md py-xs rounded-full bg-surface/80 border border-outline-variant text-secondary text-label-sm">
-          <Icon name="lock" className="text-[16px]" />
-          Acceso privado
-        </span>
-      </header>
+    <div className="relative min-h-dvh w-full max-w-[430px] mx-auto overflow-hidden flex flex-col">
+      {/* Full-bleed photo that dissolves into the navy page. */}
+      <div className="absolute inset-x-0 top-0 h-[72%]" aria-hidden="true">
+        <img src={heroPhoto} alt="" className="w-full h-full object-cover object-[50%_58%] brightness-[0.62] saturate-[0.8]" />
+        <div className="absolute inset-0 bg-linear-to-b from-surface/70 via-surface/10 to-surface" />
+        {/* Darker pool behind the logo so its dark outlines keep their contrast over the photo. */}
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_70%_45%_at_50%_34%,rgba(10,17,24,0.85),transparent_75%)]" />
+      </div>
 
-      <main className="relative -mt-[90px] px-lg flex flex-col gap-xl pb-xl">
-        <div className="mx-auto w-[176px] h-[176px] rounded-lg overflow-hidden bg-white border border-outline-variant shadow-[0_10px_30px_rgba(0,0,0,0.5)]">
-          <img src={logoFull} alt="PulpoPick: grabación de rutas, ruta y recolección" width={176} height={176} className="w-full h-full object-cover" />
-        </div>
+      <main className="relative flex-1 flex flex-col px-xl pt-[max(env(safe-area-inset-top),40px)] pb-lg gap-2xl">
+        <img
+          src={logoFull}
+          alt="PulpoPick: grabación de rutas"
+          width={230}
+          height={247}
+          className="mx-auto w-[230px] h-auto drop-shadow-[0_14px_30px_rgba(0,0,0,0.6)]"
+        />
 
-        <div className="flex flex-col gap-xs">
-          <h1 className="font-headline text-headline-lg-mobile text-balance">Iniciar sesión</h1>
-          <p className="text-body-md text-on-surface-variant">
-            Introduce tu correo y contraseña para acceder a tus rutas de recogida.
-          </p>
-        </div>
+        <section className="mt-auto w-full rounded-lg p-xl flex flex-col gap-lg bg-surface-container-low/80 backdrop-blur-xl border border-white/8 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.7)]">
+          <div className="flex flex-col gap-xs">
+            <h1 className="text-headline-md">Iniciar sesión</h1>
+            <p className="text-body-md text-on-surface-variant">Entra con la cuenta que te ha dado el administrador.</p>
+          </div>
 
-        <section className="w-full bg-surface-container-low rounded-lg p-xl border border-outline-variant flex flex-col gap-lg">
           <form onSubmit={handleSubmit} className="flex flex-col gap-lg" noValidate>
             <div className="flex flex-col gap-xs">
               <label htmlFor="email" className="text-label-lg">Correo electrónico</label>
@@ -114,18 +114,18 @@ export function LoginPage() {
               </div>
             )}
 
-            <button type="submit" disabled={submitting || !isFirebaseConfigured} className="btn-primary">
+            <button type="submit" disabled={submitting || !isFirebaseConfigured} className="btn-primary mt-xs">
               <Icon name="login" className="text-[20px]" />
               {submitting ? 'Entrando…' : 'Entrar'}
             </button>
           </form>
         </section>
-      </main>
 
-      <footer className="mt-auto px-lg pb-xl flex items-center justify-center gap-xs text-center">
-        <Icon name="recycling" className="text-[16px] text-secondary shrink-0" />
-        <p className="text-label-sm text-on-surface-variant">Cuentas creadas manualmente por el administrador</p>
-      </footer>
+        <p className="flex items-center justify-center gap-xs text-label-sm text-on-surface-variant">
+          <Icon name="lock" className="text-[14px]" />
+          Acceso privado. Sin registro abierto.
+        </p>
+      </main>
     </div>
   )
 }
