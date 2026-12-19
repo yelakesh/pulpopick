@@ -19,7 +19,7 @@ PWA para crear, guardar y recorrer rutas de recogida. Instrucciones completas en
 
 ## Despliegue automático con GitHub Actions
 
-El workflow `.github/workflows/deploy.yml` compila la app y la sube por FTP a `public_html/` en cada `push` a `main` (también se puede lanzar a mano desde la pestaña Actions).
+El workflow `.github/workflows/deploy.yml` compila la app y la sube por FTP a la raíz del sitio en cada `push` a `main` (también se puede lanzar a mano desde la pestaña Actions).
 
 Configura en GitHub > Settings > Secrets and variables > Actions > *New repository secret*:
 
@@ -30,7 +30,7 @@ Configura en GitHub > Settings > Secrets and variables > Actions > *New reposito
 | `FTP_PASSWORD` | contraseña FTP |
 | `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID` | los mismos valores de `.env.local`, sin comillas |
 
-Si la subida falla por la ruta, cambia `server-dir` en el workflow según la «Ruta de carga de archivos» que muestra hPanel en los detalles de la cuenta FTP.
+Si la subida falla por la ruta, revisa `server-dir` en el workflow. El valor correcto es `./` cuando el usuario FTP ya entra en la raíz del sitio, como en el caso de este proyecto. No uses `./public_html/`, porque crearía una carpeta `public_html` dentro de la raíz.
 
 ## Despliegue manual en Hostinger
 
