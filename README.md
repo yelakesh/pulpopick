@@ -14,7 +14,7 @@ PWA para crear, guardar y recorrer rutas de recogida. Instrucciones completas en
 
 ## Comandos
 
-- `npm run build` genera `dist/` (se sube a `public_html/`).
+- `npm run build` genera `dist/` (se sube a la raíz del sitio).
 - `npm run lint` comprueba el código.
 
 ## Despliegue automático con GitHub Actions
@@ -35,7 +35,7 @@ Si la subida falla por la ruta, revisa `server-dir` en el workflow. El valor cor
 ## Despliegue manual en Hostinger
 
 1. Con `.env.local` rellenado, ejecuta `npm run build`. Las variables `VITE_FIREBASE_*` se incrustan en el build.
-2. Sube **el contenido** de `dist/` (no la carpeta) a `public_html/` con el Administrador de archivos o FTP.
+2. Sube **el contenido** de `dist/` (no la carpeta) a la raíz del sitio con el Administrador de archivos o FTP.
 3. En Firebase > Authentication > Configuración > Dominios autorizados, añade el dominio donde se aloja la app (si no, el login falla).
 4. Abre `https://TU-DOMINIO/` y comprueba: HTTPS, login, lectura y escritura de rutas.
 5. Al subir una versión nueva, la app se actualiza sola la siguiente vez que se abre con conexión.
