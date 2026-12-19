@@ -1,6 +1,6 @@
 import { collection, deleteDoc, doc, getDoc, onSnapshot, serverTimestamp, setDoc, updateDoc, type DocumentReference, type Unsubscribe } from 'firebase/firestore'
 import { db } from '../firebase/config'
-import type { Parada, Ruta } from '../types'
+import type { Parada, PuntoRastro, Ruta } from '../types'
 
 const rutasCollection = collection(db, 'rutas')
 
@@ -36,10 +36,21 @@ export function newRutaRef(): DocumentReference {
   return doc(rutasCollection)
 }
 
-export function createRuta(ref: DocumentReference, nombre: string, propietarioUid: string, paradas: Parada[]): Promise<void> {
-  return setDoc(ref, { nombre, propietarioUid, creadaEn: serverTimestamp(), actualizadaEn: serverTimestamp(), paradas })
+export function createRuta(
+  ref: DocumentReference,
+  nombre: string,
+  propietarioUid: string,
+  paradas: Parada[],
+  rastro: PuntoRastro[],
+): Promise<void> {
+  return setDoc(ref, { nombre, propietarioUid, creadaEn: serverTimestamp(), actualizadaEn: serverTimestamp(), paradas, rastro })
 }
 
-export function updateRuta(id: string, nombre: string, paradas: Parada[]): Promise<void> {
-  return updateDoc(doc(db, 'rutas', id), { nombre, paradas, actualizadaEn: serverTimestamp() })
+export function updateRuta(id: string, nombre: string, paradas: Parada[], rastro: PuntoRastro[]): Promise<void> {
+  return updateDoc(doc(db, 'rutas', id), { nombre, paradas, rastro, actualizadaEn: serverTimestamp() })
+}
+
+// Route mode only touches the trail: stops and name stay as they were saved.
+export function updateRastro(id: string, rastro: PuntoRastro[]): Promise<void> {
+  return updateDoc(doc(db, 'rutas', id), { rastro, actualizadaEn: serverTimestamp() })
 }

@@ -7,32 +7,29 @@ import { Icon } from '../components/Icon'
 import { gpsProblemMessage } from '../mapa/gpsMessages'
 import { MapView } from '../mapa/MapView'
 import { FitToStops, MapClickHandler, StopMarkers } from '../mapa/StopMarkers'
+import { TrackLine } from '../mapa/TrackLine'
 import { useGeolocation } from '../mapa/useGeolocation'
-import type { Parada } from '../types'
+import { MAX_TRACK_POINTS, useTrackRecorder } from '../mapa/useTrackRecorder'
+import type { Parada, PuntoRastro } from '../types'
 import { createParada, renumber } from './paradasUtils'
 import { createRuta, newRutaRef, updateRuta } from './rutasService'
+import { withTimeout } from './withTimeout'
 
 // Above this GPS accuracy radius (metres) the driver is warned before marking a stop.
 const MAX_GOOD_ACCURACY = 30
 
-// Give up on a save that never answers (typical without network: Firestore keeps the write queued).
-const SAVE_TIMEOUT_MS = 12000
-
-function withTimeout<T>(promise: Promise<T>): Promise<T> {
-  return Promise.race([
-    promise,
-    new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), SAVE_TIMEOUT_MS)),
-  ])
-}
+// Stable reference: a new [] on every render would make the trail look modified.
+const NO_TRACK: PuntoRastro[] = []
 
 interface Props {
   /** Present when editing an existing route. */
   rutaId?: string
   initialNombre?: string
   initialParadas?: Parada[]
+  initialRastro?: PuntoRastro[]
 }
 
-export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [] }: Props) {
+export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], initialRastro = NO_TRACK }: Props) {
   const navigate = useNavigate()
   const { user } = useAuth()
   // Generated once, so a retried save rewrites the same document.
@@ -40,7 +37,13 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [] }: 
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const isEditing = Boolean(rutaId)
-  const { position, status } = useGeolocation()
+  const [recording, setRecording] = useState(false)
+  const [confirmNewTrack, setConfirmNewTrack] = useState(false)
+  const recorder = useTrackRecorder(initialRastro)
+  // While recording, every GPS fix is offered to the recorder, which applies the 20 m / 30 m rules.
+  const { position, status } = useGeolocation((fix) => {
+    if (recording) recorder.add(fix)
+  })
   const [recenterKey, setRecenterKey] = useState(0)
   const [nombre, setNombre] = useState(initialNombre)
   const [paradas, setParadas] = useState<Parada[]>(initialParadas)
@@ -99,7 +102,21 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [] }: 
 
   // Compared against the loaded route so that leaving without changes never asks.
   const [initialSnapshot] = useState(() => JSON.stringify([initialNombre, initialParadas]))
-  const dirty = useMemo(() => JSON.stringify([nombre, paradas]) !== initialSnapshot, [nombre, paradas, initialSnapshot])
+  const trackChanged = recorder.points !== initialRastro && !(recorder.points.length === 0 && initialRastro.length === 0)
+  const dirty = useMemo(
+    () => JSON.stringify([nombre, paradas]) !== initialSnapshot || trackChanged,
+    [nombre, paradas, initialSnapshot, trackChanged],
+  )
+
+  function toggleRecording() {
+    if (recording) {
+      setRecording(false)
+    } else if (recorder.points.length > 0) {
+      setConfirmNewTrack(true)
+    } else {
+      setRecording(true)
+    }
+  }
 
   function goBack() {
     if (dirty) setConfirmLeave(true)
@@ -128,7 +145,9 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [] }: 
     setSaving(true)
     try {
       await withTimeout(
-        rutaId ? updateRuta(rutaId, cleanName, paradas) : createRuta(newRef, cleanName, user.uid, paradas),
+        rutaId
+          ? updateRuta(rutaId, cleanName, paradas, recorder.points)
+          : createRuta(newRef, cleanName, user.uid, paradas, recorder.points),
       )
       navigate('/', { replace: true })
     } catch (err) {
@@ -177,6 +196,7 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [] }: 
       <section aria-label="Mapa para marcar y ajustar paradas" className="relative w-full h-[300px] border-b border-outline-variant overflow-hidden">
         <MapView position={position} recenterKey={recenterKey} autoCenter={!isEditing || initialParadas.length === 0} className="absolute inset-0">
           <FitToStops paradas={initialParadas} />
+          <TrackLine points={recorder.points} />
           <MapClickHandler onClick={handleMapClick} />
           <StopMarkers paradas={paradas} selectedId={selectedId} onMove={moveStop} onSelect={toggleSelect} />
         </MapView>
@@ -223,6 +243,22 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [] }: 
           <Icon name="add_location_alt" className="text-[22px]" />
           Marcar parada
         </button>
+
+        <div className="flex flex-col gap-sm">
+          <button type="button" onClick={toggleRecording} aria-pressed={recording} className={`btn-secondary w-full ${recording ? 'border-error text-error' : ''}`}>
+            <Icon name={recording ? 'stop_circle' : 'fiber_manual_record'} className="text-[22px]" />
+            {recording ? 'Parar rastro' : 'Grabar rastro'}
+          </button>
+          <p className="text-label-sm text-on-surface-variant tabular-nums" role="status">
+            {recording ? 'Grabando rastro' : 'Rastro'} · {recorder.points.length.toLocaleString('es-ES')} puntos
+          </p>
+          {recorder.limitReached && (
+            <div role="alert" className="alert">
+              <Icon name="warning" className="text-[18px] shrink-0" />
+              <span>Se ha alcanzado el límite de {MAX_TRACK_POINTS.toLocaleString('es-ES')} puntos y la grabación se ha detenido. Las paradas se guardan igualmente.</span>
+            </div>
+          )}
+        </div>
 
         <section className="flex flex-col gap-sm">
           <div className="flex items-center justify-between gap-sm">
@@ -301,6 +337,19 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [] }: 
             setConfirmLowAccuracy(false)
           }}
           onCancel={() => setConfirmLowAccuracy(false)}
+        />
+      )}
+      {confirmNewTrack && (
+        <ConfirmDialog
+          title="¿Grabar un rastro nuevo?"
+          message="Esta ruta ya tiene un rastro. Si empiezas a grabar, el rastro anterior se sustituirá al guardar."
+          confirmLabel="Sustituir y grabar"
+          onConfirm={() => {
+            recorder.clear()
+            setRecording(true)
+            setConfirmNewTrack(false)
+          }}
+          onCancel={() => setConfirmNewTrack(false)}
         />
       )}
       {confirmLeave && (

@@ -25,7 +25,7 @@ export function RouteMarkers({ paradas, doneIds, nextId }: Props) {
   const pendingLine = paradas.filter((p) => !doneIds.includes(p.id)).map((p): [number, number] => [p.lat, p.lng])
   return (
     <>
-      {pendingLine.length > 1 && <Polyline positions={pendingLine} pathOptions={{ color: '#9ee939', weight: 4, opacity: 0.8 }} />}
+      {pendingLine.length > 1 && <Polyline positions={pendingLine} pathOptions={{ color: '#9ee939', weight: 3, opacity: 0.8, dashArray: '6 10' }} />}
       {paradas.map((p) => {
         const state: PinState = p.id === nextId ? 'next' : doneIds.includes(p.id) ? 'done' : 'pending'
         return (

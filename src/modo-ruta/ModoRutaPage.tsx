@@ -1,11 +1,17 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Icon } from '../components/Icon'
+import { saveErrorMessage } from '../firebase/errors'
 import { distanceMeters, formatDistance } from '../mapa/geo'
 import { gpsProblemMessage } from '../mapa/gpsMessages'
 import { MapView } from '../mapa/MapView'
+import { TrackLine } from '../mapa/TrackLine'
 import { useGeolocation } from '../mapa/useGeolocation'
+import { MAX_TRACK_POINTS, useTrackRecorder } from '../mapa/useTrackRecorder'
+import { updateRastro } from '../rutas/rutasService'
 import { useRuta } from '../rutas/useRuta'
+import { withTimeout } from '../rutas/withTimeout'
 import type { Ruta } from '../types'
 import { RouteMarkers } from './RouteMarkers'
 import { useRouteProgress } from './useRouteProgress'
@@ -32,10 +38,12 @@ export function ModoRutaPage() {
 
 function RouteRunner({ ruta }: { ruta: Ruta }) {
   const navigate = useNavigate()
-  const { position, status } = useGeolocation()
   const wakeLock = useWakeLock()
   const { doneIds, markDone, undoLast, reset } = useRouteProgress(ruta.id)
   const [recenterKey, setRecenterKey] = useState(0)
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const [confirmLeave, setConfirmLeave] = useState(false)
 
   // Stops are always walked in creation order.
   const paradas = useMemo(() => [...ruta.paradas].sort((a, b) => a.orden - b.orden), [ruta.paradas])
@@ -43,8 +51,55 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
   const next = paradas.find((p) => !validDone.includes(p.id)) ?? null
   const total = paradas.length
   const completed = total > 0 && next === null
+
+  // Every run records a new trail (kept on this device until saved) that replaces the saved one.
+  const recorder = useTrackRecorder([], `rastro:${ruta.id}`)
+  const { position, status } = useGeolocation((fix) => {
+    if (!completed) recorder.add(fix)
+  })
   const distance = next && position ? distanceMeters(position.lat, position.lng, next.lat, next.lng) : null
   const problem = gpsProblemMessage(status)
+
+  const hasNewTrail = recorder.points.length > 0
+  // Until the first point is recorded, show the trail saved by the previous run.
+  const shownTrail = hasNewTrail ? recorder.points : (ruta.rastro ?? [])
+
+  // Resolves true when saved. On failure the points stay in memory and on the device.
+  async function saveTrail(): Promise<boolean> {
+    if (!navigator.onLine) {
+      setSaveError('Sin conexión. El rastro se mantiene en este dispositivo: vuelve a pulsar Guardar cuando tengas cobertura.')
+      return false
+    }
+    setSaveError(null)
+    setSaving(true)
+    try {
+      await withTimeout(updateRastro(ruta.id, recorder.points))
+      recorder.clear()
+      return true
+    } catch (err) {
+      setSaveError(saveErrorMessage(err))
+      return false
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function saveAndLeave() {
+    if (await saveTrail()) navigate('/')
+    // Close the dialog on failure so the error below it is visible.
+    else setConfirmLeave(false)
+  }
+
+  function leaveWithoutSaving() {
+    recorder.clear()
+    navigate('/')
+  }
+
+  function goBack() {
+    // A trail of one point is not worth asking about.
+    if (recorder.points.length >= 2) setConfirmLeave(true)
+    else navigate('/')
+  }
 
   const wakeLabel =
     wakeLock.status === 'active' ? 'Pantalla activa' : wakeLock.status === 'unsupported' ? 'Pantalla sin bloqueo' : 'Pantalla puede apagarse'
@@ -52,6 +107,7 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
   return (
     <div className="fixed inset-0 bg-surface">
       <MapView position={position} recenterKey={recenterKey} className="absolute inset-0">
+        <TrackLine points={shownTrail} />
         <RouteMarkers paradas={paradas} doneIds={validDone} nextId={next?.id ?? null} />
       </MapView>
 
@@ -61,7 +117,7 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
             <div className="flex items-center gap-sm min-w-0">
               <button
                 type="button"
-                onClick={() => navigate('/')}
+                onClick={goBack}
                 aria-label="Volver a las rutas"
                 className="w-12 h-12 rounded-full bg-surface-container-low border border-outline-variant inline-flex items-center justify-center shrink-0"
               >
@@ -116,6 +172,25 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
             </div>
           )}
 
+          {recorder.limitReached && (
+            <div role="alert" className="alert">
+              <Icon name="warning" className="text-[18px] shrink-0" />
+              <span>Límite de {MAX_TRACK_POINTS.toLocaleString('es-ES')} puntos alcanzado: el rastro ha dejado de grabarse. Las paradas siguen funcionando.</span>
+            </div>
+          )}
+          {saveError && (
+            <div role="alert" className="alert">
+              <Icon name="error" className="text-[18px] shrink-0" />
+              <span>{saveError}</span>
+            </div>
+          )}
+          {!completed && total > 0 && !recorder.limitReached && (
+            <p className="inline-flex items-center gap-xs text-label-sm text-on-surface-variant tabular-nums" role="status">
+              <Icon name="fiber_manual_record" className="text-[14px] text-error" />
+              Grabando rastro · {recorder.points.length.toLocaleString('es-ES')} puntos
+            </p>
+          )}
+
           {total === 0 && <p className="text-on-surface-variant">Esta ruta no tiene paradas. Edítala para añadir alguna.</p>}
 
           {completed && (
@@ -127,8 +202,25 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
                 <h2 className="text-headline-lg-mobile">Ruta completada</h2>
                 <p className="text-body-md text-on-surface-variant">Has recogido las {total} paradas de {ruta.nombre}.</p>
               </div>
-              <Link to="/" className="btn-primary">Volver a las rutas</Link>
-              <button type="button" onClick={reset} className="btn-secondary w-full">
+              {hasNewTrail ? (
+                <>
+                  <button type="button" onClick={saveAndLeave} disabled={saving} className="btn-primary min-h-14 disabled:opacity-60">
+                    <Icon name="save" className="text-[22px]" />
+                    {saving ? 'Guardando…' : 'Guardar rastro y volver'}
+                  </button>
+                  <button type="button" onClick={leaveWithoutSaving} disabled={saving} className="btn-secondary w-full">Volver sin guardar el rastro</button>
+                </>
+              ) : (
+                <Link to="/" className="btn-primary">Volver a las rutas</Link>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  recorder.clear()
+                  reset()
+                }}
+                className="btn-secondary w-full"
+              >
                 <Icon name="replay" className="text-[20px]" />
                 Repetir ruta
               </button>
@@ -164,6 +256,20 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
           )}
         </section>
       </div>
+
+      {confirmLeave && (
+        <ConfirmDialog
+          title="¿Guardar el rastro grabado?"
+          message={`Has grabado ${recorder.points.length.toLocaleString('es-ES')} puntos. Si lo guardas, sustituye al rastro anterior de esta ruta.`}
+          confirmLabel="Guardar y salir"
+          busy={saving}
+          discardLabel="Salir sin guardar"
+          onDiscard={leaveWithoutSaving}
+          cancelLabel="Seguir en la ruta"
+          onConfirm={saveAndLeave}
+          onCancel={() => setConfirmLeave(false)}
+        />
+      )}
     </div>
   )
 }

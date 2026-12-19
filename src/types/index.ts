@@ -8,6 +8,11 @@ export interface Parada {
   hecha: boolean
 }
 
+export interface PuntoRastro {
+  lat: number
+  lng: number
+}
+
 export interface Ruta {
   id: string
   nombre: string
@@ -15,4 +20,6 @@ export interface Ruta {
   creadaEn: Timestamp
   actualizadaEn: Timestamp
   paradas: Parada[]
+  /** Recorded GPS trail. Missing in routes saved before this feature existed. */
+  rastro?: PuntoRastro[]
 }

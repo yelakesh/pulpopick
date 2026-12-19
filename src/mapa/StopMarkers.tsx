@@ -24,7 +24,7 @@ export function StopMarkers({ paradas, selectedId, onMove, onSelect }: MarkersPr
   const line = useMemo(() => paradas.map((p): [number, number] => [p.lat, p.lng]), [paradas])
   return (
     <>
-      {line.length > 1 && <Polyline positions={line} pathOptions={{ color: '#9ee939', weight: 4, opacity: 0.8 }} />}
+      {line.length > 1 && <Polyline positions={line} pathOptions={{ color: '#9ee939', weight: 3, opacity: 0.8, dashArray: '6 10' }} />}
       {paradas.map((p) => (
         <Marker
           key={p.id}
