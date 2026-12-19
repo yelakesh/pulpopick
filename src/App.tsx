@@ -3,6 +3,7 @@ import { AuthProvider } from './auth/AuthProvider'
 import { LoginPage } from './auth/LoginPage'
 import { ProtectedRoute } from './auth/ProtectedRoute'
 import { ModoRutaPage } from './modo-ruta/ModoRutaPage'
+import { SplashScreen } from './components/SplashScreen'
 import { RutaEditorPage } from './rutas/RutaEditorPage'
 import { RutasPage } from './rutas/RutasPage'
 
@@ -11,6 +12,7 @@ import { RutasPage } from './rutas/RutasPage'
 export default function App() {
   return (
     <AuthProvider>
+      <SplashScreen />
       <HashRouter>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
