@@ -1,7 +1,7 @@
 import { Polyline } from 'react-leaflet'
 import type { PuntoRastro } from '../types'
 
-// The recorded trail: a solid line, different from the dashed line that joins the stops.
+// The recorded trail: a continuous line, separate from the stop markers.
 export function TrackLine({ points }: { points: PuntoRastro[] }) {
   if (points.length < 2) return null
   return (

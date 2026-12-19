@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Marker, Polyline, useMap, useMapEvents } from 'react-leaflet'
+import { useEffect, useState } from 'react'
+import { Marker, useMap, useMapEvents } from 'react-leaflet'
 import L from 'leaflet'
 import type { Parada } from '../types'
 
@@ -19,12 +19,10 @@ interface MarkersProps {
   onSelect: (id: string) => void
 }
 
-// Numbered, draggable markers joined by a line in creation order.
+// Numbered, draggable markers. The path between them is drawn by the recorded trail, not here.
 export function StopMarkers({ paradas, selectedId, onMove, onSelect }: MarkersProps) {
-  const line = useMemo(() => paradas.map((p): [number, number] => [p.lat, p.lng]), [paradas])
   return (
     <>
-      {line.length > 1 && <Polyline positions={line} pathOptions={{ color: '#9ee939', weight: 3, opacity: 0.8, dashArray: '6 10' }} />}
       {paradas.map((p) => (
         <Marker
           key={p.id}

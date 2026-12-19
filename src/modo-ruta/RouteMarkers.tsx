@@ -1,4 +1,4 @@
-import { Marker, Polyline } from 'react-leaflet'
+import { Marker } from 'react-leaflet'
 import L from 'leaflet'
 import type { Parada } from '../types'
 
@@ -22,10 +22,8 @@ interface Props {
 
 // Read-only markers: done stops fade, the next stop is big and highlighted.
 export function RouteMarkers({ paradas, doneIds, nextId }: Props) {
-  const pendingLine = paradas.filter((p) => !doneIds.includes(p.id)).map((p): [number, number] => [p.lat, p.lng])
   return (
     <>
-      {pendingLine.length > 1 && <Polyline positions={pendingLine} pathOptions={{ color: '#9ee939', weight: 3, opacity: 0.8, dashArray: '6 10' }} />}
       {paradas.map((p) => {
         const state: PinState = p.id === nextId ? 'next' : doneIds.includes(p.id) ? 'done' : 'pending'
         return (
