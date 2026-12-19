@@ -12,7 +12,7 @@ import { useGeolocation } from '../mapa/useGeolocation'
 import { MAX_TRACK_POINTS, useTrackRecorder } from '../mapa/useTrackRecorder'
 import type { Parada, PuntoRastro } from '../types'
 import { createParada, renumber } from './paradasUtils'
-import { createRuta, newRutaRef, updateRuta } from './rutasService'
+import { createRuta, newRutaRef, updateNombre, updateRuta } from './rutasService'
 import { withTimeout } from './withTimeout'
 
 // Above this GPS accuracy radius (metres) the driver is warned before marking a stop.
@@ -37,6 +37,11 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const isEditing = Boolean(rutaId)
+  // Set once the route exists in Firestore: it already did when editing, or after saving the name alone.
+  const [savedId, setSavedId] = useState<string | null>(rutaId ?? null)
+  const [savedName, setSavedName] = useState(initialNombre)
+  const [savingName, setSavingName] = useState(false)
+  const [nameMessage, setNameMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
   const [recording, setRecording] = useState(false)
   const [confirmNewTrack, setConfirmNewTrack] = useState(false)
   const recorder = useTrackRecorder(initialRastro)
@@ -101,11 +106,11 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
   }
 
   // Compared against the loaded route so that leaving without changes never asks.
-  const [initialSnapshot] = useState(() => JSON.stringify([initialNombre, initialParadas]))
+  const [initialStopsSnapshot] = useState(() => JSON.stringify(initialParadas))
   const trackChanged = recorder.points !== initialRastro && !(recorder.points.length === 0 && initialRastro.length === 0)
   const dirty = useMemo(
-    () => JSON.stringify([nombre, paradas]) !== initialSnapshot || trackChanged,
-    [nombre, paradas, initialSnapshot, trackChanged],
+    () => nombre !== savedName || JSON.stringify(paradas) !== initialStopsSnapshot || trackChanged,
+    [nombre, savedName, paradas, initialStopsSnapshot, trackChanged],
   )
 
   function toggleRecording() {
@@ -121,6 +126,40 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
   function goBack() {
     if (dirty) setConfirmLeave(true)
     else navigate('/')
+  }
+
+  // Saves only the name (separately from the stops). A new route is created with no stops yet.
+  async function saveName() {
+    const cleanName = nombre.trim()
+    setNameMessage(null)
+    if (!cleanName) {
+      setNameMessage({ kind: 'error', text: 'Escribe un nombre para la ruta.' })
+      return
+    }
+    if (!navigator.onLine) {
+      setNameMessage({ kind: 'error', text: 'Sin conexión. Guardar requiere red: el nombre sigue aquí, vuelve a pulsar cuando tengas cobertura.' })
+      return
+    }
+    if (!user) {
+      setNameMessage({ kind: 'error', text: 'La sesión ha caducado. Vuelve a iniciar sesión.' })
+      return
+    }
+    setSavingName(true)
+    try {
+      if (savedId) {
+        await withTimeout(updateNombre(savedId, cleanName))
+      } else {
+        await withTimeout(createRuta(newRef, cleanName, user.uid, [], []))
+        setSavedId(newRef.id)
+      }
+      setNombre(cleanName)
+      setSavedName(cleanName)
+      setNameMessage({ kind: 'ok', text: 'Nombre guardado' })
+    } catch (err) {
+      setNameMessage({ kind: 'error', text: saveErrorMessage(err) })
+    } finally {
+      setSavingName(false)
+    }
   }
 
   async function save() {
@@ -145,8 +184,8 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
     setSaving(true)
     try {
       await withTimeout(
-        rutaId
-          ? updateRuta(rutaId, cleanName, paradas, recorder.points)
+        savedId
+          ? updateRuta(savedId, cleanName, paradas, recorder.points)
           : createRuta(newRef, cleanName, user.uid, paradas, recorder.points),
       )
       navigate('/', { replace: true })
@@ -170,7 +209,7 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
           >
             <Icon name="arrow_back" className="text-[20px]" />
           </button>
-          <h1 className="font-title text-title-md truncate">{isEditing ? 'Editar ruta' : 'Nueva ruta'}</h1>
+          <h1 className="font-title text-title-md truncate">{savedId ? 'Editar ruta' : 'Nueva ruta'}</h1>
         </div>
         <span className="shrink-0 font-mono text-[14px] px-md py-xs rounded-full bg-surface-container border border-outline-variant tabular-nums">
           {paradas.length} {paradas.length === 1 ? 'parada' : 'paradas'}
@@ -179,18 +218,41 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
 
       <section className="px-lg py-md border-b border-outline-variant flex flex-col gap-xs">
         <label htmlFor="route-name" className="text-label-lg">Nombre de la ruta</label>
-        <div className="relative flex items-center">
-          <Icon name="recycling" className="text-[20px] text-primary absolute left-md pointer-events-none" />
-          <input
-            id="route-name"
-            type="text"
-            value={nombre}
-            onChange={(e) => setNombre(e.target.value)}
-            placeholder="Ej. Ruta 5"
-            maxLength={60}
-            className="field pl-12"
-          />
+        <div className="flex items-center gap-sm">
+          <div className="relative flex items-center flex-1 min-w-0">
+            <Icon name="recycling" className="text-[20px] text-primary absolute left-md pointer-events-none" />
+            <input
+              id="route-name"
+              type="text"
+              value={nombre}
+              onChange={(e) => {
+                setNombre(e.target.value)
+                setNameMessage(null)
+              }}
+              placeholder="Ej. Ruta 5"
+              maxLength={60}
+              className="field pl-12"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={saveName}
+            disabled={savingName || !nombre.trim() || nombre.trim() === savedName}
+            aria-label="Guardar nombre"
+            title="Guardar nombre"
+            className="shrink-0 w-12 h-12 rounded-full bg-primary text-on-primary inline-flex items-center justify-center disabled:opacity-40"
+          >
+            <Icon name={savingName ? 'hourglass_top' : 'save'} className="text-[22px]" />
+          </button>
         </div>
+        {nameMessage && (
+          <p
+            role={nameMessage.kind === 'error' ? 'alert' : 'status'}
+            className={`text-label-sm ${nameMessage.kind === 'error' ? 'text-error' : 'text-primary'}`}
+          >
+            {nameMessage.text}
+          </p>
+        )}
       </section>
 
       <section aria-label="Mapa para marcar y ajustar paradas" className="relative w-full h-[300px] border-b border-outline-variant overflow-hidden">
