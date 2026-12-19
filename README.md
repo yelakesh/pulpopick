@@ -14,12 +14,12 @@ PWA para crear, guardar y recorrer rutas de recogida. Instrucciones completas en
 
 ## Comandos
 
-- `npm run build` genera `dist/` (se sube a `public_html/rutas/`).
+- `npm run build` genera `dist/` (se sube a `public_html/`).
 - `npm run lint` comprueba el código.
 
 ## Despliegue automático con GitHub Actions
 
-El workflow `.github/workflows/deploy.yml` compila la app y la sube por FTP a `public_html/rutas/` en cada `push` a `main` (también se puede lanzar a mano desde la pestaña Actions).
+El workflow `.github/workflows/deploy.yml` compila la app y la sube por FTP a `public_html/` en cada `push` a `main` (también se puede lanzar a mano desde la pestaña Actions).
 
 Configura en GitHub > Settings > Secrets and variables > Actions > *New repository secret*:
 
@@ -30,14 +30,14 @@ Configura en GitHub > Settings > Secrets and variables > Actions > *New reposito
 | `FTP_PASSWORD` | contraseña FTP |
 | `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID` | los mismos valores de `.env.local`, sin comillas |
 
-Si la subida falla por la ruta, cambia `server-dir` en el workflow según la carpeta raíz de tu usuario FTP.
+Si la subida falla por la ruta, cambia `server-dir` en el workflow según la «Ruta de carga de archivos» que muestra hPanel en los detalles de la cuenta FTP.
 
 ## Despliegue manual en Hostinger
 
 1. Con `.env.local` rellenado, ejecuta `npm run build`. Las variables `VITE_FIREBASE_*` se incrustan en el build.
-2. Sube **el contenido** de `dist/` (no la carpeta) a `public_html/rutas/` con el Administrador de archivos o FTP.
+2. Sube **el contenido** de `dist/` (no la carpeta) a `public_html/` con el Administrador de archivos o FTP.
 3. En Firebase > Authentication > Configuración > Dominios autorizados, añade el dominio donde se aloja la app (si no, el login falla).
-4. Abre `https://TU-DOMINIO/rutas/` y comprueba: HTTPS, login, lectura y escritura de rutas.
+4. Abre `https://TU-DOMINIO/` y comprueba: HTTPS, login, lectura y escritura de rutas.
 5. Al subir una versión nueva, la app se actualiza sola la siguiente vez que se abre con conexión.
 
 ### Instalar en el móvil
@@ -46,5 +46,5 @@ Si la subida falla por la ruta, cambia `server-dir` en el workflow según la car
 
 ### Notas
 - La interfaz carga sin conexión (service worker). Los mapas y los datos de rutas necesitan red; guardar sin red muestra un aviso.
-- Las URLs llevan `#/` (por ejemplo `/rutas/#/ruta/nueva`): así no hace falta configurar redirecciones en el hosting.
+- Las URLs llevan `#/` (por ejemplo `/#/ruta/nueva`): así no hace falta configurar redirecciones en el hosting.
 - El GPS del navegador solo funciona por HTTPS.

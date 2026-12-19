@@ -3,9 +3,9 @@ import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
-// The app is served from a subfolder of the shared hosting (public_html/rutas).
+// The app is served from the root of its own Hostinger site (public_html).
 export default defineConfig({
-  base: '/rutas/',
+  base: '/',
   plugins: [
     react(),
     tailwindcss(),
@@ -17,8 +17,8 @@ export default defineConfig({
         short_name: 'PulpoPick',
         description: 'Rutas de recogida: marca paradas con el GPS y recórrelas después.',
         lang: 'es',
-        start_url: '/rutas/',
-        scope: '/rutas/',
+        start_url: '/',
+        scope: '/',
         display: 'standalone',
         orientation: 'portrait',
         background_color: '#0e1512',
@@ -35,7 +35,7 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,woff,woff2}'],
         // The icon font is large; raise the limit so the UI loads offline.
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
-        navigateFallback: '/rutas/index.html',
+        navigateFallback: '/index.html',
       },
     }),
   ],

@@ -1,6 +1,6 @@
 name: Desplegar en Hostinger
 
-# Builds the app and uploads dist/ to public_html/rutas/ by FTP on every push to main.
+# Builds the app and uploads dist/ to public_html/ by FTP on every push to main.
 on:
   push:
     branches: [main]
@@ -42,5 +42,5 @@ jobs:
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
           local-dir: ./dist/
-          # Adjust if the FTP user's home already is public_html (then use ./rutas/).
-          server-dir: ./public_html/rutas/
+          # Upload path shown by Hostinger in the FTP account details.
+          server-dir: ./public_html/
