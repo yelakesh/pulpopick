@@ -372,10 +372,8 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
                       <span className="w-10 h-10 rounded-full bg-surface-container-high flex items-center justify-center font-mono text-[16px] shrink-0">
                         {p.orden}
                       </span>
-                      <span className="flex-1 min-w-0 flex flex-col">
-                        <span className="text-label-lg">Parada {p.orden}</span>
-                        {p.nombre?.trim() && <span className="text-body-md text-on-surface-variant truncate">{p.nombre}</span>}
-                      </span>
+                      {/* The number is already in the circle, so a custom name replaces the "Parada N" label. */}
+                      <span className="flex-1 min-w-0 text-label-lg truncate">{p.nombre?.trim() || `Parada ${p.orden}`}</span>
                     </button>
                     <button
                       type="button"
