@@ -17,7 +17,22 @@ PWA para crear, guardar y recorrer rutas de recogida. Instrucciones completas en
 - `npm run build` genera `dist/` (se sube a `public_html/rutas/`).
 - `npm run lint` comprueba el código.
 
-## Despliegue en Hostinger
+## Despliegue automático con GitHub Actions
+
+El workflow `.github/workflows/deploy.yml` compila la app y la sube por FTP a `public_html/rutas/` en cada `push` a `main` (también se puede lanzar a mano desde la pestaña Actions).
+
+Configura en GitHub > Settings > Secrets and variables > Actions > *New repository secret*:
+
+| Secret | Valor |
+|---|---|
+| `FTP_SERVER` | servidor FTP de hPanel > Archivos > Cuentas FTP |
+| `FTP_USERNAME` | usuario FTP |
+| `FTP_PASSWORD` | contraseña FTP |
+| `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID` | los mismos valores de `.env.local`, sin comillas |
+
+Si la subida falla por la ruta, cambia `server-dir` en el workflow según la carpeta raíz de tu usuario FTP.
+
+## Despliegue manual en Hostinger
 
 1. Con `.env.local` rellenado, ejecuta `npm run build`. Las variables `VITE_FIREBASE_*` se incrustan en el build.
 2. Sube **el contenido** de `dist/` (no la carpeta) a `public_html/rutas/` con el Administrador de archivos o FTP.
