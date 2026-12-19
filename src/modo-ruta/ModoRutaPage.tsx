@@ -236,6 +236,7 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
                     Siguiente parada
                   </span>
                   <h2 className="text-headline-md">Parada {next.orden}</h2>
+                  {next.nombre?.trim() && <p className="text-body-md text-on-surface-variant">{next.nombre}</p>}
                 </div>
                 <div className="flex flex-col items-end shrink-0">
                   <span className="text-label-sm text-on-surface-variant">Distancia</span>

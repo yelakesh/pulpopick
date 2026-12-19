@@ -6,6 +6,8 @@ export interface Parada {
   lat: number
   lng: number
   hecha: boolean
+  /** Optional label to recognise the stop, e.g. "cubos detrás del bar Pepe". */
+  nombre?: string
 }
 
 export interface PuntoRastro {

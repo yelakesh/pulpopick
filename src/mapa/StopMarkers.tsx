@@ -59,3 +59,17 @@ export function FitToStops({ paradas }: { paradas: Parada[] }) {
   }, [map, initial])
   return null
 }
+
+export interface FocusTarget {
+  lat: number
+  lng: number
+}
+
+// Moves the map to a stop whenever a new target object is set (even the same stop twice).
+export function FlyToTarget({ target }: { target: FocusTarget | null }) {
+  const map = useMap()
+  useEffect(() => {
+    if (target) map.setView([target.lat, target.lng], Math.max(map.getZoom(), 18), { animate: true })
+  }, [map, target])
+  return null
+}

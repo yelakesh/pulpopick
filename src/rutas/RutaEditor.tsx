@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/authContext'
 import { saveErrorMessage } from '../firebase/errors'
@@ -6,12 +6,12 @@ import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Icon } from '../components/Icon'
 import { gpsProblemMessage } from '../mapa/gpsMessages'
 import { MapView } from '../mapa/MapView'
-import { FitToStops, MapClickHandler, StopMarkers } from '../mapa/StopMarkers'
+import { FitToStops, FlyToTarget, MapClickHandler, StopMarkers, type FocusTarget } from '../mapa/StopMarkers'
 import { TrackLine } from '../mapa/TrackLine'
 import { useGeolocation } from '../mapa/useGeolocation'
 import { MAX_TRACK_POINTS, useTrackRecorder } from '../mapa/useTrackRecorder'
 import type { Parada, PuntoRastro } from '../types'
-import { createParada, renumber } from './paradasUtils'
+import { cleanParadas, createParada, MAX_STOP_NAME_LENGTH, renumber } from './paradasUtils'
 import { createRuta, newRutaRef, updateNombre, updateRuta } from './rutasService'
 import { withTimeout } from './withTimeout'
 
@@ -53,6 +53,9 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
   const [nombre, setNombre] = useState(initialNombre)
   const [paradas, setParadas] = useState<Parada[]>(initialParadas)
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [focusedId, setFocusedId] = useState<string | null>(null)
+  const [focusTarget, setFocusTarget] = useState<FocusTarget | null>(null)
+  const mapSectionRef = useRef<HTMLElement>(null)
   const [confirmLowAccuracy, setConfirmLowAccuracy] = useState(false)
   const [confirmLeave, setConfirmLeave] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
@@ -71,6 +74,7 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
   function deleteStop(id: string) {
     setParadas((prev) => renumber(prev.filter((p) => p.id !== id)))
     setSelectedId((current) => (current === id ? null : current))
+    setFocusedId((current) => (current === id ? null : current))
   }
 
   // A tap on the map moves the selected stop; with nothing selected it adds a new one.
@@ -103,6 +107,18 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
 
   function toggleSelect(id: string) {
     setSelectedId((current) => (current === id ? null : id))
+  }
+
+  function renameStop(id: string, nombre: string) {
+    setParadas((prev) => prev.map((p) => (p.id === id ? { ...p, nombre } : p)))
+  }
+
+  // Tapping a stop in the list shows it on the map. The map sits above the list, so it is also
+  // scrolled into view (scroll-mt keeps it clear of the sticky header).
+  function focusStop(p: Parada) {
+    setFocusedId(p.id)
+    setFocusTarget({ lat: p.lat, lng: p.lng })
+    mapSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
   // Compared against the loaded route so that leaving without changes never asks.
@@ -185,8 +201,8 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
     try {
       await withTimeout(
         savedId
-          ? updateRuta(savedId, cleanName, paradas, recorder.points)
-          : createRuta(newRef, cleanName, user.uid, paradas, recorder.points),
+          ? updateRuta(savedId, cleanName, cleanParadas(paradas), recorder.points)
+          : createRuta(newRef, cleanName, user.uid, cleanParadas(paradas), recorder.points),
       )
       navigate('/', { replace: true })
     } catch (err) {
@@ -255,10 +271,11 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
         )}
       </section>
 
-      <section aria-label="Mapa para marcar y ajustar paradas" className="relative w-full h-[300px] border-b border-outline-variant overflow-hidden">
+      <section ref={mapSectionRef} aria-label="Mapa para marcar y ajustar paradas" className="relative w-full h-[300px] scroll-mt-20 border-b border-outline-variant overflow-hidden">
         <MapView position={position} recenterKey={recenterKey} autoCenter={!isEditing || initialParadas.length === 0} className="absolute inset-0">
           <FitToStops paradas={initialParadas} />
           <TrackLine points={recorder.points} />
+          <FlyToTarget target={focusTarget} />
           <MapClickHandler onClick={handleMapClick} />
           <StopMarkers paradas={paradas} selectedId={selectedId} onMove={moveStop} onSelect={toggleSelect} />
         </MapView>
@@ -325,7 +342,7 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
         <section className="flex flex-col gap-sm">
           <div className="flex items-center justify-between gap-sm">
             <h2 className="font-body text-label-lg text-on-surface-variant">Orden de paradas ({paradas.length})</h2>
-            {paradas.length > 0 && <span className="text-label-sm text-on-surface-variant">Ajusta o borra</span>}
+            {paradas.length > 0 && <span className="text-label-sm text-on-surface-variant">Toca para ver en el mapa</span>}
           </div>
 
           {paradas.length === 0 && (
@@ -337,38 +354,60 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
           <ol className="flex flex-col gap-sm">
             {paradas.map((p) => {
               const isSelected = p.id === selectedId
+              const isFocused = p.id === focusedId
               return (
                 <li
                   key={p.id}
-                  className={`flex items-center gap-md rounded-md p-sm pl-md border ${
-                    isSelected ? 'border-primary bg-surface-container' : 'border-outline-variant bg-surface-container-low'
+                  className={`flex flex-col gap-sm rounded-md p-sm pl-md border ${
+                    isSelected || isFocused ? 'border-primary bg-surface-container' : 'border-outline-variant bg-surface-container-low'
                   }`}
                 >
-                  <span className="w-10 h-10 rounded-full bg-surface-container-high flex items-center justify-center font-mono text-[16px] shrink-0">
-                    {p.orden}
-                  </span>
-                  <span className="flex-1 min-w-0 font-mono text-[13px] text-on-surface-variant tabular-nums truncate">
-                    {p.lat.toFixed(5)}, {p.lng.toFixed(5)}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => toggleSelect(p.id)}
-                    aria-pressed={isSelected}
-                    aria-label={`Ajustar posición de la parada ${p.orden}`}
-                    className={`w-12 h-12 rounded-full inline-flex items-center justify-center ${
-                      isSelected ? 'bg-primary text-on-primary' : 'bg-surface-container-high'
-                    }`}
-                  >
-                    <Icon name="edit_location_alt" className="text-[22px]" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => deleteStop(p.id)}
-                    aria-label={`Borrar parada ${p.orden}`}
-                    className="w-12 h-12 rounded-full bg-surface-container-high text-error inline-flex items-center justify-center"
-                  >
-                    <Icon name="delete" className="text-[22px]" />
-                  </button>
+                  <div className="flex items-center gap-sm">
+                    <button
+                      type="button"
+                      onClick={() => focusStop(p)}
+                      aria-label={`Ver la parada ${p.orden} en el mapa`}
+                      className="flex-1 min-w-0 min-h-12 flex items-center gap-md text-left"
+                    >
+                      <span className="w-10 h-10 rounded-full bg-surface-container-high flex items-center justify-center font-mono text-[16px] shrink-0">
+                        {p.orden}
+                      </span>
+                      <span className="flex-1 min-w-0 flex flex-col">
+                        <span className="text-label-lg">Parada {p.orden}</span>
+                        {p.nombre?.trim() && <span className="text-body-md text-on-surface-variant truncate">{p.nombre}</span>}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => toggleSelect(p.id)}
+                      aria-pressed={isSelected}
+                      aria-label={`Ajustar posición de la parada ${p.orden}`}
+                      className={`w-12 h-12 rounded-full inline-flex items-center justify-center shrink-0 ${
+                        isSelected ? 'bg-primary text-on-primary' : 'bg-surface-container-high'
+                      }`}
+                    >
+                      <Icon name="edit_location_alt" className="text-[22px]" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteStop(p.id)}
+                      aria-label={`Borrar parada ${p.orden}`}
+                      className="w-12 h-12 rounded-full bg-surface-container-high text-error inline-flex items-center justify-center shrink-0"
+                    >
+                      <Icon name="delete" className="text-[22px]" />
+                    </button>
+                  </div>
+                  {isFocused && (
+                    <input
+                      type="text"
+                      value={p.nombre ?? ''}
+                      onChange={(e) => renameStop(p.id, e.target.value)}
+                      maxLength={MAX_STOP_NAME_LENGTH}
+                      placeholder="Nombre de la parada (opcional), ej. cubos detrás del bar Pepe"
+                      aria-label={`Nombre de la parada ${p.orden}`}
+                      className="field"
+                    />
+                  )}
                 </li>
               )
             })}
