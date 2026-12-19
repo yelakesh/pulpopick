@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/authContext'
 import { firestoreErrorMessage } from '../firebase/errors'
+import cuboPhoto from '../assets/photo-cubo.webp'
 import { BrandMark } from '../components/BrandMark'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Icon } from '../components/Icon'
@@ -92,9 +93,7 @@ export function RutasPage() {
                 <p className="font-mono text-mono-lg tabular-nums">{totalStops} paradas</p>
                 <p className="text-body-md text-on-surface-variant">en {rutas.length} {rutas.length === 1 ? 'ruta guardada' : 'rutas guardadas'}</p>
               </div>
-              <div className="w-[72px] h-[72px] rounded-full bg-surface-container border border-outline-variant flex items-center justify-center shrink-0 text-primary">
-                <Icon name="recycling" className="text-[36px]" />
-              </div>
+              <img src={cuboPhoto} alt="" width={72} height={72} className="w-[72px] h-[72px] rounded-md object-cover object-[50%_72%] border border-outline-variant shrink-0" />
             </section>
             <div className="grid grid-cols-1 gap-md">
               {rutas.map((ruta) => (
@@ -106,7 +105,7 @@ export function RutasPage() {
 
         {rutas && rutas.length === 0 && !error && (
           <div className="flex flex-col items-center gap-md text-center py-2xl">
-            <Icon name="add_location_alt" className="text-[48px] text-primary" />
+            <img src={cuboPhoto} alt="" className="w-full max-w-[280px] h-[160px] rounded-lg object-cover object-[50%_70%] border border-outline-variant" />
             <h2 className="text-title-lg">Aún no hay rutas</h2>
             <p className="text-body-md text-on-surface-variant max-w-[280px]">
               Crea la primera y marca las paradas con el GPS mientras conduces.

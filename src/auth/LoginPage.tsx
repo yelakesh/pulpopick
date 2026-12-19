@@ -3,7 +3,8 @@ import { Navigate } from 'react-router-dom'
 import { useAuth } from './authContext'
 import { authErrorMessage } from './authErrors'
 import { isFirebaseConfigured } from '../firebase/config'
-import { BrandMark } from '../components/BrandMark'
+import heroPhoto from '../assets/hero-prohibido.webp'
+import logoFull from '../assets/logo-full.webp'
 import { Icon } from '../components/Icon'
 
 export function LoginPage() {
@@ -34,19 +35,22 @@ export function LoginPage() {
   }
 
   return (
-    <div className="min-h-dvh w-full max-w-[430px] mx-auto px-lg py-2xl flex flex-col justify-between gap-xl">
-      <header className="flex items-center justify-between gap-sm">
-        <div className="flex items-center gap-sm">
-          <BrandMark />
-          <span className="font-title text-title-md">PulpoPick</span>
-        </div>
-        <span role="status" className="inline-flex items-center gap-xs px-md py-xs rounded-full bg-surface-container-high border border-outline-variant text-secondary text-label-sm">
+    <div className="min-h-dvh w-full max-w-[430px] mx-auto flex flex-col">
+      <header className="relative h-[200px] overflow-hidden shrink-0">
+        <img src={heroPhoto} alt="" className="absolute inset-0 w-full h-full object-cover object-[72%_40%]" />
+        {/* Fades the photo into the dark page so the logo card sits on a calm background. */}
+        <div className="absolute inset-0 bg-linear-to-b from-black/55 via-black/25 to-surface" />
+        <span role="status" className="absolute top-lg left-lg inline-flex items-center gap-xs px-md py-xs rounded-full bg-surface/80 border border-outline-variant text-secondary text-label-sm">
           <Icon name="lock" className="text-[16px]" />
           Acceso privado
         </span>
       </header>
 
-      <main className="flex flex-col gap-xl my-auto">
+      <main className="relative -mt-[90px] px-lg flex flex-col gap-xl pb-xl">
+        <div className="mx-auto w-[176px] h-[176px] rounded-lg overflow-hidden bg-white border border-outline-variant shadow-[0_10px_30px_rgba(0,0,0,0.5)]">
+          <img src={logoFull} alt="PulpoPick: grabación de rutas, ruta y recolección" width={176} height={176} className="w-full h-full object-cover" />
+        </div>
+
         <div className="flex flex-col gap-xs">
           <h1 className="font-headline text-headline-lg-mobile text-balance">Iniciar sesión</h1>
           <p className="text-body-md text-on-surface-variant">
@@ -118,7 +122,7 @@ export function LoginPage() {
         </section>
       </main>
 
-      <footer className="flex items-center justify-center gap-xs text-center">
+      <footer className="mt-auto px-lg pb-xl flex items-center justify-center gap-xs text-center">
         <Icon name="recycling" className="text-[16px] text-secondary shrink-0" />
         <p className="text-label-sm text-on-surface-variant">Cuentas creadas manualmente por el administrador</p>
       </footer>

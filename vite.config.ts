@@ -11,7 +11,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+      includeAssets: ['favicon.png', 'apple-touch-icon.png'],
       manifest: {
         name: 'PulpoPick',
         short_name: 'PulpoPick',
@@ -21,7 +21,8 @@ export default defineConfig({
         scope: '/',
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#0e1512',
+        // Matches the icon background so the launch splash looks seamless.
+        background_color: '#f4f7fb',
         theme_color: '#0e1512',
         icons: [
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
