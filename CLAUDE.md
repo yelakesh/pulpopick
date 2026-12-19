@@ -24,6 +24,8 @@ Aplicación web instalable (PWA) para que un conductor de camión de recogida de
 - Marcar una parada como hecha. Al completar todas, mostrar "Ruta completada".
 - Mantener la pantalla encendida durante el modo ruta (Wake Lock API).
 - Instalable en pantalla de inicio (Android y iPhone).
+- Grabación del rastro GPS mientras la ruta está en modo grabación o en modo ruta. Se guarda un punto solo si está a 20 m o más del anterior y con precisión menor de 30 m.
+- Dibujar el rastro grabado como línea continua, diferenciada de las marcas de parada.
 
 ### Fuera del MVP (no implementar sin pedirlo)
 - Registro abierto de usuarios.
@@ -34,6 +36,7 @@ Aplicación web instalable (PWA) para que un conductor de camión de recogida de
 - Detección automática de llegada (se añadirá después).
 - Botón "navegar en Google Maps/Waze" (se añadirá después).
 - Panel de administración, estadísticas o exportaciones.
+- Cálculo de la ruta por calles con un servicio externo (OSRM, OpenRouteService u otro). Se valorará después, como decisión abierta.
 
 ## 3. Stack (decisiones tomadas)
 
@@ -72,7 +75,14 @@ rutas/{rutaId}
       hecha: boolean        // solo tiene sentido en modo ruta
     }
   ]
+    rastro: [
+    {
+      lat: number
+      lng: number
+    }
+  ]
 ```
+El rastro se guarda en el mismo documento, así que tiene que caber en el límite de 1 MiB por documento de Firestore. Con cerca de 60 bytes por punto, el límite de seguridad es de 10.000 puntos por ruta (ver sección 6).
 
 Motivo: una ruta es siempre un único documento que se lee y escribe completo. Con 2 usuarios y decenas de paradas por ruta no hay problema de tamaño (límite de 1 MiB por documento). No crear subcolecciones sin motivo.
 
@@ -115,6 +125,8 @@ service cloud.firestore {
 - Umbral de llegada: pendiente de decisión. Por ahora solo marcado manual. No implementar detección automática.
 - Sin conexión: la app debe cargar su interfaz (service worker). Guardar sin conexión no está en el MVP, así que mostrar aviso si no hay red al guardar.
 - Errores de red o de Firestore: mensaje visible, nunca fallo silencioso. No perder las paradas ya marcadas en memoria si falla un guardado.
+- Rastro GPS: se graba desde que se inicia la ruta hasta que se guarda o se cierra. Si la ruta supera 10.000 puntos, la grabación se detiene y se avisa al usuario. Las paradas se guardan igualmente.
+- El rastro se muestra como línea continua y no sustituye a las marcas de parada.
 
 ## 7. Estructura de carpetas
 
@@ -156,6 +168,7 @@ Preguntar al usuario antes de implementar cualquiera de estas:
 - ¿Umbral de llegada automática? (Por defecto: no implementar.)
 - ¿Las rutas son privadas por usuario o compartidas entre los dos? (Por defecto: compartidas, todas visibles para los usuarios permitidos.)
 - Si la app se vende más adelante: licencia, propiedad del código y mantenimiento se decidirán fuera de este repositorio.
+- ¿Hace falta calcular la ruta por calles entre paradas con un servicio externo? (Por defecto: no. Solo se dibuja el rastro grabado.)
 
 ## 11. Cómo empezar
 
