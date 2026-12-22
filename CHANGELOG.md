@@ -2,6 +2,11 @@
 
 La versión más reciente va arriba. El número que muestra la app sale de `package.json`, y la pantalla de novedades, de este archivo: solo entiende líneas `##`, `###` y `-`, con negritas.
 
+## 1.3 (22 de diciembre de 2026)
+
+### Nuevo
+- **Avisar de un fallo o idea:** un botón al final de la lista de rutas abre un formulario corto, con la versión ya puesta.
+
 ## 1.2 (22 de diciembre de 2026)
 
 ### Nuevo

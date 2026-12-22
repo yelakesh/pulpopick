@@ -8,6 +8,7 @@ import headerPhoto from '../assets/photo-prohibido.webp'
 import { BrandMark } from '../components/BrandMark'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Icon } from '../components/Icon'
+import { REPORT_URL } from '../novedades/reporte'
 import { useOnline } from '../components/useOnline'
 import { useScreen } from '../components/useScreen'
 import { lastCopia } from '../copia/copia'
@@ -192,7 +193,12 @@ export function RutasPage() {
           </div>
         )}
 
-        <Link to="/novedades" className="mt-auto self-center min-h-12 px-lg inline-flex items-center text-label-sm text-on-surface-variant underline underline-offset-4">
+        {/* Another site: opened apart so the app stays as it was. */}
+        <a href={REPORT_URL} target="_blank" rel="noreferrer" className="btn-secondary mt-auto">
+          <Icon name="feedback" className="text-[20px] shrink-0" />
+          Avisar de un fallo o idea
+        </a>
+        <Link to="/novedades" className="self-center min-h-12 px-lg inline-flex items-center text-label-sm text-on-surface-variant underline underline-offset-4">
           Versión {__APP_VERSION__}: ver novedades
         </Link>
       </main>
