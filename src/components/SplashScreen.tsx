@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import logoMin from '../assets/logo-min.webp'
 import splashVideo from '../assets/splash.mp4'
+import { AppVersion } from './AppVersion'
 
 type Phase = 'video' | 'logo' | 'leaving' | 'done'
 
@@ -92,6 +93,7 @@ export function SplashScreen() {
           }`}
         />
       </div>
+      <AppVersion className="absolute inset-x-0 bottom-[max(24px,env(safe-area-inset-bottom))]" />
     </div>
   )
 }

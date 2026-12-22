@@ -5,6 +5,7 @@ import { useProfile } from '../auth/useProfile'
 import { firestoreErrorMessage } from '../firebase/errors'
 import logoMin from '../assets/logo-min.webp'
 import headerPhoto from '../assets/photo-prohibido.webp'
+import { AppVersion } from '../components/AppVersion'
 import { BrandMark } from '../components/BrandMark'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Icon } from '../components/Icon'
@@ -140,6 +141,8 @@ export function RutasPage() {
             </p>
           </div>
         )}
+
+        <AppVersion className="mt-auto pt-xl" />
       </main>
 
       <div className="fixed bottom-0 inset-x-0 z-20 max-w-[430px] mx-auto bg-surface/85 backdrop-blur-lg border-t border-white/5 px-lg pt-md pb-[max(12px,env(safe-area-inset-bottom))]">

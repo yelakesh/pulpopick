@@ -5,6 +5,7 @@ import { authErrorMessage } from './authErrors'
 import { isFirebaseConfigured } from '../firebase/config'
 import logoFull from '../assets/logo-full.webp'
 import heroPhoto from '../assets/photo-cubo.webp'
+import { AppVersion } from '../components/AppVersion'
 import { Icon } from '../components/Icon'
 import { useScreen } from '../components/useScreen'
 
@@ -136,10 +137,13 @@ export function LoginPage() {
           </form>
         </section>
 
-        <p className="flex items-center justify-center gap-xs text-label-sm text-on-surface-variant">
-          <Icon name="lock" className="text-[14px]" />
-          Acceso privado. Sin registro abierto.
-        </p>
+        <footer className="flex flex-col items-center gap-xs">
+          <p className="flex items-center justify-center gap-xs text-label-sm text-on-surface-variant">
+            <Icon name="lock" className="text-[14px]" />
+            Acceso privado. Sin registro abierto.
+          </p>
+          <AppVersion />
+        </footer>
       </main>
     </div>
   )
