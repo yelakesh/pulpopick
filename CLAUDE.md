@@ -19,7 +19,7 @@ Aplicación web instalable (PWA) para que un conductor de camión de recogida de
 ### Dentro del MVP
 - Login con email y contraseña (Firebase Auth). Solo cuentas creadas manualmente por el administrador.
 - Lista de rutas guardadas, con nombre y número de paradas.
-- Crear ruta nueva: nombre, marcar paradas con el GPS actual (botón "Marcar parada") o tocando el mapa.
+- Crear ruta nueva: nombre, marcar paradas con el GPS actual (botón "Marcar parada") o manteniendo el dedo en el mapa. Un toque suelto no añade nada.
 - Numeración automática de paradas. Durante la grabación, en el orden en que se marcan; en una ruta con rastro, la parada nueva entra donde el rastro pasa por ella (al final si queda lejos). Se pueden mover una posición antes o después.
 - Ajustar la posición de una parada arrastrando su marcador o tocando el mapa.
 - Borrar una parada.
@@ -31,6 +31,8 @@ Aplicación web instalable (PWA) para que un conductor de camión de recogida de
 - Modo ruta guiado: sigue el rastro guardado, con avisos de voz de giros y paradas, y detecta la llegada a cada parada.
 - Botón "Abrir en Maps" hacia la siguiente parada.
 - Grabación del rastro GPS en el editor, o en modo ruta solo si la ruta aún no tiene rastro. No se guardan puntos con el camión parado. Se guarda un punto solo si está a 10 m o más del anterior (o a la mitad del radio de precisión, si es mayor) y con precisión menor de 30 m.
+- Al grabar en el editor hay un solo botón, "Terminar y guardar", con confirmación. No hay pausa: la grabación sigue hasta que la ruta se guarda.
+- Avisar de un fallo o idea desde cualquier pantalla (menos el login), en un panel que no corta la guía ni la grabación.
 - Dibujar el rastro grabado como línea continua, diferenciada de las marcas de parada.
 - Nota por parada (máximo 200 caracteres): se ve en modo ruta y la voz la lee al llegar.
 - Incidencias durante la ruta (tipo, nota y si la parada queda sin recoger), con su historial en `/incidencias`.
@@ -141,13 +143,14 @@ service cloud.firestore {
 - Incidencias: cada autor ve, corrige y borra las suyas; el administrador ve todas, pero no las edita ni las borra.
 - Al cerrar sesión se borran del móvil la copia local de Firestore y todos los datos sin subir, avisando antes si los hay.
 - El archivo de la copia de seguridad contiene ubicaciones, pero no emails ni uids. Al recuperarlo se valida entero y no se sobrescribe ninguna ruta.
+- Los avisos de fallos van al formulario de Google (`src/avisos/form.ts`) con tipo, pantalla, texto y versión, sin cookies. Nunca el usuario, la ruta ni la posición. La CSP solo permite enviar a esa dirección.
 - La regla vigente es la de `firestore.rules`; la de arriba es solo la referencia inicial.
 - Las cuentas se crean a mano en la consola de Firebase. No hay pantalla de registro.
 - No registrar datos personales fuera de email, coordenadas de paradas, el nombre de pila para el saludo (campo `nombre` en `usuariosPermitidos/{uid}`) y las incidencias (quién, cuándo y en qué parada, sin posición GPS).
 
 ## 6. Comportamiento y criterios de aceptación
 
-- El GPS pide permiso la primera vez. Si se deniega, mostrar un mensaje claro y ofrecer marcar tocando el mapa.
+- El GPS pide permiso la primera vez. Si se deniega, mostrar un mensaje claro y ofrecer marcar manteniendo el dedo en el mapa.
 - Precisión: mostrar el radio de precisión del GPS. Si es mayor de 30 m, avisar antes de marcar.
 - Modo ruta: la siguiente parada se resalta en un color distinto. Al marcarla como hecha, pasa a la siguiente automáticamente.
 - Parada pasada de largo (más de 60 m de rastro por detrás, en 3 lecturas seguidas): se avisa y se sigue guiando a la siguiente, pero queda pendiente. Nunca se da por hecha sola y la ruta no se completa sin resolverla. Necesita rastro.
@@ -157,6 +160,7 @@ service cloud.firestore {
 - Fuera de ruta: aviso a más de 40 m del rastro en 3 lecturas seguidas. No se recalcula la ruta: para eso está el botón de Maps.
 - Voz: cada frase usa `src/assets/voz/<id>.mp3` si existe y, si no, la voz del móvil. Los nombres de las paradas los lee siempre la voz del móvil.
 - Sin conexión: la app carga su interfaz (service worker) y las rutas ya vistas en ese móvil (caché de Firestore); el fondo del mapa necesita red. Lo guardado queda marcado como pendiente y se sube con la app abierta y cobertura. Si el servidor lo rechaza después, se avisa en la lista y se puede reintentar (`src/firebase/pendingWrites.ts`).
+- Avisos de fallos: sin cobertura quedan en el móvil y se envían al volver la conexión o abrir la app. Google no deja leer su respuesta, así que la app solo sabe que el aviso salió. No recrear las preguntas del formulario: cambiarían sus identificadores y los avisos dejarían de llegar sin error.
 - Errores de red o de Firestore: mensaje visible, nunca fallo silencioso. No perder las paradas ya marcadas en memoria si falla un guardado.
 - Rastro GPS: el rastro guardado es la guía y el modo ruta no lo sustituye; para cambiarlo se graba de nuevo en el editor. Si la ruta no tiene rastro, se graba desde que se inicia hasta que se guarda o se cierra. Si la ruta supera 10.000 puntos, la grabación se detiene y se avisa al usuario. Las paradas se guardan igualmente.
 - El rastro se muestra como línea continua y no sustituye a las marcas de parada.
@@ -170,6 +174,7 @@ src/
   rutas/         listado, creación, edición y borrado de rutas
   mapa/          componentes Leaflet, marcadores, posición en vivo
   incidencias/   registro durante la ruta e historial
+  avisos/        avisar de un fallo o idea desde la app
   novedades/     pantalla con el contenido de CHANGELOG.md
   copia/         copia de seguridad y recuperación
   modo-ruta/     guiado, llegada automática, voz y Wake Lock
@@ -187,6 +192,7 @@ Los tipos `Ruta` y `Parada` van en `src/types/` y se usan en todo el proyecto. N
 - Antes de dar algo por terminado: `npm test`, `npm run build` sin errores y `npm run lint` limpio. La lógica de la guía (`src/modo-ruta/`) tiene pruebas: al cambiarla, añadir su caso.
 - Probar siempre el flujo completo en un móvil real (o en el modo móvil de las herramientas de desarrollo) con GPS simulado y, al menos una vez, en la calle.
 - Explicar el porqué de las decisiones de código no obvias en un comentario breve.
+- Versiones: los cambios mínimos suben el tercer número (1.5.1) y las funciones nuevas, el segundo (1.6.0). La app muestra los tres.
 - Al subir de versión (`package.json`), añadir sus mejoras arriba en `CHANGELOG.md`, en lenguaje para el usuario: la pantalla `/novedades` muestra ese archivo.
 - No añadir dependencias sin justificarlo en el mensaje del commit.
 

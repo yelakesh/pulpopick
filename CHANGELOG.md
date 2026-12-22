@@ -2,6 +2,17 @@
 
 La versión más reciente va arriba. El número que muestra la app sale de `package.json`, y la pantalla de novedades, de este archivo: solo entiende líneas `##`, `###` y `-`, con negritas.
 
+## 1.5.0 (22 de diciembre de 2026)
+
+### Nuevo
+- **Avisar sin salir de la pantalla:** un icono en todas las pantallas abre un panel para contar un fallo o una idea. En ruta, la guía y la grabación siguen. Sin cobertura, el aviso se envía después.
+
+### Cambios
+- En el mapa, las paradas se añaden **manteniendo el dedo**. Un toque suelto ya no añade nada.
+- El nombre de la ruta se ve como título, en mayúsculas, y se cambia con el icono del lápiz.
+- Al grabar una ruta hay un solo botón, **Terminar y guardar**, que pide confirmación. Con el camión parado no se graba, así que no hace falta parar la grabación.
+- El número de versión se ve completo.
+
 ## 1.4 (22 de diciembre de 2026)
 
 ### Nuevo

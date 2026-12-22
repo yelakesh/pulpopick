@@ -3,8 +3,9 @@ import tailwindcss from '@tailwindcss/vite'
 import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { FORM_ENDPOINT } from './src/avisos/form.ts'
 
-// Only this site's code can run, and data can only go to Firebase and the map tiles. Added at build
+// Only this site's code can run, and data can only go to Firebase, the map tiles and the report form. Added at build
 // time because the dev server needs inline scripts. Inline styles are needed by the map markers.
 const CSP = [
   "default-src 'self'",
@@ -13,7 +14,7 @@ const CSP = [
   "img-src 'self' data: https://tile.openstreetmap.org",
   "font-src 'self' data:",
   "media-src 'self' data:",
-  "connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com",
+  `connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com ${FORM_ENDPOINT}`,
   "object-src 'none'",
   "base-uri 'none'",
   "form-action 'self'",
@@ -25,8 +26,8 @@ const { version } = JSON.parse(readFileSync(new URL('./package.json', import.met
 // The app is served from the root of its own Hostinger site (public_html).
 export default defineConfig({
   base: '/',
-  // Shown as "1.0": the patch number means nothing to the driver.
-  define: { __APP_VERSION__: JSON.stringify(version.split('.').slice(0, 2).join('.')) },
+  // All three numbers: each report says exactly which version it is about.
+  define: { __APP_VERSION__: JSON.stringify(version) },
   plugins: [
     react(),
     tailwindcss(),

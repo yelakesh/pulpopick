@@ -2,6 +2,7 @@ import type { Map as LeafletMap } from 'leaflet'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/authContext'
+import { AvisoButton } from '../avisos/AvisoButton'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Icon } from '../components/Icon'
 import { saveErrorMessage } from '../firebase/errors'
@@ -284,6 +285,7 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
               <h1 ref={heading} tabIndex={-1} className="font-title text-title-md uppercase line-clamp-2 break-words">{ruta.nombre}</h1>
             </div>
             <div className="flex items-center gap-sm shrink-0">
+              <AvisoButton screen="En modo ruta" />
               <button
                 type="button"
                 onClick={voice.toggleMuted}

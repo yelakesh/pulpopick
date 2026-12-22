@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/authContext'
+import { AvisoButton } from '../avisos/AvisoButton'
 import { saveErrorMessage } from '../firebase/errors'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { useLeaveGuard } from '../components/useLeaveGuard'
@@ -355,6 +356,7 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
           <span className="text-label-lg tabular-nums">
             {paradas.length} {paradas.length === 1 ? 'parada' : 'paradas'}
           </span>
+          <AvisoButton screen={recording ? 'Grabando una ruta' : isEditing ? 'Editando una ruta' : 'Creando una ruta'} />
         </div>
       </header>
 

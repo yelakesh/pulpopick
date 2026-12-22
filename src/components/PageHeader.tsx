@@ -1,5 +1,6 @@
 import { useLayoutEffect } from 'react'
 import { Link } from 'react-router-dom'
+import { AvisoButton } from '../avisos/AvisoButton'
 import { Icon } from './Icon'
 import { useScreen } from './useScreen'
 
@@ -18,7 +19,8 @@ export function PageHeader({ title }: { title: string }) {
       >
         <Icon name="arrow_back" className="text-[24px]" />
       </Link>
-      <h1 ref={heading} tabIndex={-1} className="font-title text-title-md">{title}</h1>
+      <h1 ref={heading} tabIndex={-1} className="font-title text-title-md flex-1 min-w-0">{title}</h1>
+      <AvisoButton screen={`Pantalla ${title}`} />
     </header>
   )
 }

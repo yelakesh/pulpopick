@@ -8,7 +8,8 @@ import headerPhoto from '../assets/photo-prohibido.webp'
 import { BrandMark } from '../components/BrandMark'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Icon } from '../components/Icon'
-import { REPORT_URL } from '../novedades/reporte'
+import { AvisoButton } from '../avisos/AvisoButton'
+import { hasPendingAvisos } from '../avisos/avisos'
 import { useOnline } from '../components/useOnline'
 import { useScreen } from '../components/useScreen'
 import { lastCopia } from '../copia/copia'
@@ -106,15 +107,18 @@ export function RutasPage() {
               {/* Bottom-aligned with the logo: the greeting sits on the same baseline as the roads. */}
               <p className="font-brand text-[26px] leading-[30px] pb-[2px] break-words min-w-0">{userName ? `Hola ${userName}` : 'PulpoPick'}</p>
             </div>
-            <button
-              type="button"
-              onClick={async () => setConfirmLogOut({ unsent: await hasUnsentData() })}
-              aria-label="Cerrar sesión"
-              title="Cerrar sesión"
-              className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-surface/80 border border-outline"
-            >
-              <Icon name="logout" className="text-[20px]" />
-            </button>
+            <div className="flex items-center gap-sm shrink-0">
+              <AvisoButton screen="Lista de rutas" />
+              <button
+                type="button"
+                onClick={async () => setConfirmLogOut({ unsent: (await hasUnsentData()) || hasPendingAvisos() })}
+                aria-label="Cerrar sesión"
+                title="Cerrar sesión"
+                className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-surface/80 border border-outline"
+              >
+                <Icon name="logout" className="text-[20px]" />
+              </button>
+            </div>
           </div>
           <div className="flex flex-col gap-xs">
             <h1 ref={heading} tabIndex={-1} className="text-[30px] leading-[36px] tracking-tight text-balance">Rutas guardadas</h1>
@@ -199,11 +203,7 @@ export function RutasPage() {
           </div>
         )}
 
-        {/* Another site: opened apart so the app stays as it was. */}
-        <a href={REPORT_URL} target="_blank" rel="noreferrer" className="btn-secondary mt-auto">
-          <Icon name="feedback" className="text-[20px] shrink-0" />
-          Avisar de un fallo o idea
-        </a>
+        <AvisoButton screen="Lista de rutas" withText className="mt-auto" />
         <Link to="/novedades" className="self-center min-h-12 px-lg inline-flex items-center text-label-sm text-on-surface-variant underline underline-offset-4">
           Versión {__APP_VERSION__}: ver novedades
         </Link>
