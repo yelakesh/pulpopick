@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 
 const key = (rutaId: string) => `progreso:${rutaId}`
 
-function load(rutaId: string): string[] {
+export function loadProgress(rutaId: string): string[] {
   try {
     const raw = localStorage.getItem(key(rutaId))
     const parsed: unknown = raw ? JSON.parse(raw) : []
@@ -12,11 +12,19 @@ function load(rutaId: string): string[] {
   }
 }
 
+export function clearProgress(rutaId: string) {
+  try {
+    localStorage.removeItem(key(rutaId))
+  } catch {
+    // Storage blocked: there was no saved progress either.
+  }
+}
+
 // Progress (ids of done stops, in the order they were marked) lives in this device, not in
 // Firestore: it works without network and starting the route again never touches the saved route.
 // It survives an accidental reload while driving.
 export function useRouteProgress(rutaId: string) {
-  const [doneIds, setDoneIds] = useState<string[]>(() => load(rutaId))
+  const [doneIds, setDoneIds] = useState<string[]>(() => loadProgress(rutaId))
   // Stops can be completed by the GPS between two renders, so changes build on the latest list.
   const latest = useRef(doneIds)
 

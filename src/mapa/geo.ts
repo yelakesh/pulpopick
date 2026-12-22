@@ -8,6 +8,12 @@ export function distanceMeters(aLat: number, aLng: number, bLat: number, bLng: n
   return 2 * R * Math.asin(Math.sqrt(h))
 }
 
+export function trailLength(points: { lat: number; lng: number }[]): number {
+  let total = 0
+  for (let i = 1; i < points.length; i++) total += distanceMeters(points[i - 1].lat, points[i - 1].lng, points[i].lat, points[i].lng)
+  return total
+}
+
 export function formatDistance(meters: number): string {
   if (meters < 1000) return `${Math.round(meters)} m`
   return `${(meters / 1000).toLocaleString('es-ES', { maximumFractionDigits: 1 })} km`

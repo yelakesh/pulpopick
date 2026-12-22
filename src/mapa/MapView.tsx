@@ -1,7 +1,9 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, type ReactNode, type Ref } from 'react'
 import { Circle, CircleMarker, MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import { Icon } from '../components/Icon'
+import { prefersReducedMotion } from '../components/motion'
 import type { GpsPosition } from './useGeolocation'
 
 // Centre of Spain, only used until the first GPS fix arrives.
@@ -30,11 +32,16 @@ function Recenter({ position, recenterKey, autoCenter }: { position: GpsPosition
   return null
 }
 
-// The bottom panel hides more map than the top one, so the truck is kept above the centre.
-const FOLLOW_OFFSET_PX = 70
+export interface FollowOptions {
+  active: boolean
+  /** Runs when the driver moves the map. */
+  onDrag: () => void
+  /** Keeps the truck this far above the centre, when a bottom panel hides part of the map. */
+  offsetPx?: number
+}
 
 // Keeps the truck in view while driving, until the driver drags the map.
-function Follow({ position, active, onDrag }: { position: GpsPosition | null; active: boolean; onDrag: () => void }) {
+function Follow({ position, active, onDrag, offsetPx = 0 }: { position: GpsPosition | null } & FollowOptions) {
   const map = useMap()
   const placed = useRef(false)
   useMapEvents({ dragstart: onDrag })
@@ -48,12 +55,32 @@ function Follow({ position, active, onDrag }: { position: GpsPosition | null; ac
     if (!position) return
     // After the first time the driver's own zoom is respected.
     const zoom = placed.current ? map.getZoom() : Math.max(map.getZoom(), 17)
-    const target = map.unproject(map.project([position.lat, position.lng], zoom).add([0, FOLLOW_OFFSET_PX]), zoom)
-    map.setView(target, zoom, { animate: placed.current })
+    const target = map.unproject(map.project([position.lat, position.lng], zoom).add([0, offsetPx]), zoom)
+    map.setView(target, zoom, { animate: placed.current && !prefersReducedMotion() })
     placed.current = true
-  }, [map, position, active])
+  }, [map, position, active, offsetPx])
 
   return null
+}
+
+// Pinching needs two fingers; these need one thumb.
+function ZoomButtons() {
+  const map = useMap()
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    // Without this a tap on a button also reaches the map, which would add a stop underneath.
+    if (box.current) L.DomEvent.disableClickPropagation(box.current)
+  }, [])
+  return (
+    <div ref={box} className="absolute top-md right-md z-[1000] flex flex-col gap-sm">
+      <button type="button" onClick={() => map.zoomIn()} aria-label="Acercar el mapa" className="btn-map">
+        <Icon name="add" className="text-[24px]" />
+      </button>
+      <button type="button" onClick={() => map.zoomOut()} aria-label="Alejar el mapa" className="btn-map">
+        <Icon name="remove" className="text-[24px]" />
+      </button>
+    </div>
+  )
 }
 
 function headingIcon(heading: number): L.DivIcon {
@@ -66,50 +93,69 @@ function headingIcon(heading: number): L.DivIcon {
 }
 
 interface Props {
+  /** Name of the map for screen readers. */
+  label: string
   position: GpsPosition | null
   recenterKey?: number
   className?: string
   /** Centre on the first GPS fix. Turn off when the map is framed on existing stops. */
   autoCenter?: boolean
-  /** Live follow mode (route mode). `onDrag` runs when the driver moves the map. */
-  follow?: { active: boolean; onDrag: () => void }
+  follow?: FollowOptions
+  /** For screens that place their own zoom buttons; the built-in ones are then left out. */
+  mapRef?: Ref<L.Map>
+  /** Turn off only when the screen credits OpenStreetMap elsewhere. */
+  attribution?: boolean
   /** Extra layers (stop markers, click handlers…). */
   children?: ReactNode
 }
 
-export function MapView({ position, recenterKey = 0, className = 'absolute inset-0', autoCenter = true, follow, children }: Props) {
+export function MapView({ label, position, recenterKey = 0, className = 'absolute inset-0', autoCenter = true, follow, mapRef, attribution = true, children }: Props) {
+  const animate = !prefersReducedMotion()
+  const heading = position?.heading ?? null
+  const arrow = useMemo(() => (heading === null ? null : headingIcon(heading)), [heading])
   return (
-    <MapContainer center={DEFAULT_CENTER} zoom={6} zoomControl={false} className={`${className} z-0`} style={{ background: '#152230' }}>
-      <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-        url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-        maxZoom={19}
-      />
-      {position && (
-        <>
-          {/* Accuracy radius, so the driver can judge how reliable the position is. */}
-          <Circle
-            center={[position.lat, position.lng]}
-            radius={position.accuracy}
-            pathOptions={{ color: '#2b8cff', weight: 1, fillColor: '#2b8cff', fillOpacity: 0.15 }}
-          />
-          {position.heading === null ? (
-            <CircleMarker
+    <section aria-label={label} className={`${className} z-0`}>
+      <MapContainer
+        ref={mapRef}
+        center={DEFAULT_CENTER}
+        zoom={6}
+        zoomControl={false}
+        attributionControl={attribution}
+        zoomAnimation={animate}
+        fadeAnimation={animate}
+        markerZoomAnimation={animate}
+        className="w-full h-full"
+        style={{ background: '#152230' }}
+      >
+        <TileLayer
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+          maxZoom={19}
+        />
+        {position && (
+          <>
+            {/* Accuracy radius, so the driver can judge how reliable the position is. */}
+            <Circle
               center={[position.lat, position.lng]}
-              radius={9}
-              pathOptions={{ color: '#ffffff', weight: 3, fillColor: '#2b8cff', fillOpacity: 1 }}
+              radius={position.accuracy}
+              pathOptions={{ color: '#2b8cff', weight: 1, fillColor: '#2b8cff', fillOpacity: 0.15 }}
             />
-          ) : (
-            <Marker position={[position.lat, position.lng]} icon={headingIcon(position.heading)} interactive={false} zIndexOffset={2000} />
-          )}
-        </>
-      )}
-      {follow ? (
-        <Follow position={position} {...follow} />
-      ) : (
+            {arrow === null ? (
+              <CircleMarker
+                center={[position.lat, position.lng]}
+                radius={9}
+                pathOptions={{ color: '#ffffff', weight: 3, fillColor: '#2b8cff', fillOpacity: 1 }}
+              />
+            ) : (
+              <Marker position={[position.lat, position.lng]} icon={arrow} interactive={false} keyboard={false} zIndexOffset={2000} />
+            )}
+          </>
+        )}
         <Recenter position={position} recenterKey={recenterKey} autoCenter={autoCenter} />
-      )}
-      {children}
-    </MapContainer>
+        {follow && <Follow position={position} {...follow} />}
+        {!mapRef && <ZoomButtons />}
+        {children}
+      </MapContainer>
+    </section>
   )
 }

@@ -54,8 +54,3 @@ export function updateRuta(id: string, nombre: string, paradas: Parada[], rastro
 export function updateRastro(id: string, rastro: PuntoRastro[]): Promise<void> {
   return updateDoc(doc(db, 'rutas', id), { rastro, actualizadaEn: serverTimestamp() })
 }
-
-// Saves only the name, so a route can be named before any stop is marked.
-export function updateNombre(id: string, nombre: string): Promise<void> {
-  return updateDoc(doc(db, 'rutas', id), { nombre, actualizadaEn: serverTimestamp() })
-}

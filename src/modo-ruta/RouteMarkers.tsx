@@ -1,17 +1,19 @@
+import { useMemo } from 'react'
 import { Marker } from 'react-leaflet'
-import L from 'leaflet'
+import { pinIcon } from '../mapa/pinIcon'
 import type { Parada } from '../types'
 
 type PinState = 'done' | 'next' | 'pending'
 
-function pinIcon(orden: number, state: PinState): L.DivIcon {
-  const size = state === 'next' ? 48 : 34
-  return L.divIcon({
-    className: '',
-    html: `<div class="stop-pin stop-pin--${state}">${state === 'done' ? '✓' : orden}</div>`,
-    iconSize: [size, size],
-    iconAnchor: [size / 2, size / 2],
-  })
+const SPOKEN: Record<PinState, string> = { done: 'hecha', next: 'siguiente', pending: 'pendiente' }
+
+function RouteMarker({ parada: p, state }: { parada: Parada; state: PinState }) {
+  const icon = useMemo(
+    () => pinIcon({ orden: p.orden, nombre: p.nombre, size: state === 'next' ? 48 : 36, className: `stop-pin--${state}`, text: state === 'done' ? '✓' : undefined, state: SPOKEN[state] }),
+    [p.orden, p.nombre, state],
+  )
+  // Not a control: keyboard={false} keeps it out of the tab order.
+  return <Marker position={[p.lat, p.lng]} icon={icon} interactive={false} keyboard={false} zIndexOffset={state === 'next' ? 1000 : 0} />
 }
 
 interface Props {
@@ -24,18 +26,9 @@ interface Props {
 export function RouteMarkers({ paradas, doneIds, nextId }: Props) {
   return (
     <>
-      {paradas.map((p) => {
-        const state: PinState = p.id === nextId ? 'next' : doneIds.includes(p.id) ? 'done' : 'pending'
-        return (
-          <Marker
-            key={`${p.id}-${state}`}
-            position={[p.lat, p.lng]}
-            icon={pinIcon(p.orden, state)}
-            interactive={false}
-            zIndexOffset={state === 'next' ? 1000 : 0}
-          />
-        )
-      })}
+      {paradas.map((p) => (
+        <RouteMarker key={p.id} parada={p} state={p.id === nextId ? 'next' : doneIds.includes(p.id) ? 'done' : 'pending'} />
+      ))}
     </>
   )
 }

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from './authContext'
 import { authErrorMessage } from './authErrors'
@@ -6,6 +6,7 @@ import { isFirebaseConfigured } from '../firebase/config'
 import logoFull from '../assets/logo-full.webp'
 import heroPhoto from '../assets/photo-cubo.webp'
 import { Icon } from '../components/Icon'
+import { useScreen } from '../components/useScreen'
 
 export function LoginPage() {
   const { user, signIn } = useAuth()
@@ -13,17 +14,23 @@ export function LoginPage() {
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [missing, setMissing] = useState<{ email: boolean; password: boolean }>({ email: false, password: false })
+  const emailInput = useRef<HTMLInputElement>(null)
+  const passwordInput = useRef<HTMLInputElement>(null)
+  const heading = useScreen('Iniciar sesión')
   const [submitting, setSubmitting] = useState(false)
 
   if (user) return <Navigate to="/" replace />
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
-    if (!email.trim() || !password) {
-      setError('Introduce tu correo y contraseña.')
+    const empty = { email: !email.trim(), password: !password }
+    setMissing(empty)
+    setError(null)
+    if (empty.email || empty.password) {
+      ;(empty.email ? emailInput : passwordInput).current?.focus()
       return
     }
-    setError(null)
     setSubmitting(true)
     try {
       await signIn(email.trim(), password)
@@ -53,9 +60,9 @@ export function LoginPage() {
           className="mx-auto w-[230px] h-auto drop-shadow-[0_14px_30px_rgba(0,0,0,0.6)]"
         />
 
-        <section className="mt-auto w-full rounded-lg p-xl flex flex-col gap-lg bg-surface-container-low/80 backdrop-blur-xl border border-white/8 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.7)]">
+        <section className="mt-auto w-full rounded-lg p-xl flex flex-col gap-lg bg-surface-container-low/95 border border-white/8 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.7)]">
           <div className="flex flex-col gap-xs">
-            <h1 className="text-headline-md">Iniciar sesión</h1>
+            <h1 ref={heading} tabIndex={-1} className="text-headline-md">Iniciar sesión</h1>
             <p className="text-body-md text-on-surface-variant">Entra con la cuenta que te ha dado el administrador.</p>
           </div>
 
@@ -65,15 +72,19 @@ export function LoginPage() {
               <div className="relative flex items-center">
                 <Icon name="mail" className="text-[20px] text-on-surface-variant absolute left-md pointer-events-none" />
                 <input
+                  ref={emailInput}
                   id="email"
+                  aria-invalid={missing.email}
+                  aria-describedby={missing.email ? 'email-error' : undefined}
                   type="email"
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="conductor@correo.es"
-                  className="field pl-12"
+                  className={`field pl-12 ${missing.email ? 'border-error' : ''}`}
                 />
               </div>
+              {missing.email && <p id="email-error" className="text-label-sm text-error">Escribe tu correo.</p>}
             </div>
 
             <div className="flex flex-col gap-xs">
@@ -81,13 +92,16 @@ export function LoginPage() {
               <div className="relative flex items-center">
                 <Icon name="key" className="text-[20px] text-on-surface-variant absolute left-md pointer-events-none" />
                 <input
+                  ref={passwordInput}
                   id="password"
+                  aria-invalid={missing.password}
+                  aria-describedby={missing.password ? 'password-error' : undefined}
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••••••"
-                  className="field pl-12 pr-14"
+                  className={`field pl-12 pr-14 ${missing.password ? 'border-error' : ''}`}
                 />
                 <button
                   type="button"
@@ -98,6 +112,7 @@ export function LoginPage() {
                   <Icon name={showPassword ? 'visibility_off' : 'visibility'} className="text-[20px]" />
                 </button>
               </div>
+              {missing.password && <p id="password-error" className="text-label-sm text-error">Escribe tu contraseña.</p>}
             </div>
 
             {!isFirebaseConfigured && (

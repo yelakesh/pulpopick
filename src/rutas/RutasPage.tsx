@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/authContext'
 import { firestoreErrorMessage } from '../firebase/errors'
 import emblem from '../assets/logo-emblem.webp'
@@ -7,12 +7,18 @@ import headerPhoto from '../assets/photo-prohibido.webp'
 import { BrandMark } from '../components/BrandMark'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Icon } from '../components/Icon'
+import { useScreen } from '../components/useScreen'
+import { clearProgress } from '../modo-ruta/useRouteProgress'
 import type { Ruta } from '../types'
 import { RutaCard } from './RutaCard'
 import { deleteRuta, subscribeToRutas } from './rutasService'
 
 export function RutasPage() {
   const { logOut } = useAuth()
+  const navigate = useNavigate()
+  const heading = useScreen('Rutas guardadas')
+  const [toRestart, setToRestart] = useState<Ruta | null>(null)
+  const [confirmLogOut, setConfirmLogOut] = useState(false)
   const [rutas, setRutas] = useState<Ruta[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [toDelete, setToDelete] = useState<Ruta | null>(null)
@@ -65,16 +71,16 @@ export function RutasPage() {
             </div>
             <button
               type="button"
-              onClick={logOut}
+              onClick={() => setConfirmLogOut(true)}
               aria-label="Cerrar sesión"
               title="Cerrar sesión"
-              className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-surface/60 backdrop-blur border border-white/10"
+              className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-surface/80 border border-outline"
             >
               <Icon name="logout" className="text-[20px]" />
             </button>
           </div>
           <div className="flex flex-col gap-xs">
-            <h1 className="text-[30px] leading-[36px] tracking-tight text-balance">Rutas guardadas</h1>
+            <h1 ref={heading} tabIndex={-1} className="text-[30px] leading-[36px] tracking-tight text-balance">Rutas guardadas</h1>
             {rutas && rutas.length > 0 && (
               <p className="text-body-md text-on-surface-variant tabular-nums">
                 {rutas.length} {rutas.length === 1 ? 'ruta' : 'rutas'} y {totalStops} {totalStops === 1 ? 'parada' : 'paradas'} en total
@@ -98,7 +104,7 @@ export function RutasPage() {
           <>
             <div className="grid grid-cols-1 gap-md">
               {rutas.map((ruta) => (
-                <RutaCard key={ruta.id} ruta={ruta} onDelete={setToDelete} />
+                <RutaCard key={ruta.id} ruta={ruta} onDelete={setToDelete} onRestart={setToRestart} />
               ))}
             </div>
           </>
@@ -125,10 +131,31 @@ export function RutasPage() {
         </Link>
       </div>
 
+      {confirmLogOut && (
+        <ConfirmDialog
+          title="¿Cerrar sesión?"
+          message="Para volver a entrar necesitarás el correo y la contraseña."
+          confirmLabel="Cerrar sesión"
+          onConfirm={() => void logOut()}
+          onCancel={() => setConfirmLogOut(false)}
+        />
+      )}
+      {toRestart && (
+        <ConfirmDialog
+          title={`¿Empezar ${toRestart.nombre} de cero?`}
+          message="Las paradas que ya has marcado como hechas volverán a estar pendientes."
+          confirmLabel="Empezar de cero"
+          onConfirm={() => {
+            clearProgress(toRestart.id)
+            navigate(`/ruta/${toRestart.id}`)
+          }}
+          onCancel={() => setToRestart(null)}
+        />
+      )}
       {toDelete && (
         <ConfirmDialog
           title={`¿Borrar ${toDelete.nombre}?`}
-          message={`Se eliminará la ruta con sus ${toDelete.paradas.length} paradas. No se puede deshacer.`}
+          message={`Se eliminará la ruta y todas sus paradas. No se puede deshacer.`}
           confirmLabel="Borrar ruta"
           busy={deleting}
           busyLabel="Borrando…"

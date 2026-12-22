@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import type { Map as LeafletMap } from 'leaflet'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Icon } from '../components/Icon'
 import { saveErrorMessage } from '../firebase/errors'
-import { formatDistance } from '../mapa/geo'
+import { useScreen } from '../components/useScreen'
+import { formatDistance, trailLength } from '../mapa/geo'
 import { gpsProblemMessage } from '../mapa/gpsMessages'
 import { MapView } from '../mapa/MapView'
 import { TrackLine } from '../mapa/TrackLine'
@@ -50,11 +52,26 @@ export function ModoRutaPage() {
 
 function RouteRunner({ ruta }: { ruta: Ruta }) {
   const navigate = useNavigate()
-  const wakeLock = useWakeLock()
+  const wakeLock = useWakeLock(true)
+  const heading = useScreen(ruta.nombre)
   const { doneIds, markDone, undoLast, reset } = useRouteProgress(ruta.id)
   const voice = useVoice()
   const { say } = voice
   const [following, setFollowing] = useState(true)
+  const map = useRef<LeafletMap>(null)
+  const topPanel = useRef<HTMLDivElement>(null)
+  const bottomPanel = useRef<HTMLElement>(null)
+  // The panels grow and shrink, so the truck is centred in whatever map is left between them.
+  const [mapOffset, setMapOffset] = useState(60)
+  useEffect(() => {
+    const top = topPanel.current
+    const bottom = bottomPanel.current
+    if (!top || !bottom) return
+    const observer = new ResizeObserver(() => setMapOffset(Math.round((bottom.offsetHeight - top.offsetHeight) / 2)))
+    observer.observe(top)
+    observer.observe(bottom)
+    return () => observer.disconnect()
+  }, [])
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [confirmLeave, setConfirmLeave] = useState(false)
@@ -140,17 +157,42 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
     else navigate('/')
   }
 
-  const wakeLabel =
-    wakeLock.status === 'active' ? 'Pantalla activa' : wakeLock.status === 'unsupported' ? 'Pantalla sin bloqueo' : 'Pantalla puede apagarse'
+  const lastDone = paradas.find((p) => p.id === validDone[validDone.length - 1]) ?? null
+  const goingToStart = nav.hasGuide && !nav.started
+  // The start of the trail before the first stop; the next stop once the route is under way.
+  const toTrailStart = goingToStart && validDone.length === 0
+  const mapsTarget = toTrailStart ? guide[0] : next
+  const mapsMatters = goingToStart || nav.offRoute
+
+  const doneRow = lastDone && (
+    <div className="flex items-center justify-between gap-sm">
+      <p role="status" className="flex items-center gap-sm min-w-0 text-label-lg">
+        <Icon name="check_circle" className="text-[24px] text-primary shrink-0" />
+        <span className="line-clamp-2 min-w-0 break-words">{lastDone.nombre?.trim() || `Parada ${lastDone.orden}`}: hecha</span>
+      </p>
+      <button type="button" onClick={undo} className="min-h-12 px-md inline-flex items-center gap-xs text-label-lg text-primary shrink-0">
+        <Icon name="undo" className="text-[20px]" />
+        Deshacer
+      </button>
+    </div>
+  )
 
   return (
     <div className="fixed inset-0 bg-surface">
-      <MapView position={position} follow={{ active: following, onDrag: () => setFollowing(false) }} className="absolute inset-0">
+      <MapView
+        label="Mapa de la ruta"
+        position={position}
+        autoCenter={false}
+        follow={{ active: following, onDrag: () => setFollowing(false), offsetPx: mapOffset }}
+        mapRef={map}
+        attribution={false}
+        className="absolute inset-0"
+      >
         <TrackLine points={shownTrail} />
         <RouteMarkers paradas={paradas} doneIds={validDone} nextId={next?.id ?? null} />
       </MapView>
 
-      <div className="absolute top-0 inset-x-0 z-[1000] max-w-[430px] mx-auto p-md">
+      <div ref={topPanel} className="absolute top-0 inset-x-0 z-[1000] max-w-[430px] mx-auto p-md">
         <div className="bg-surface-lowest/95 border border-outline-variant rounded-md p-md flex flex-col gap-sm">
           <div className="flex items-center justify-between gap-sm">
             <div className="flex items-center gap-sm min-w-0">
@@ -158,68 +200,58 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
                 type="button"
                 onClick={goBack}
                 aria-label="Volver a las rutas"
-                className="w-12 h-12 rounded-full bg-surface-container-low border border-outline-variant inline-flex items-center justify-center shrink-0"
+                className="w-12 h-12 rounded-full bg-surface-container-low border border-outline inline-flex items-center justify-center shrink-0"
               >
                 <Icon name="arrow_back" className="text-[20px]" />
               </button>
-              <h1 className="font-title text-title-md truncate">{ruta.nombre}</h1>
+              <h1 ref={heading} tabIndex={-1} className="font-title text-title-md line-clamp-2 break-words">{ruta.nombre}</h1>
             </div>
-            <div className="flex items-center gap-sm shrink-0">
-              <button
-                type="button"
-                onClick={voice.toggleMuted}
-                aria-pressed={!voice.muted}
-                aria-label={voice.muted ? 'Activar la voz' : 'Silenciar la voz'}
-                className={`w-12 h-12 inline-flex items-center justify-center rounded-full border border-outline-variant ${voice.muted ? 'bg-surface-container-high text-on-surface-variant' : 'bg-secondary-container text-on-surface'}`}
-              >
-                <Icon name={voice.muted ? 'volume_off' : 'volume_up'} className="text-[22px]" />
-              </button>
-              {wakeLock.status !== 'unsupported' && (
-                <button
-                  type="button"
-                  onClick={wakeLock.toggle}
-                  aria-pressed={wakeLock.status === 'active'}
-                  aria-label={wakeLabel}
-                  title={wakeLabel}
-                  className={`w-12 h-12 inline-flex items-center justify-center rounded-full border border-outline-variant ${
-                    wakeLock.status === 'active' ? 'bg-secondary-container text-on-surface' : 'bg-surface-container-high text-on-surface-variant'
-                  }`}
-                >
-                  <Icon name={wakeLock.status === 'active' ? 'light_mode' : 'bedtime'} className="text-[22px]" />
-                </button>
-              )}
-            </div>
+            <button
+              type="button"
+              onClick={voice.toggleMuted}
+              aria-label={voice.muted ? 'Activar la voz' : 'Silenciar la voz'}
+              className={`shrink-0 w-12 h-12 inline-flex items-center justify-center rounded-full border border-outline ${voice.muted ? 'bg-surface-container-high text-on-surface-variant' : 'bg-secondary-container text-on-surface'}`}
+            >
+              <Icon name={voice.muted ? 'volume_off' : 'volume_up'} className="text-[24px]" />
+            </button>
           </div>
           <div className="flex items-center gap-md">
-            <span className="font-mono text-[14px] tabular-nums whitespace-nowrap">
-              {completed ? `${total} de ${total}` : `Parada ${validDone.length + 1} de ${total}`}
+            <span className="text-label-lg tabular-nums whitespace-nowrap">
+              {validDone.length} de {total} hechas
             </span>
-            <div className="flex-1 h-2 rounded-full bg-surface-container overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={validDone.length}>
-              <div className="h-full rounded-full bg-primary" style={{ width: `${total ? (validDone.length / total) * 100 : 0}%` }} />
+            <div
+              className="flex-1 h-3 rounded-full bg-surface-container border border-outline overflow-hidden"
+              role="progressbar"
+              aria-label="Paradas hechas"
+              aria-valuemin={0}
+              aria-valuemax={total}
+              aria-valuenow={validDone.length}
+              aria-valuetext={`${validDone.length} de ${total}`}
+            >
+              <div className="h-full bg-primary" style={{ width: `${total ? (validDone.length / total) * 100 : 0}%` }} />
             </div>
-            <span className="text-label-sm text-on-surface-variant tabular-nums whitespace-nowrap">{total - validDone.length} restantes</span>
           </div>
         </div>
 
         {!completed && nav.turn && (
           <div className="mt-sm bg-primary text-on-primary rounded-md px-md py-sm flex items-center gap-md">
-            <Icon name={TURN_VIEW[nav.turn.kind].icon} className="text-[40px]" />
+            <Icon name={TURN_VIEW[nav.turn.kind].icon} className="text-[56px] short:text-[40px] shrink-0" />
             <div className="min-w-0">
               <p className="text-distance tabular-nums">{formatDistance(nav.turn.distance)}</p>
-              <p className="text-label-lg">{TURN_VIEW[nav.turn.kind].label}</p>
+              <p className="text-title-md font-semibold">{TURN_VIEW[nav.turn.kind].label}</p>
             </div>
           </div>
         )}
         {!completed && nav.offRoute && (
           <div role="alert" className="alert mt-sm">
             <Icon name="wrong_location" className="text-[22px] shrink-0" />
-            <span>Te has salido de la ruta. Vuelve a la línea azul o abre Maps.</span>
+            <span>Te has salido de la ruta. Vuelve a la línea azul o usa Maps.</span>
           </div>
         )}
-        {!completed && nav.hasGuide && !nav.started && position && (
-          <div role="status" className="mt-sm bg-surface-lowest/95 border border-outline-variant rounded-md px-md py-sm flex items-center gap-sm text-label-sm">
+        {!completed && goingToStart && position && (
+          <div role="status" className="mt-sm bg-surface-lowest/95 border border-outline-variant rounded-md px-md py-sm flex items-center gap-sm text-label-lg">
             <Icon name="route" className="text-[22px] text-primary shrink-0" />
-            <span>Ve hasta la línea azul para empezar el guiado. Maps te puede llevar.</span>
+            <span>Ve hasta la línea azul: la guía empieza ahí.</span>
           </div>
         )}
         {!completed && voice.blocked && (
@@ -230,21 +262,32 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
         )}
       </div>
 
-      <div className="absolute bottom-0 inset-x-0 z-[1000] max-w-[430px] mx-auto flex flex-col gap-sm">
-        <div className="self-end pr-md flex flex-col gap-sm">
-          <button
-            type="button"
-            onClick={() => setFollowing(true)}
-            disabled={!position}
-            aria-label="Centrar mapa en mi posición y seguirme"
-            aria-pressed={following}
-            className={`w-12 h-12 rounded-full bg-surface-lowest border inline-flex items-center justify-center disabled:opacity-50 ${following ? 'border-primary text-primary' : 'border-outline-variant'}`}
-          >
-            <Icon name="my_location" className="text-[22px]" />
-          </button>
+      <div className="absolute bottom-0 inset-x-0 z-[1000] max-w-[430px] mx-auto flex flex-col gap-sm pointer-events-none">
+        <div className="flex items-end justify-between px-md">
+          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="pointer-events-auto px-sm rounded-sm bg-surface-lowest/90 text-[12px] leading-[24px]">
+            © OpenStreetMap
+          </a>
+          <div className="pointer-events-auto flex gap-sm">
+            <button type="button" onClick={() => map.current?.zoomOut()} aria-label="Alejar el mapa" className="btn-map">
+              <Icon name="remove" className="text-[24px]" />
+            </button>
+            <button type="button" onClick={() => map.current?.zoomIn()} aria-label="Acercar el mapa" className="btn-map">
+              <Icon name="add" className="text-[24px]" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setFollowing(true)}
+              disabled={!position}
+              aria-label="Centrar mapa en mi posición y seguirme"
+              aria-pressed={following}
+              className={`btn-map ${following ? 'border-primary text-primary' : ''}`}
+            >
+              <Icon name="my_location" className="text-[24px]" />
+            </button>
+          </div>
         </div>
 
-        <section className="bg-surface-lowest border-t border-outline-variant rounded-t-lg p-lg pb-[max(16px,env(safe-area-inset-bottom))] flex flex-col gap-md">
+        <section ref={bottomPanel} className="pointer-events-auto max-h-[56dvh] overflow-y-auto bg-surface-lowest border-t border-outline-variant rounded-t-lg px-lg pt-md pb-[max(16px,env(safe-area-inset-bottom))] flex flex-col gap-md short:gap-sm">
           {problem && (
             <div role="alert" className="alert">
               <Icon name="location_off" className="text-[18px] shrink-0" />
@@ -264,10 +307,16 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
               <span>{saveError}</span>
             </div>
           )}
+          {wakeLock === 'failed' && !completed && (
+            <div role="alert" className="alert">
+              <Icon name="screen_lock_portrait" className="text-[20px] shrink-0" />
+              <span>El móvil puede apagar la pantalla y cortar la guía. Alarga el tiempo de pantalla en los ajustes.</span>
+            </div>
+          )}
           {!hasGuide && !completed && total > 0 && !recorder.limitReached && (
-            <p className="inline-flex items-center gap-xs text-label-sm text-on-surface-variant tabular-nums" role="status">
-              <Icon name="fiber_manual_record" className="text-[14px] text-error" />
-              Grabando rastro · {recorder.points.length.toLocaleString('es-ES')} puntos
+            <p className="inline-flex items-center gap-sm text-label-sm tabular-nums">
+              <span className="w-3 h-3 rounded-full bg-error shrink-0" aria-hidden="true" />
+              Grabando el recorrido para guiarte otro día: {formatDistance(trailLength(recorder.points))}
             </p>
           )}
 
@@ -275,6 +324,7 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
 
           {completed && (
             <>
+              {doneRow}
               <div className="flex flex-col items-center text-center gap-sm">
                 <div className="w-14 h-14 rounded-full bg-secondary text-[#05291d] flex items-center justify-center">
                   <Icon name="task_alt" className="text-[32px]" />
@@ -310,40 +360,39 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
 
           {next && (
             <>
-              <div className="flex items-end justify-between gap-md">
-                <div className="flex flex-col gap-xs min-w-0">
-                  <span className="inline-flex items-center gap-xs text-primary text-label-sm">
-                    <Icon name="recycling" className="text-[18px]" />
-                    Siguiente parada
-                  </span>
-                  <h2 className="text-headline-md">Parada {next.orden}</h2>
-                  {next.nombre?.trim() && <p className="text-body-md text-on-surface-variant">{next.nombre}</p>}
-                </div>
-                <div className="flex flex-col items-end shrink-0">
-                  <span className="text-label-sm text-on-surface-variant">Distancia</span>
-                  <span className="text-distance text-primary tabular-nums">{distance === null ? '—' : formatDistance(distance)}</span>
+              {doneRow}
+              <div className="flex items-center gap-md">
+                <span className="w-14 h-14 rounded-full bg-primary text-on-primary flex items-center justify-center text-[24px] font-bold tabular-nums shrink-0" aria-hidden="true">
+                  {next.orden}
+                </span>
+                <div className="min-w-0">
+                  <h2 className="font-title text-headline-md line-clamp-2 break-words">
+                    <span className="sr-only">Siguiente parada: </span>
+                    {next.nombre?.trim() || `Parada ${next.orden}`}
+                  </h2>
+                  <p className="text-distance text-primary tabular-nums">
+                    <span className="sr-only">Distancia: </span>
+                    {distance !== null ? formatDistance(distance) : problem ? 'Sin GPS' : 'Buscando GPS…'}
+                  </p>
                 </div>
               </div>
-              <button type="button" onClick={() => nav.manualDone(next.id)} className="btn-primary min-h-14">
-                <Icon name="check_circle" className="text-[24px]" />
-                Parada hecha
-              </button>
-              <div className="flex gap-sm">
-                {validDone.length > 0 && (
-                  <button type="button" onClick={undo} className="btn-secondary flex-1 px-md">
-                    <Icon name="undo" className="text-[20px]" />
-                    Deshacer
-                  </button>
+              {/* The two buttons never swap places: only the highlight moves to the one that matters now. */}
+              <div className="flex flex-col short:flex-row gap-sm">
+                <button type="button" onClick={() => nav.manualDone(next.id)} className={`${mapsMatters ? 'btn-secondary w-full' : 'btn-primary'} min-h-16 short:px-sm`}>
+                  <Icon name="check_circle" className="text-[24px]" />
+                  Parada hecha
+                </button>
+                {mapsTarget && (
+                  <a
+                    href={`https://www.google.com/maps/dir/?api=1&destination=${mapsTarget.lat},${mapsTarget.lng}&travelmode=driving&dir_action=navigate`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={`${mapsMatters ? 'btn-primary' : 'btn-secondary w-full'} short:px-sm`}
+                  >
+                    <Icon name="map" className="text-[24px]" />
+                    {toTrailStart ? 'Ir al inicio con Maps' : mapsMatters ? 'Ir a la parada con Maps' : 'Abrir en Maps'}
+                  </a>
                 )}
-                <a
-                  href={`https://www.google.com/maps/dir/?api=1&destination=${next.lat},${next.lng}&travelmode=driving&dir_action=navigate`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="btn-secondary flex-1 px-md"
-                >
-                  <Icon name="map" className="text-[20px]" />
-                  Abrir en Maps
-                </a>
               </div>
             </>
           )}

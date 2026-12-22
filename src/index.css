@@ -7,6 +7,10 @@
 @import '@fontsource/spline-sans-mono/700.css';
 @import '@fontsource-variable/material-symbols-outlined/index.css';
 
+/* Small phones, or any phone with the display zoom turned up. */
+@custom-variant short (@media (max-height: 640px));
+@custom-variant tiny (@media (max-height: 480px));
+
 /* Palette taken from the logo: the lime green of the truck and wordmark for primary actions,
    over the near-black navy of the road. Single dark theme: it reads better in a truck cab and
    lets the logo glow. */
@@ -76,6 +80,8 @@
 }
 
 html, body, #root { min-height: 100dvh; }
+/* Keeps a focused field clear of the sticky header and the bottom bar. */
+html { scroll-padding: 80px 0 260px; }
 body {
   background: var(--color-background);
   color: var(--color-on-surface);
@@ -103,6 +109,8 @@ h1, h2, h3 { font-family: var(--font-headline); font-weight: 700; }
 }
 
 :focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
+/* Headings only take the focus to be announced; they are not controls. */
+[tabindex='-1']:focus-visible { outline: none; }
 
 @layer components {
   /* Shared building blocks: touch targets are at least 48 px (one-handed use).
@@ -133,6 +141,14 @@ h1, h2, h3 { font-family: var(--font-headline); font-weight: 700; }
   .btn-primary:disabled { opacity: 0.6; }
   .btn-secondary { background: var(--color-surface-container-high); border: 1px solid var(--color-outline); }
   .btn-danger { background: var(--color-error-container); color: var(--color-on-error-container); border: 1px solid var(--color-error); }
+
+  /* Round controls floating over the map. */
+  .btn-map {
+    width: 48px; height: 48px; border-radius: 9999px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--color-surface-lowest); color: var(--color-on-surface); border: 1px solid var(--color-outline);
+  }
+  .btn-map:disabled { opacity: 0.5; }
 
   .alert {
     display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: var(--radius-md);

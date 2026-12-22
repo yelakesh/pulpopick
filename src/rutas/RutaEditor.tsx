@@ -1,18 +1,23 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/authContext'
 import { saveErrorMessage } from '../firebase/errors'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Icon } from '../components/Icon'
+import { prefersReducedMotion } from '../components/motion'
+import { useScreen } from '../components/useScreen'
+import { formatDistance, trailLength } from '../mapa/geo'
 import { gpsProblemMessage } from '../mapa/gpsMessages'
 import { MapView } from '../mapa/MapView'
 import { FitToStops, FlyToTarget, MapClickHandler, StopMarkers, type FocusTarget } from '../mapa/StopMarkers'
 import { TrackLine } from '../mapa/TrackLine'
 import { useGeolocation } from '../mapa/useGeolocation'
 import { MAX_TRACK_POINTS, useTrackRecorder } from '../mapa/useTrackRecorder'
+import { useWakeLock } from '../modo-ruta/useWakeLock'
 import type { Parada, PuntoRastro } from '../types'
+import { clearDraft, saveDraft } from './draft'
 import { cleanParadas, createParada, MAX_STOP_NAME_LENGTH, renumber } from './paradasUtils'
-import { createRuta, newRutaRef, updateNombre, updateRuta } from './rutasService'
+import { createRuta, newRutaRef, updateRuta } from './rutasService'
 import { withTimeout } from './withTimeout'
 
 // Above this GPS accuracy radius (metres) the driver is warned before marking a stop.
@@ -27,23 +32,28 @@ interface Props {
   initialNombre?: string
   initialParadas?: Parada[]
   initialRastro?: PuntoRastro[]
+  /** The initial data is an unsaved draft: leaving without saving would lose it. */
+  recovered?: boolean
 }
 
-export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], initialRastro = NO_TRACK }: Props) {
+export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], initialRastro = NO_TRACK, recovered = false }: Props) {
   const navigate = useNavigate()
   const { user } = useAuth()
   // Generated once, so a retried save rewrites the same document.
   const [newRef] = useState(newRutaRef)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
+  const [nameError, setNameError] = useState<string | null>(null)
+  const nameInput = useRef<HTMLInputElement>(null)
   const isEditing = Boolean(rutaId)
-  // Set once the route exists in Firestore: it already did when editing, or after saving the name alone.
-  const [savedId, setSavedId] = useState<string | null>(rutaId ?? null)
-  const [savedName, setSavedName] = useState(initialNombre)
-  const [savingName, setSavingName] = useState(false)
-  const [nameMessage, setNameMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
+  const heading = useScreen(isEditing ? 'Editar ruta' : 'Nueva ruta')
   const [recording, setRecording] = useState(false)
   const [confirmNewTrack, setConfirmNewTrack] = useState(false)
+  const [confirmNoTrack, setConfirmNoTrack] = useState(false)
+  // A trail recorded on this screen can be continued; one saved another day would jump across the map.
+  const [recordedHere, setRecordedHere] = useState(recovered)
+  const [following, setFollowing] = useState(true)
+  const wakeLock = useWakeLock(recording)
   const recorder = useTrackRecorder(initialRastro)
   // While recording, every GPS fix is offered to the recorder, which applies the distance and accuracy rules.
   const { position, status } = useGeolocation((fix) => {
@@ -56,10 +66,11 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
   const [focusedId, setFocusedId] = useState<string | null>(null)
   const [lastAddedId, setLastAddedId] = useState<string | null>(null)
   const [focusTarget, setFocusTarget] = useState<FocusTarget | null>(null)
-  const mapSectionRef = useRef<HTMLElement>(null)
+  const mapSectionRef = useRef<HTMLDivElement>(null)
   const [confirmLowAccuracy, setConfirmLowAccuracy] = useState(false)
   const [confirmLeave, setConfirmLeave] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
+  const [lastDeleted, setLastDeleted] = useState<{ parada: Parada; index: number } | null>(null)
 
   const problem = gpsProblemMessage(status)
   const selected = paradas.find((p) => p.id === selectedId) ?? null
@@ -70,6 +81,7 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
     const added = createParada(lat, lng, paradas.length + 1)
     setParadas((prev) => [...prev, { ...added, orden: prev.length + 1 }])
     setLastAddedId(added.id)
+    setLastDeleted(null)
     // Lets the driver notice without looking at the screen. Missing on iPhone.
     navigator.vibrate?.(80)
   }
@@ -78,10 +90,25 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
     setParadas((prev) => prev.map((p) => (p.id === id ? { ...p, lat, lng } : p)))
   }
 
-  function deleteStop(id: string) {
+  function removeStop(id: string) {
     setParadas((prev) => renumber(prev.filter((p) => p.id !== id)))
     setSelectedId((current) => (current === id ? null : current))
     setFocusedId((current) => (current === id ? null : current))
+  }
+
+  function deleteStop(id: string) {
+    const index = paradas.findIndex((p) => p.id === id)
+    if (index === -1) return
+    setLastDeleted({ parada: paradas[index], index })
+    setLastAddedId(null)
+    removeStop(id)
+  }
+
+  function restoreStop() {
+    if (!lastDeleted) return
+    const { parada, index } = lastDeleted
+    setParadas((prev) => renumber([...prev.slice(0, index), parada, ...prev.slice(index)]))
+    setLastDeleted(null)
   }
 
   // A tap on the map moves the selected stop; with nothing selected it adds a new one.
@@ -116,6 +143,12 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
     setSelectedId((current) => (current === id ? null : id))
   }
 
+  // From the list the map may be off screen, and moving a stop needs it.
+  function adjustStop(p: Parada) {
+    toggleSelect(p.id)
+    if (p.id !== selectedId) focusStop(p)
+  }
+
   function renameStop(id: string, nombre: string) {
     setParadas((prev) => prev.map((p) => (p.id === id ? { ...p, nombre } : p)))
   }
@@ -124,26 +157,51 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
   // scrolled into view (scroll-mt keeps it clear of the sticky header).
   function focusStop(p: Parada) {
     setFocusedId(p.id)
+    setFollowing(false)
     setFocusTarget({ lat: p.lat, lng: p.lng })
-    mapSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    mapSectionRef.current?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' })
   }
 
   // Compared against the loaded route so that leaving without changes never asks.
   const [initialStopsSnapshot] = useState(() => JSON.stringify(initialParadas))
   const trackChanged = recorder.points !== initialRastro && !(recorder.points.length === 0 && initialRastro.length === 0)
   const dirty = useMemo(
-    () => nombre !== savedName || JSON.stringify(paradas) !== initialStopsSnapshot || trackChanged,
-    [nombre, savedName, paradas, initialStopsSnapshot, trackChanged],
+    () => recovered || nombre !== initialNombre || JSON.stringify(paradas) !== initialStopsSnapshot || trackChanged,
+    [recovered, nombre, initialNombre, paradas, initialStopsSnapshot, trackChanged],
   )
 
-  function toggleRecording() {
-    if (recording) {
-      setRecording(false)
-    } else if (recorder.points.length > 0) {
-      setConfirmNewTrack(true)
-    } else {
-      setRecording(true)
-    }
+  // Only new routes: an old draft over a route the other driver has changed since would undo their work.
+  const points = recorder.points
+  useEffect(() => {
+    if (isEditing) return
+    if (paradas.length === 0 && points.length === 0 && !nombre.trim()) clearDraft()
+    else saveDraft({ nombre, paradas, rastro: points })
+  }, [isEditing, nombre, paradas, points])
+
+  const trailMeters = useMemo(() => trailLength(points), [points])
+  const hasTrack = points.length >= 2
+
+  function startRecording() {
+    setRecording(true)
+    setRecordedHere(true)
+    setFollowing(true)
+    setSelectedId(null)
+    setConfirmNewTrack(false)
+  }
+
+  function requestRecording() {
+    if (points.length > 0) setConfirmNewTrack(true)
+    else startRecording()
+  }
+
+  function recenter() {
+    setFollowing(true)
+    setRecenterKey((k) => k + 1)
+  }
+
+  function leave() {
+    if (!isEditing) clearDraft()
+    navigate('/')
   }
 
   function goBack() {
@@ -151,44 +209,13 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
     else navigate('/')
   }
 
-  // Saves only the name (separately from the stops). A new route is created with no stops yet.
-  async function saveName() {
+  async function save(withoutTrack = false) {
     const cleanName = nombre.trim()
-    setNameMessage(null)
+    setConfirmNoTrack(false)
+    setSaveError(null)
     if (!cleanName) {
-      setNameMessage({ kind: 'error', text: 'Escribe un nombre para la ruta.' })
-      return
-    }
-    if (!navigator.onLine) {
-      setNameMessage({ kind: 'error', text: 'Sin conexión. Guardar requiere red: el nombre sigue aquí, vuelve a pulsar cuando tengas cobertura.' })
-      return
-    }
-    if (!user) {
-      setNameMessage({ kind: 'error', text: 'La sesión ha caducado. Vuelve a iniciar sesión.' })
-      return
-    }
-    setSavingName(true)
-    try {
-      if (savedId) {
-        await withTimeout(updateNombre(savedId, cleanName))
-      } else {
-        await withTimeout(createRuta(newRef, cleanName, user.uid, [], []))
-        setSavedId(newRef.id)
-      }
-      setNombre(cleanName)
-      setSavedName(cleanName)
-      setNameMessage({ kind: 'ok', text: 'Nombre guardado' })
-    } catch (err) {
-      setNameMessage({ kind: 'error', text: saveErrorMessage(err) })
-    } finally {
-      setSavingName(false)
-    }
-  }
-
-  async function save() {
-    const cleanName = nombre.trim()
-    if (!cleanName) {
-      setSaveError('Escribe un nombre para la ruta.')
+      setNameError('Escribe un nombre para guardar la ruta, por ejemplo Ruta 5.')
+      nameInput.current?.focus()
       return
     }
     if (paradas.length === 0) {
@@ -203,14 +230,18 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
       setSaveError('La sesión ha caducado. Vuelve a iniciar sesión.')
       return
     }
-    setSaveError(null)
+    if (!isEditing && !hasTrack && !withoutTrack) {
+      setConfirmNoTrack(true)
+      return
+    }
     setSaving(true)
     try {
       await withTimeout(
-        savedId
-          ? updateRuta(savedId, cleanName, cleanParadas(paradas), recorder.points)
+        rutaId
+          ? updateRuta(rutaId, cleanName, cleanParadas(paradas), recorder.points)
           : createRuta(newRef, cleanName, user.uid, cleanParadas(paradas), recorder.points),
       )
+      if (!isEditing) clearDraft()
       navigate('/', { replace: true })
     } catch (err) {
       // Stops stay in memory so nothing is lost; the driver can retry.
@@ -220,167 +251,129 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
     }
   }
 
+  const markButton = (className: string) => (
+    <button type="button" onClick={markCurrentPosition} className={className}>
+      <Icon name="add_location_alt" className="text-[24px] shrink-0" />
+      Marcar parada
+    </button>
+  )
+  const saveButton = (className: string) => (
+    <button type="button" onClick={() => save()} disabled={saving} className={className}>
+      <Icon name="save" className="text-[24px] shrink-0" />
+      {saving ? 'Guardando…' : 'Guardar ruta'}
+    </button>
+  )
+
   return (
     <div className="min-h-dvh w-full max-w-[430px] mx-auto flex flex-col">
-      <header className="sticky top-0 z-[1100] bg-surface border-b border-outline-variant px-lg py-md flex items-center justify-between gap-sm">
+      <header className="sticky top-0 z-[1100] bg-surface border-b border-outline-variant px-lg py-sm flex items-center justify-between gap-sm">
         <div className="flex items-center gap-sm min-w-0">
           <button
             type="button"
             onClick={goBack}
             aria-label="Volver a las rutas"
-            className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-surface-container-low border border-outline-variant shrink-0"
+            className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-surface-container-low border border-outline shrink-0"
           >
-            <Icon name="arrow_back" className="text-[20px]" />
+            <Icon name="arrow_back" className="text-[24px]" />
           </button>
-          <h1 className="font-title text-title-md truncate">{savedId ? 'Editar ruta' : 'Nueva ruta'}</h1>
+          <h1 ref={heading} tabIndex={-1} className="font-title text-title-md">{isEditing ? 'Editar ruta' : 'Nueva ruta'}</h1>
         </div>
-        <span className="shrink-0 font-mono text-[14px] px-md py-xs rounded-full bg-surface-container border border-outline-variant tabular-nums">
+        <span className="shrink-0 text-label-lg tabular-nums">
           {paradas.length} {paradas.length === 1 ? 'parada' : 'paradas'}
         </span>
       </header>
 
-      <section className="px-lg py-md border-b border-outline-variant flex flex-col gap-xs">
-        <label htmlFor="route-name" className="text-label-lg">Nombre de la ruta</label>
-        <div className="flex items-center gap-sm">
-          <div className="relative flex items-center flex-1 min-w-0">
-            <Icon name="recycling" className="text-[20px] text-primary absolute left-md pointer-events-none" />
-            <input
-              id="route-name"
-              type="text"
-              value={nombre}
-              onChange={(e) => {
-                setNombre(e.target.value)
-                setNameMessage(null)
-              }}
-              placeholder="Ej. Ruta 5"
-              maxLength={60}
-              className="field pl-12"
-            />
-          </div>
-          <button
-            type="button"
-            onClick={saveName}
-            disabled={savingName || !nombre.trim() || nombre.trim() === savedName}
-            aria-label="Guardar nombre"
-            title="Guardar nombre"
-            className="shrink-0 w-12 h-12 rounded-full bg-primary text-on-primary inline-flex items-center justify-center disabled:opacity-40"
-          >
-            <Icon name={savingName ? 'hourglass_top' : 'save'} className="text-[22px]" />
-          </button>
-        </div>
-        {nameMessage && (
-          <p
-            role={nameMessage.kind === 'error' ? 'alert' : 'status'}
-            className={`text-label-sm ${nameMessage.kind === 'error' ? 'text-error' : 'text-primary'}`}
-          >
-            {nameMessage.text}
-          </p>
-        )}
-      </section>
-
-      <section ref={mapSectionRef} aria-label="Mapa para marcar y ajustar paradas" className="relative w-full h-[300px] scroll-mt-20 border-b border-outline-variant overflow-hidden">
-        <MapView position={position} recenterKey={recenterKey} autoCenter={!isEditing || initialParadas.length === 0} className="absolute inset-0">
+      <div ref={mapSectionRef} className="relative w-full h-[46dvh] min-h-[280px] scroll-mt-16 border-b border-outline-variant overflow-hidden">
+        <MapView
+          label="Mapa para añadir y mover paradas"
+          position={position}
+          recenterKey={recenterKey}
+          autoCenter={initialParadas.length === 0}
+          follow={{ active: recording && following, onDrag: () => setFollowing(false) }}
+          className="absolute inset-0"
+        >
           <FitToStops paradas={initialParadas} />
-          <TrackLine points={recorder.points} />
+          <TrackLine points={points} />
           <FlyToTarget target={focusTarget} />
           <MapClickHandler onClick={handleMapClick} />
           <StopMarkers paradas={paradas} selectedId={selectedId} onMove={moveStop} onSelect={toggleSelect} />
         </MapView>
 
-        {position && (
-          <span role="status" className="absolute top-md left-md z-[1000] px-md py-xs rounded-full bg-surface-lowest border border-outline-variant font-mono text-[13px] tabular-nums pointer-events-none">
-            GPS ±{Math.round(position.accuracy)} m
-          </span>
-        )}
-        <span className="absolute bottom-md left-md z-[1000] inline-flex items-center gap-xs px-md py-xs rounded-full bg-surface-lowest border border-outline-variant text-label-sm pointer-events-none">
-          <Icon name="touch_app" className="text-[16px] text-primary" />
-          {selected ? `Toca el mapa para mover la parada ${selected.orden}` : 'Toca el mapa para añadir'}
-        </span>
+        <div className="absolute top-md left-md right-[72px] z-[1000] flex flex-col items-start gap-sm pointer-events-none">
+          {(recording || hasTrack) && (
+            <p className="inline-flex items-center gap-sm px-md py-xs rounded-full bg-surface-lowest border border-outline text-label-sm tabular-nums">
+              {recording && <span className="w-3 h-3 rounded-full bg-error shrink-0" aria-hidden="true" />}
+              {recording ? 'Grabando' : 'Rastro grabado'}: {formatDistance(trailMeters)}
+            </p>
+          )}
+          {position && position.accuracy > MAX_GOOD_ACCURACY && (
+            <p className="px-md py-xs rounded-full bg-surface-lowest border border-outline text-label-sm tabular-nums">
+              Señal GPS floja: ±{Math.round(position.accuracy)} m
+            </p>
+          )}
+        </div>
         <button
           type="button"
-          onClick={() => setRecenterKey((k) => k + 1)}
+          onClick={recenter}
           disabled={!position}
           aria-label="Centrar mapa en mi posición"
-          className="absolute bottom-md right-md z-[1000] w-12 h-12 rounded-full bg-surface-lowest border border-outline-variant inline-flex items-center justify-center disabled:opacity-50"
+          className="absolute bottom-xl right-md z-[1000] w-12 h-12 rounded-full bg-surface-lowest border border-outline inline-flex items-center justify-center disabled:opacity-50"
         >
-          <Icon name="my_location" className="text-[22px]" />
+          <Icon name="my_location" className="text-[24px]" />
         </button>
-      </section>
+      </div>
 
-      <main className="flex-1 px-lg pt-md pb-[108px] flex flex-col gap-lg">
+      <main className="flex-1 px-lg py-lg flex flex-col gap-lg">
         {problem && (
           <div role="alert" className="alert">
-            <Icon name="location_off" className="text-[18px] shrink-0" />
+            <Icon name="location_off" className="text-[20px] shrink-0" />
             <span>{problem} Puedes marcar paradas tocando el mapa.</span>
           </div>
         )}
-        {notice && (
+        {recording && wakeLock === 'failed' && (
           <div role="alert" className="alert">
-            <Icon name="info" className="text-[18px] shrink-0" />
-            <span>{notice}</span>
+            <Icon name="screen_lock_portrait" className="text-[20px] shrink-0" />
+            <span>El móvil puede apagar la pantalla y cortar la grabación. Alarga el tiempo de pantalla en los ajustes.</span>
+          </div>
+        )}
+        {recorder.limitReached && (
+          <div role="alert" className="alert">
+            <Icon name="warning" className="text-[20px] shrink-0" />
+            <span>Se ha alcanzado el límite de {MAX_TRACK_POINTS.toLocaleString('es-ES')} puntos y la grabación se ha detenido. Las paradas se guardan igualmente.</span>
           </div>
         )}
 
-        <button
-          type="button"
-          onClick={markCurrentPosition}
-          className="w-full inline-flex items-center justify-center gap-sm min-h-[52px] px-xl py-md rounded-full bg-surface-container-low border-2 border-primary text-primary text-label-lg"
-        >
-          <Icon name="add_location_alt" className="text-[22px]" />
-          Marcar parada
-        </button>
-
-        {/* Not auto-focused: the keyboard would cover the map while driving. */}
-        {lastAdded && (
-          <div className="flex flex-col gap-sm rounded-md p-md border border-primary bg-surface-container">
-            <div className="flex items-center justify-between gap-sm">
-              <p role="status" className="inline-flex items-center gap-sm text-label-lg text-primary">
-                <Icon name="check_circle" className="text-[22px]" />
-                Parada {lastAdded.orden} añadida
-              </p>
-              <button type="button" onClick={() => deleteStop(lastAdded.id)} className="min-h-12 px-md inline-flex items-center gap-xs text-label-lg text-error">
-                <Icon name="undo" className="text-[20px]" />
-                Deshacer
-              </button>
-            </div>
-            <input
-              key={lastAdded.id}
-              type="text"
-              value={lastAdded.nombre ?? ''}
-              onChange={(e) => renameStop(lastAdded.id, e.target.value)}
-              maxLength={MAX_STOP_NAME_LENGTH}
-              placeholder="Nombre (opcional), ej. bar Pepe"
-              aria-label={`Nombre de la parada ${lastAdded.orden} recién añadida`}
-              className="field"
-            />
-          </div>
-        )}
-
-        <div className="flex flex-col gap-sm">
-          <button type="button" onClick={toggleRecording} aria-pressed={recording} className={`btn-secondary w-full ${recording ? 'border-error text-error' : ''}`}>
-            <Icon name={recording ? 'stop_circle' : 'fiber_manual_record'} className="text-[22px]" />
-            {recording ? 'Parar rastro' : 'Grabar rastro'}
-          </button>
-          <p className="text-label-sm text-on-surface-variant tabular-nums" role="status">
-            {recording ? 'Grabando rastro' : 'Rastro'} · {recorder.points.length.toLocaleString('es-ES')} puntos
-          </p>
-          {recorder.limitReached && (
-            <div role="alert" className="alert">
-              <Icon name="warning" className="text-[18px] shrink-0" />
-              <span>Se ha alcanzado el límite de {MAX_TRACK_POINTS.toLocaleString('es-ES')} puntos y la grabación se ha detenido. Las paradas se guardan igualmente.</span>
-            </div>
-          )}
+        <div className="flex flex-col gap-xs">
+          <label htmlFor="route-name" className="text-label-lg">Nombre de la ruta</label>
+          <input
+            ref={nameInput}
+            id="route-name"
+            type="text"
+            value={nombre}
+            onChange={(e) => {
+              setNombre(e.target.value)
+              setNameError(null)
+            }}
+            placeholder="Ej. Ruta 5"
+            maxLength={60}
+            autoComplete="off"
+            aria-invalid={nameError !== null}
+            aria-describedby={nameError ? 'route-name-error' : undefined}
+            className={`field scroll-mt-20 ${nameError ? 'border-error' : ''}`}
+          />
+          {nameError && <p id="route-name-error" role="alert" className="text-label-sm text-error">{nameError}</p>}
         </div>
 
         <section className="flex flex-col gap-sm">
           <div className="flex items-center justify-between gap-sm">
-            <h2 className="font-body text-label-lg text-on-surface-variant">Paradas (la última, arriba)</h2>
-            {paradas.length > 0 && <span className="text-label-sm text-on-surface-variant">Toca para ver en el mapa</span>}
+            <h2 className="font-body text-label-lg">Paradas (la última, arriba)</h2>
           </div>
 
           {paradas.length === 0 && (
             <p className="text-body-md text-on-surface-variant">
-              Aún no hay paradas. Usa “Marcar parada” con el GPS o toca el mapa.
+              {isEditing || hasTrack || recording
+                ? 'Aún no hay paradas. Pulsa “Marcar parada” al llegar a cada cubo o toca el mapa.'
+                : 'Pulsa “Empezar a grabar” al salir y “Marcar parada” en cada cubo. El recorrido grabado te guiará otro día. También puedes añadir paradas tocando el mapa.'}
             </p>
           )}
 
@@ -400,20 +393,21 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
                     <button
                       type="button"
                       onClick={() => focusStop(p)}
-                      aria-label={`Ver la parada ${p.orden} en el mapa`}
+                      aria-expanded={isFocused}
                       className="flex-1 min-w-0 min-h-12 flex items-center gap-md text-left"
                     >
                       <span className="w-10 h-10 rounded-full bg-surface-container-high flex items-center justify-center font-mono text-[16px] shrink-0">
+                        <span className="sr-only">Parada </span>
                         {p.orden}
                       </span>
                       {/* The number is already in the circle, so a custom name replaces the "Parada N" label. */}
-                      <span className="flex-1 min-w-0 text-label-lg truncate">{p.nombre?.trim() || `Parada ${p.orden}`}</span>
+                      <span className="flex-1 min-w-0 text-label-lg break-words">{p.nombre?.trim() || `Parada ${p.orden}`}</span>
                     </button>
                     <button
                       type="button"
-                      onClick={() => toggleSelect(p.id)}
+                      onClick={() => adjustStop(p)}
                       aria-pressed={isSelected}
-                      aria-label={`Ajustar posición de la parada ${p.orden}`}
+                      aria-label={`Mover la parada ${p.orden} en el mapa`}
                       className={`w-12 h-12 rounded-full inline-flex items-center justify-center shrink-0 ${
                         isSelected ? 'bg-primary text-on-primary' : 'bg-surface-container-high'
                       }`}
@@ -435,7 +429,7 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
                       value={p.nombre ?? ''}
                       onChange={(e) => renameStop(p.id, e.target.value)}
                       maxLength={MAX_STOP_NAME_LENGTH}
-                      placeholder="Nombre de la parada (opcional), ej. cubos detrás del bar Pepe"
+                      placeholder="Nombre (opcional), ej. bar Pepe"
                       aria-label={`Nombre de la parada ${p.orden}`}
                       className="field"
                     />
@@ -447,17 +441,103 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
         </section>
       </main>
 
-      <div className="fixed bottom-0 inset-x-0 z-[1100] max-w-[430px] mx-auto bg-surface-lowest border-t border-outline-variant px-lg pt-md pb-[max(12px,env(safe-area-inset-bottom))] flex flex-col gap-sm">
+      {/* Sticky rather than fixed: it takes its own space, so it never covers the end of the list. */}
+      <div className="sticky tiny:static bottom-0 z-[1100] bg-surface-lowest border-t border-outline-variant px-lg pt-md pb-[max(12px,env(safe-area-inset-bottom))] flex flex-col gap-sm">
+        {selected ? (
+          <div className="flex items-center justify-between gap-sm">
+            <p role="status" className="text-label-lg">Toca el mapa donde va la parada {selected.orden}, o arrástrala</p>
+            <button type="button" onClick={() => setSelectedId(null)} className="min-h-12 px-md text-label-lg text-primary shrink-0">Listo</button>
+          </div>
+        ) : lastAdded ? (
+          // Not auto-focused: the keyboard would cover the map while driving.
+          <div className="flex flex-col gap-xs">
+            <div className="flex items-center justify-between gap-sm">
+              <p role="status" className="inline-flex items-center gap-sm text-label-lg text-primary">
+                <Icon name="check_circle" className="text-[24px] shrink-0" />
+                Parada {lastAdded.orden} añadida
+              </p>
+              <button type="button" onClick={() => removeStop(lastAdded.id)} className="min-h-12 px-md inline-flex items-center gap-xs text-label-lg text-error shrink-0">
+                <Icon name="undo" className="text-[20px]" />
+                Deshacer
+              </button>
+            </div>
+            <input
+              key={lastAdded.id}
+              type="text"
+              value={lastAdded.nombre ?? ''}
+              onChange={(e) => renameStop(lastAdded.id, e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') setLastAddedId(null)
+              }}
+              enterKeyHint="done"
+              maxLength={MAX_STOP_NAME_LENGTH}
+              placeholder="Nombre (opcional), ej. bar Pepe"
+              aria-label={`Nombre de la parada ${lastAdded.orden} recién añadida`}
+              className="field"
+            />
+          </div>
+        ) : (
+          lastDeleted && (
+            <div className="flex items-center justify-between gap-sm">
+              <p role="status" className="text-label-lg">Parada {lastDeleted.parada.orden} borrada</p>
+              <button type="button" onClick={restoreStop} className="min-h-12 px-md inline-flex items-center gap-xs text-label-lg text-primary shrink-0">
+                <Icon name="undo" className="text-[20px]" />
+                Deshacer
+              </button>
+            </div>
+          )
+        )}
+        {notice && (
+          <div role="alert" className="alert">
+            <Icon name="info" className="text-[20px] shrink-0" />
+            <span>{notice}</span>
+          </div>
+        )}
         {saveError && (
           <div role="alert" className="alert">
-            <Icon name="error" className="text-[18px] shrink-0" />
+            <Icon name="error" className="text-[20px] shrink-0" />
             <span>{saveError}</span>
           </div>
         )}
-        <button type="button" onClick={save} disabled={saving} className="btn-primary min-h-14">
-          <Icon name="save" className="text-[22px]" />
-          {saving ? 'Guardando…' : 'Guardar ruta'}
-        </button>
+
+        {/* The big button is always the next logical step: record, then mark, then save. */}
+        {recording ? (
+          <>
+            {markButton('btn-primary min-h-16')}
+            <div className="flex gap-sm">
+              <button type="button" onClick={() => setRecording(false)} className="btn-secondary flex-1 px-sm">
+                <Icon name="stop_circle" className="text-[24px] text-error shrink-0" />
+                Parar
+                <span className="sr-only"> grabación</span>
+              </button>
+              {saveButton('btn-secondary flex-1 px-sm')}
+            </div>
+          </>
+        ) : isEditing || hasTrack ? (
+          <>
+            {saveButton('btn-primary min-h-14')}
+            <div className="flex gap-sm">
+              {markButton('btn-secondary flex-1 px-sm')}
+              <button type="button" onClick={requestRecording} className="btn-secondary flex-1 px-sm">
+                <Icon name="radio_button_checked" className="text-[24px] text-error shrink-0" />
+                {recordedHere ? 'Seguir grabando' : hasTrack ? 'Volver a grabar' : 'Grabar rastro'}
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            <button type="button" onClick={requestRecording} className="btn-primary min-h-16">
+              <Icon name="radio_button_checked" className="text-[24px] shrink-0" />
+              Empezar a grabar
+            </button>
+            {paradas.length > 0 && (
+              <div className="flex gap-sm">
+                {markButton('btn-secondary flex-1 px-sm')}
+                {saveButton('btn-secondary flex-1 px-sm')}
+              </div>
+            )}
+          </>
+        )}
       </div>
 
       {confirmLowAccuracy && position && (
@@ -473,17 +553,41 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
           onCancel={() => setConfirmLowAccuracy(false)}
         />
       )}
-      {confirmNewTrack && (
+      {confirmNewTrack &&
+        (recordedHere ? (
+          <ConfirmDialog
+            tone="primary"
+            title="¿Seguir con la grabación?"
+            message={`Llevas ${formatDistance(trailMeters)} grabados. Si sigues, se añade a lo que ya tienes.`}
+            confirmLabel="Seguir grabando"
+            discardLabel="Borrar y grabar de nuevo"
+            onDiscard={() => {
+              recorder.clear()
+              startRecording()
+            }}
+            onConfirm={startRecording}
+            onCancel={() => setConfirmNewTrack(false)}
+          />
+        ) : (
+          <ConfirmDialog
+            title="¿Grabar un rastro nuevo?"
+            message="Esta ruta ya tiene un rastro. Si empiezas a grabar, el rastro anterior se sustituirá al guardar."
+            confirmLabel="Sustituir y grabar"
+            onConfirm={() => {
+              recorder.clear()
+              startRecording()
+            }}
+            onCancel={() => setConfirmNewTrack(false)}
+          />
+        ))}
+      {confirmNoTrack && (
         <ConfirmDialog
-          title="¿Grabar un rastro nuevo?"
-          message="Esta ruta ya tiene un rastro. Si empiezas a grabar, el rastro anterior se sustituirá al guardar."
-          confirmLabel="Sustituir y grabar"
-          onConfirm={() => {
-            recorder.clear()
-            setRecording(true)
-            setConfirmNewTrack(false)
-          }}
-          onCancel={() => setConfirmNewTrack(false)}
+          tone="primary"
+          title="Esta ruta no tendrá guía por voz"
+          message="No has grabado el recorrido, así que verás las paradas pero no los giros. Se grabará la primera vez que la recorras."
+          confirmLabel="Guardar sin guía"
+          onConfirm={() => save(true)}
+          onCancel={() => setConfirmNoTrack(false)}
         />
       )}
       {confirmLeave && (
@@ -491,7 +595,8 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
           title="¿Salir sin guardar?"
           message="Hay cambios sin guardar que se perderán."
           confirmLabel="Salir y descartar"
-          onConfirm={() => navigate('/')}
+          cancelLabel="Seguir editando"
+          onConfirm={leave}
           onCancel={() => setConfirmLeave(false)}
         />
       )}

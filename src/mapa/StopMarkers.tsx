@@ -1,16 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Marker, useMap, useMapEvents } from 'react-leaflet'
 import L from 'leaflet'
+import { prefersReducedMotion } from '../components/motion'
 import type { Parada } from '../types'
-
-function pinIcon(orden: number, selected: boolean): L.DivIcon {
-  return L.divIcon({
-    className: '',
-    html: `<div class="stop-pin${selected ? ' stop-pin--selected' : ''}">${orden}</div>`,
-    iconSize: [36, 36],
-    iconAnchor: [18, 18],
-  })
-}
+import { pinIcon } from './pinIcon'
 
 interface MarkersProps {
   paradas: Parada[]
@@ -19,25 +12,36 @@ interface MarkersProps {
   onSelect: (id: string) => void
 }
 
-// Numbered, draggable markers. The path between them is drawn by the recorded trail, not here.
+function StopMarker({ parada: p, selected, onMove, onSelect }: { parada: Parada; selected: boolean } & Pick<MarkersProps, 'onMove' | 'onSelect'>) {
+  // A new icon replaces the element under the finger, so it is only rebuilt when it changes.
+  const icon = useMemo(
+    () => pinIcon({ orden: p.orden, nombre: p.nombre, size: 36, className: selected ? 'stop-pin--selected' : '', state: selected ? 'seleccionada para moverla' : undefined }),
+    [p.orden, p.nombre, selected],
+  )
+  return (
+    <Marker
+      position={[p.lat, p.lng]}
+      icon={icon}
+      // Only the selected stop: otherwise a finger moving the map can drag a stop by accident.
+      draggable={selected}
+      zIndexOffset={selected ? 1000 : 0}
+      eventHandlers={{
+        dragend: (e) => {
+          const { lat, lng } = (e.target as L.Marker).getLatLng()
+          onMove(p.id, lat, lng)
+        },
+        click: () => onSelect(p.id),
+      }}
+    />
+  )
+}
+
+// Numbered markers. The path between them is drawn by the recorded trail, not here.
 export function StopMarkers({ paradas, selectedId, onMove, onSelect }: MarkersProps) {
   return (
     <>
       {paradas.map((p) => (
-        <Marker
-          key={p.id}
-          position={[p.lat, p.lng]}
-          icon={pinIcon(p.orden, p.id === selectedId)}
-          draggable
-          zIndexOffset={p.id === selectedId ? 1000 : 0}
-          eventHandlers={{
-            dragend: (e) => {
-              const { lat, lng } = (e.target as L.Marker).getLatLng()
-              onMove(p.id, lat, lng)
-            },
-            click: () => onSelect(p.id),
-          }}
-        />
+        <StopMarker key={p.id} parada={p} selected={p.id === selectedId} onMove={onMove} onSelect={onSelect} />
       ))}
     </>
   )
@@ -69,7 +73,7 @@ export interface FocusTarget {
 export function FlyToTarget({ target }: { target: FocusTarget | null }) {
   const map = useMap()
   useEffect(() => {
-    if (target) map.setView([target.lat, target.lng], Math.max(map.getZoom(), 18), { animate: true })
+    if (target) map.setView([target.lat, target.lng], Math.max(map.getZoom(), 18), { animate: !prefersReducedMotion() })
   }, [map, target])
   return null
 }

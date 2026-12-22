@@ -1,18 +1,18 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 
-export type WakeLockStatus = 'active' | 'off' | 'unsupported'
+/** `failed`: the browser refused or cannot do it, so the screen may switch off by itself. */
+export type WakeLockStatus = 'active' | 'off' | 'failed'
 
-// Keeps the screen on while driving. The browser drops the lock whenever the page is hidden,
+// Keeps the screen on while `enabled`. The browser drops the lock whenever the page is hidden,
 // so it is requested again when the page becomes visible.
-export function useWakeLock(): { status: WakeLockStatus; toggle: () => void } {
+export function useWakeLock(enabled: boolean): WakeLockStatus {
   const supported = typeof navigator !== 'undefined' && 'wakeLock' in navigator
-  const [wanted, setWanted] = useState(true)
-  const [status, setStatus] = useState<WakeLockStatus>(supported ? 'off' : 'unsupported')
-  const sentinel = useRef<WakeLockSentinel | null>(null)
+  const [status, setStatus] = useState<WakeLockStatus>('off')
 
   useEffect(() => {
-    if (!supported || !wanted) return
+    if (!supported || !enabled) return
     let cancelled = false
+    let sentinel: WakeLockSentinel | null = null
 
     async function acquire() {
       try {
@@ -21,12 +21,12 @@ export function useWakeLock(): { status: WakeLockStatus; toggle: () => void } {
           void lock.release()
           return
         }
-        sentinel.current = lock
+        sentinel = lock
         setStatus('active')
         lock.addEventListener('release', () => setStatus('off'))
       } catch {
-        // Refused (e.g. low battery mode): the pill shows the screen is not kept on.
-        setStatus('off')
+        // Refused, e.g. in battery saving mode.
+        if (!cancelled && document.visibilityState === 'visible') setStatus('failed')
       }
     }
 
@@ -39,11 +39,10 @@ export function useWakeLock(): { status: WakeLockStatus; toggle: () => void } {
     return () => {
       cancelled = true
       document.removeEventListener('visibilitychange', onVisible)
-      void sentinel.current?.release()
-      sentinel.current = null
+      void sentinel?.release()
     }
-  }, [supported, wanted])
+  }, [supported, enabled])
 
-  const toggle = useCallback(() => setWanted((w) => !w), [])
-  return { status: wanted ? status : supported ? 'off' : 'unsupported', toggle }
+  if (!enabled) return 'off'
+  return supported ? status : 'failed'
 }
