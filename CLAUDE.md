@@ -24,7 +24,7 @@ Aplicación web instalable (PWA) para que un conductor de camión de recogida de
 - Marcar una parada como hecha. Al completar todas, mostrar "Ruta completada".
 - Mantener la pantalla encendida durante el modo ruta (Wake Lock API).
 - Instalable en pantalla de inicio (Android y iPhone).
-- Grabación del rastro GPS mientras la ruta está en modo grabación o en modo ruta. Se guarda un punto solo si está a 20 m o más del anterior y con precisión menor de 30 m.
+- Grabación del rastro GPS mientras la ruta está en modo grabación o en modo ruta. Se guarda un punto solo si está a 10 m o más del anterior (o a la mitad del radio de precisión, si es mayor) y con precisión menor de 30 m.
 - Dibujar el rastro grabado como línea continua, diferenciada de las marcas de parada.
 
 ### Fuera del MVP (no implementar sin pedirlo)

@@ -4,7 +4,7 @@ import { distanceMeters } from './geo'
 import type { GpsPosition } from './useGeolocation'
 
 // Recording rules (CLAUDE.md §2 and §6).
-export const MIN_POINT_DISTANCE_M = 20
+export const MIN_POINT_DISTANCE_M = 10
 export const MAX_POINT_ACCURACY_M = 30
 export const MAX_TRACK_POINTS = 10000
 
@@ -48,7 +48,9 @@ export function useTrackRecorder(initial: PuntoRastro[], storageKey?: string) {
       return
     }
     const last = current[current.length - 1]
-    if (last && distanceMeters(last.lat, last.lng, position.lat, position.lng) < MIN_POINT_DISTANCE_M) return
+    // With a poor fix the position drifts while the truck is stopped, so it must move further to count.
+    const minDistance = Math.max(MIN_POINT_DISTANCE_M, position.accuracy / 2)
+    if (last && distanceMeters(last.lat, last.lng, position.lat, position.lng) < minDistance) return
 
     const next = [...current, { lat: round(position.lat), lng: round(position.lng) }]
     latest.current = next

@@ -45,7 +45,7 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
   const [recording, setRecording] = useState(false)
   const [confirmNewTrack, setConfirmNewTrack] = useState(false)
   const recorder = useTrackRecorder(initialRastro)
-  // While recording, every GPS fix is offered to the recorder, which applies the 20 m / 30 m rules.
+  // While recording, every GPS fix is offered to the recorder, which applies the distance and accuracy rules.
   const { position, status } = useGeolocation((fix) => {
     if (recording) recorder.add(fix)
   })
@@ -54,6 +54,7 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
   const [paradas, setParadas] = useState<Parada[]>(initialParadas)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [focusedId, setFocusedId] = useState<string | null>(null)
+  const [lastAddedId, setLastAddedId] = useState<string | null>(null)
   const [focusTarget, setFocusTarget] = useState<FocusTarget | null>(null)
   const mapSectionRef = useRef<HTMLElement>(null)
   const [confirmLowAccuracy, setConfirmLowAccuracy] = useState(false)
@@ -62,9 +63,15 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
 
   const problem = gpsProblemMessage(status)
   const selected = paradas.find((p) => p.id === selectedId) ?? null
+  // Null again as soon as that stop is deleted, which hides the confirmation card.
+  const lastAdded = paradas.find((p) => p.id === lastAddedId) ?? null
 
   function addStop(lat: number, lng: number) {
-    setParadas((prev) => [...prev, createParada(lat, lng, prev.length + 1)])
+    const added = createParada(lat, lng, paradas.length + 1)
+    setParadas((prev) => [...prev, { ...added, orden: prev.length + 1 }])
+    setLastAddedId(added.id)
+    // Lets the driver notice without looking at the screen. Missing on iPhone.
+    navigator.vibrate?.(80)
   }
 
   function moveStop(id: string, lat: number, lng: number) {
@@ -323,6 +330,32 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
           Marcar parada
         </button>
 
+        {/* Not auto-focused: the keyboard would cover the map while driving. */}
+        {lastAdded && (
+          <div className="flex flex-col gap-sm rounded-md p-md border border-primary bg-surface-container">
+            <div className="flex items-center justify-between gap-sm">
+              <p role="status" className="inline-flex items-center gap-sm text-label-lg text-primary">
+                <Icon name="check_circle" className="text-[22px]" />
+                Parada {lastAdded.orden} añadida
+              </p>
+              <button type="button" onClick={() => deleteStop(lastAdded.id)} className="min-h-12 px-md inline-flex items-center gap-xs text-label-lg text-error">
+                <Icon name="undo" className="text-[20px]" />
+                Deshacer
+              </button>
+            </div>
+            <input
+              key={lastAdded.id}
+              type="text"
+              value={lastAdded.nombre ?? ''}
+              onChange={(e) => renameStop(lastAdded.id, e.target.value)}
+              maxLength={MAX_STOP_NAME_LENGTH}
+              placeholder="Nombre (opcional), ej. bar Pepe"
+              aria-label={`Nombre de la parada ${lastAdded.orden} recién añadida`}
+              className="field"
+            />
+          </div>
+        )}
+
         <div className="flex flex-col gap-sm">
           <button type="button" onClick={toggleRecording} aria-pressed={recording} className={`btn-secondary w-full ${recording ? 'border-error text-error' : ''}`}>
             <Icon name={recording ? 'stop_circle' : 'fiber_manual_record'} className="text-[22px]" />
@@ -341,7 +374,7 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
 
         <section className="flex flex-col gap-sm">
           <div className="flex items-center justify-between gap-sm">
-            <h2 className="font-body text-label-lg text-on-surface-variant">Orden de paradas ({paradas.length})</h2>
+            <h2 className="font-body text-label-lg text-on-surface-variant">Paradas (la última, arriba)</h2>
             {paradas.length > 0 && <span className="text-label-sm text-on-surface-variant">Toca para ver en el mapa</span>}
           </div>
 
@@ -351,8 +384,9 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
             </p>
           )}
 
-          <ol className="flex flex-col gap-sm">
-            {paradas.map((p) => {
+          {/* Newest first on screen only: the stored array keeps the collection order. */}
+          <ol reversed className="flex flex-col gap-sm">
+            {[...paradas].reverse().map((p) => {
               const isSelected = p.id === selectedId
               const isFocused = p.id === focusedId
               return (
