@@ -52,7 +52,7 @@ Aplicación web instalable (PWA) para que un conductor de camión de recogida de
 | Auth | Firebase Authentication (email/contraseña) | Gratis con este volumen |
 | Base de datos | Cloud Firestore | Gratis con este volumen, sin pausa por inactividad |
 | Estilos | Tailwind  | Sencillez |
-| Hosting | Hostinger, subcarpeta `public_html/rutas` por HTTPS | Ya contratado |
+| Hosting | Hostinger, raíz del sitio (`public_html`) por HTTPS | Ya contratado |
 
 - Diseño de interfaz utilizando skill frontend-design basándote en el estilo que tienes en la carpeta "design"
 - Diseño mobile-first, con referencia de 375 px de ancho.
@@ -162,9 +162,9 @@ Los tipos `Ruta` y `Parada` van en `src/types/` y se usan en todo el proyecto. N
 
 ## 9. Despliegue
 
-1. `npm run build` genera la carpeta `dist/`.
-2. Subir el contenido de `dist/` a `public_html/rutas/` en Hostinger (Administrador de archivos o FTP).
-3. Configurar `base: '/rutas/'` en `vite.config.ts` si la app se sirve desde esa subcarpeta, y revisar `start_url` del manifest.
+1. Es automático: cada `push` a `main` lanza `.github/workflows/deploy.yml`, que compila y sube `dist/` por FTPS a la raíz del sitio en Hostinger. Los datos de FTP y las variables `VITE_FIREBASE_*` están en los secretos de GitHub.
+2. La app se sirve desde la raíz (`base: '/'` en `vite.config.ts`). Las cabeceras de seguridad y la caché van en `public/.htaccess`.
+3. Las reglas de Firestore no se despliegan solas: tras cambiar `firestore.rules`, copiarlas y publicarlas en la consola de Firebase.
 4. Comprobar HTTPS, login, lectura y escritura en Firestore, instalación en Android (Chrome) y en iPhone (Safari, Compartir > Añadir a pantalla de inicio).
 
 ## 10. Decisiones abiertas
