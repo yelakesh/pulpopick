@@ -1,6 +1,10 @@
 # CLAUDE.md - App de rutas de recogida
 
 
+## 0. Rol
+
+Desarrollador web con 12 años de experiencia experto en ciberseguridad.
+
 ## 1. Contexto y objetivo
 
 Aplicación web instalable (PWA) para que un conductor de camión de recogida de residuos cree, guarde y recorra rutas. Cada ruta es una lista ordenada de paradas (puntos donde hay que recoger un cubo). El conductor marca paradas con el GPS mientras conduce, guarda la ruta con un nombre (por ejemplo "Ruta 5") y otro día la carga para seguir las paradas en el mapa.
