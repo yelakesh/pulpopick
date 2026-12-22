@@ -7,6 +7,7 @@ import { PageHeader } from '../components/PageHeader'
 import { useOnline } from '../components/useOnline'
 import { useOwnerNames } from '../rutas/useOwnerNames'
 import type { Incidencia } from '../types'
+import { ExportarSheet } from './ExportarSheet'
 import { deleteIncidencia, markAsRead } from './incidenciasService'
 import { TIPOS } from './tipos'
 import { isUnread, useIncidencias } from './useIncidencias'
@@ -24,12 +25,15 @@ export function IncidenciasPage() {
   const [chosenIds, setChosenIds] = useState<string[]>([])
   const [marking, setMarking] = useState(false)
   const [marked, setMarked] = useState<string | null>(null)
+  const [exporting, setExporting] = useState(false)
   const [visible, setVisible] = useState(PAGE_SIZE)
   const [toDelete, setToDelete] = useState<Incidencia | null>(null)
   const [deleting, setDeleting] = useState(false)
 
   const incidencias = loaded?.incidencias ?? []
   const names = useOwnerNames(incidencias.filter((i) => i.autorUid !== uid).map((i) => i.autorUid))
+
+  const authorName = (author: string) => (author === uid ? (profile?.name ?? 'Conductor') : (names[author] ?? 'Otro conductor'))
 
   // From the list and not from the ids: one deleted meanwhile is no longer chosen.
   const chosen = incidencias.filter((i) => chosenIds.includes(i.id))
@@ -191,9 +195,14 @@ export function IncidenciasPage() {
             <button type="button" onClick={markChosen} disabled={marking || chosenUnread.length === 0} className="btn-secondary flex-auto px-sm whitespace-nowrap disabled:opacity-60">
               {marking ? 'Marcando…' : chosenUnread.length === 0 ? 'Ya leídas' : 'Marcar como leídas'}
             </button>
+            <button type="button" onClick={() => setExporting(true)} disabled={marking} className="btn-primary w-auto flex-auto px-sm whitespace-nowrap">
+              <Icon name="picture_as_pdf" className="text-[22px] shrink-0" />
+              Exportar PDF
+            </button>
           </div>
         </div>
       )}
+      {exporting && <ExportarSheet incidencias={chosen} authorName={authorName} onClose={() => setExporting(false)} />}
 
       {toDelete && (
         <ConfirmDialog

@@ -1,0 +1,105 @@
+import { useRef, useState } from 'react'
+import { canShareFile, downloadFile, mustShare, shareFile } from '../components/files'
+import { Icon } from '../components/Icon'
+import { Sheet } from '../components/Sheet'
+import type { Incidencia } from '../types'
+import { buildParte, MAX_OBSERVACIONES_LENGTH } from './parte'
+
+interface Props {
+  incidencias: Incidencia[]
+  authorName: (uid: string) => string
+  onClose: () => void
+}
+
+export function ExportarSheet({ incidencias, authorName, onClose }: Props) {
+  // Fixed on opening: the list behind may change.
+  const [chosen] = useState(incidencias)
+  const [observaciones, setObservaciones] = useState('')
+  const [busy, setBusy] = useState(false)
+  // Made first and handed over with another tap: phones only open the share sheet right after one.
+  const [file, setFile] = useState<File | null>(null)
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
+
+  async function create() {
+    setBusy(true)
+    setMessage(null)
+    try {
+      const { drawParte } = await import('./partePdf')
+      const parte = buildParte(chosen, authorName, observaciones)
+      setFile(new File([drawParte(parte)], `parte-incidencias-${parte.ref}.pdf`, { type: 'application/pdf' }))
+      heading.current?.focus()
+    } catch {
+      setMessage({ ok: false, text: 'No se ha podido crear el PDF. Cierra la app, vuelve a abrirla con cobertura e inténtalo de nuevo.' })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function share(ready: File) {
+    setMessage(null)
+    try {
+      await shareFile(ready)
+    } catch {
+      setMessage({ ok: false, text: 'El móvil no ha podido compartir el PDF.' })
+    }
+  }
+
+  const total = `${chosen.length} ${chosen.length === 1 ? 'incidencia' : 'incidencias'}`
+  return (
+    <Sheet labelledBy="export-title" initialFocus={heading} busy={busy} keepOnBackdrop={file !== null || observaciones.trim() !== ''} onCancel={onClose}>
+      <h2 ref={heading} id="export-title" tabIndex={-1} className="text-title-lg">{file ? 'Parte listo' : `Parte de ${total}`}</h2>
+      {file ? (
+        <p className="text-body-md">{total} en PDF. Lleva nombres, rutas y paradas: compártelo solo con quien deba verlo.</p>
+      ) : (
+        <div className="flex flex-col gap-xs">
+          <label htmlFor="export-notes" className="text-label-lg">Observaciones (opcional)</label>
+          <textarea
+            id="export-notes"
+            rows={4}
+            value={observaciones}
+            onChange={(e) => setObservaciones(e.target.value)}
+            maxLength={MAX_OBSERVACIONES_LENGTH}
+            aria-describedby="export-notes-help"
+            className="field"
+          />
+          <p id="export-notes-help" className="text-label-sm font-normal text-on-surface-variant">Salen al final del parte. Si no pones nada, queda el hueco para escribir a mano.</p>
+        </div>
+      )}
+      {message && (
+        <p role={message.ok ? 'status' : 'alert'} className={message.ok ? 'flex items-center gap-sm text-label-lg' : 'alert'}>
+          <Icon name={message.ok ? 'check_circle' : 'error'} className={`text-[22px] shrink-0 ${message.ok ? 'text-primary' : ''}`} />
+          {message.text}
+        </p>
+      )}
+      <div className="flex flex-col gap-sm">
+        {!file && (
+          <button type="button" onClick={create} disabled={busy} className="btn-primary">
+            <Icon name="picture_as_pdf" className="text-[22px] shrink-0" />
+            {busy ? 'Creando…' : 'Crear PDF'}
+          </button>
+        )}
+        {file && canShareFile(file) && (
+          <button type="button" onClick={() => share(file)} className="btn-primary">
+            <Icon name="share" className="text-[22px] shrink-0" />
+            {mustShare(file) ? 'Compartir o guardar' : 'Compartir'}
+          </button>
+        )}
+        {file && !mustShare(file) && (
+          <button
+            type="button"
+            onClick={() => {
+              downloadFile(file)
+              setMessage({ ok: true, text: 'PDF descargado' })
+            }}
+            className={canShareFile(file) ? 'btn-secondary w-full' : 'btn-primary'}
+          >
+            <Icon name="download" className="text-[22px] shrink-0" />
+            Descargar
+          </button>
+        )}
+        <button type="button" onClick={onClose} disabled={busy} className="btn-secondary w-full">{file ? 'Cerrar' : 'Cancelar'}</button>
+      </div>
+    </Sheet>
+  )
+}

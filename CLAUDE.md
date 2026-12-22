@@ -35,7 +35,8 @@ Aplicación web instalable (PWA) para que un conductor de camión de recogida de
 - Avisar de un fallo o idea desde cualquier pantalla (menos el login), en un panel que no corta la guía ni la grabación.
 - Dibujar el rastro grabado como línea continua, diferenciada de las marcas de parada.
 - Nota por parada (máximo 200 caracteres): se ve en modo ruta y la voz la lee al llegar.
-- Incidencias durante la ruta (tipo, nota y si la parada queda sin recoger), con su historial en `/incidencias`.
+- Incidencias durante la ruta (tipo, nota y si la parada queda sin recoger), con su historial en `/incidencias`. El botón de la lista de rutas muestra en rojo cuántas hay sin leer; se marcan como leídas una a una, varias o todas, y cada persona tiene su propia marca.
+- Exportar las incidencias elegidas a un PDF, para compartirlo o descargarlo, con la plantilla de `design/imagenes`.
 - Uso sin cobertura: las rutas se abren desde la copia del móvil y lo guardado se sube después.
 - Copia de seguridad manual de las rutas en un archivo, y recuperación desde él, en `/copia`.
 
@@ -44,7 +45,7 @@ Aplicación web instalable (PWA) para que un conductor de camión de recogida de
 - Notificaciones push.
 - Mapas offline.
 - Reordenar paradas con arrastre.
-- Panel de administración, estadísticas u otras exportaciones (la copia de seguridad no cuenta).
+- Panel de administración, estadísticas u otras exportaciones (la copia de seguridad y el parte de incidencias en PDF no cuentan).
 - Cálculo de la ruta por calles con un servicio externo (OSRM, OpenRouteService u otro). Se valorará después, como decisión abierta.
 
 ## 3. Stack (decisiones tomadas)
@@ -108,6 +109,7 @@ incidencias/{incidenciaId}
   autorUid: string
   ocurridaEn: timestamp     // reloj del móvil: sin cobertura se sube más tarde
   creadaEn: timestamp       // servidor
+  leidaPor?: string[]       // uids de quienes la han marcado como leída
 ```
 
 Colección `usuariosPermitidos` (opcional, para la regla de seguridad): documentos cuyo id es el uid autorizado.
@@ -140,7 +142,8 @@ service cloud.firestore {
 ```
 
 - Las rutas son privadas: cada usuario ve, edita y borra solo las suyas. El administrador (`admin: true` en `usuariosPermitidos/{uid}`, puesto a mano en la consola) además ve y edita las de los demás, pero no puede borrarlas.
-- Incidencias: cada autor ve, corrige y borra las suyas; el administrador ve todas, pero no las edita ni las borra.
+- Incidencias: cada autor ve, corrige y borra las suyas; el administrador ve todas, pero no las edita ni las borra. Ambos pueden marcarlas como leídas, y solo por sí mismos.
+- El parte en PDF se crea en el móvil (`jspdf`), sin enviar datos a ningún servicio. Lleva nombres, rutas y paradas, pero no emails, uids ni posición.
 - Al cerrar sesión se borran del móvil la copia local de Firestore y todos los datos sin subir, avisando antes si los hay.
 - El archivo de la copia de seguridad contiene ubicaciones, pero no emails ni uids. Al recuperarlo se valida entero y no se sobrescribe ninguna ruta.
 - Los avisos de fallos van al formulario de Google (`src/avisos/form.ts`) con tipo, pantalla, texto y versión, sin cookies. Nunca el usuario, la ruta ni la posición. La CSP solo permite enviar a esa dirección.
@@ -160,6 +163,7 @@ service cloud.firestore {
 - Fuera de ruta: aviso a más de 40 m del rastro en 3 lecturas seguidas. No se recalcula la ruta: para eso está el botón de Maps.
 - Voz: cada frase usa `src/assets/voz/<id>.mp3` si existe y, si no, la voz del móvil. Los nombres de las paradas los lee siempre la voz del móvil.
 - Sin conexión: la app carga su interfaz (service worker) y las rutas ya vistas en ese móvil (caché de Firestore); el fondo del mapa necesita red. Lo guardado queda marcado como pendiente y se sube con la app abierta y cobertura. Si el servidor lo rechaza después, se avisa en la lista y se puede reintentar (`src/firebase/pendingWrites.ts`).
+- Incidencias: entrar en la pantalla o exportarlas no las marca como leídas; solo el botón.
 - Avisos de fallos: sin cobertura quedan en el móvil y se envían al volver la conexión o abrir la app. Google no deja leer su respuesta, así que la app solo sabe que el aviso salió. No recrear las preguntas del formulario: cambiarían sus identificadores y los avisos dejarían de llegar sin error.
 - Errores de red o de Firestore: mensaje visible, nunca fallo silencioso. No perder las paradas ya marcadas en memoria si falla un guardado.
 - Rastro GPS: el rastro guardado es la guía y el modo ruta no lo sustituye; para cambiarlo se graba de nuevo en el editor. Si la ruta no tiene rastro, se graba desde que se inicia hasta que se guarda o se cierra. Si la ruta supera 10.000 puntos, la grabación se detiene y se avisa al usuario. Las paradas se guardan igualmente.

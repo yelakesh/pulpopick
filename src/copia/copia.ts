@@ -1,3 +1,4 @@
+import { downloadFile, mustShare, shareFile } from '../components/files'
 import { cleanParadas, MAX_STOP_NAME_LENGTH, MAX_STOP_NOTE_LENGTH, renumber } from '../rutas/paradasUtils'
 import type { Parada, PuntoRastro, Ruta } from '../types'
 import { MAX_TRACK_POINTS } from '../mapa/useTrackRecorder'
@@ -100,23 +101,10 @@ function rememberCopia() {
 export async function saveFile(text: string): Promise<boolean> {
   const name = `pulpopick-rutas-${new Date().toLocaleDateString('sv-SE')}.json`
   const file = new File([text], name, { type: 'application/json' })
-  // An installed app on iPhone cannot download files; the share sheet has "Guardar en Archivos".
-  const isIos = /iPhone|iPad/.test(navigator.userAgent) || (navigator.userAgent.includes('Macintosh') && navigator.maxTouchPoints > 1)
-  if (isIos && navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file] })
-    } catch (err) {
-      if ((err as DOMException).name === 'AbortError') return false
-      throw err
-    }
+  if (mustShare(file)) {
+    if (!(await shareFile(file))) return false
   } else {
-    const url = URL.createObjectURL(file)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = name
-    link.click()
-    // The download reads it after the click.
-    setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    downloadFile(file)
   }
   rememberCopia()
   return true

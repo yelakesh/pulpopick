@@ -28,6 +28,8 @@ export default defineConfig({
   base: '/',
   // All three numbers: each report says exactly which version it is about.
   define: { __APP_VERSION__: JSON.stringify(version) },
+  // Optional parts of jsPDF (drawing HTML and SVG) that are never used: about 400 KB less.
+  build: { rolldownOptions: { external: ['html2canvas', 'dompurify', 'canvg'] } },
   plugins: [
     react(),
     tailwindcss(),

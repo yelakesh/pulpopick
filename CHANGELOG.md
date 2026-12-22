@@ -2,6 +2,13 @@
 
 La versión más reciente va arriba. El número que muestra la app sale de `package.json`, y la pantalla de novedades, de este archivo: solo entiende líneas `##`, `###` y `-`, con negritas.
 
+## 1.5.1 (22 de diciembre de 2026)
+
+### Nuevo
+- **Aviso de incidencias:** el botón Incidencias muestra en rojo cuántas hay sin leer.
+- **Marcar como leídas:** se eligen una, varias o todas. Cada persona tiene su propio aviso.
+- **Parte en PDF:** las incidencias elegidas se exportan a un PDF para compartirlo o descargarlo.
+
 ## 1.5.0 (22 de diciembre de 2026)
 
 ### Nuevo
