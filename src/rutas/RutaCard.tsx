@@ -7,11 +7,13 @@ const dateFormat = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'sh
 
 interface Props {
   ruta: Ruta
+  /** Who created it, when it is not the user's own: those cannot be deleted. */
+  owner: string | null
   onDelete: (ruta: Ruta) => void
   onRestart: (ruta: Ruta) => void
 }
 
-export function RutaCard({ ruta, onDelete, onRestart }: Props) {
+export function RutaCard({ ruta, owner, onDelete, onRestart }: Props) {
   const total = ruta.paradas.length
   const doneIds = loadProgress(ruta.id)
   const done = ruta.paradas.filter((p) => doneIds.includes(p.id)).length
@@ -23,6 +25,7 @@ export function RutaCard({ ruta, onDelete, onRestart }: Props) {
     <article className="w-full bg-surface-container-low rounded-lg p-lg border border-outline-variant flex flex-col gap-md" aria-label={ruta.nombre}>
       <div className="flex flex-col gap-xs min-w-0">
         <h2 className="font-title text-title-lg break-words">{ruta.nombre}</h2>
+        {owner && <p className="text-label-lg text-secondary">De {owner}</p>}
         <p className="text-body-md tabular-nums">
           {total} {total === 1 ? 'parada' : 'paradas'}, {hasGuide ? 'con guía por voz' : 'sin guía por voz'}
         </p>
@@ -63,14 +66,16 @@ export function RutaCard({ ruta, onDelete, onRestart }: Props) {
           >
             <Icon name="edit" className="text-[24px]" />
           </Link>
-          <button
-            type="button"
-            onClick={() => onDelete(ruta)}
-            aria-label={`Borrar ${ruta.nombre}`}
-            className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-surface-container-high text-error"
-          >
-            <Icon name="delete" className="text-[20px]" />
-          </button>
+          {!owner && (
+            <button
+              type="button"
+              onClick={() => onDelete(ruta)}
+              aria-label={`Borrar ${ruta.nombre}`}
+              className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-surface-container-high text-error"
+            >
+              <Icon name="delete" className="text-[20px]" />
+            </button>
+          )}
         </div>
       </footer>
     </article>

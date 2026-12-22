@@ -119,6 +119,8 @@ service cloud.firestore {
 }
 ```
 
+- Las rutas son privadas: cada usuario ve, edita y borra solo las suyas. El administrador (`admin: true` en `usuariosPermitidos/{uid}`, puesto a mano en la consola) además ve y edita las de los demás, pero no puede borrarlas.
+- La regla vigente es la de `firestore.rules`; la de arriba es solo la referencia inicial.
 - Las cuentas se crean a mano en la consola de Firebase. No hay pantalla de registro.
 - No registrar datos personales fuera de email, coordenadas de paradas y el nombre de pila para el saludo (campo `nombre` en `usuariosPermitidos/{uid}`).
 
@@ -172,7 +174,6 @@ Los tipos `Ruta` y `Parada` van en `src/types/` y se usan en todo el proyecto. N
 Preguntar al usuario antes de implementar cualquiera de estas:
 
 - ¿El orden de las paradas es siempre el de creación o hay que poder reordenarlas? (Por defecto: orden de creación.)
-- ¿Las rutas son privadas por usuario o compartidas entre los dos? (Por defecto: compartidas, todas visibles para los usuarios permitidos.)
 - Si la app se vende más adelante: licencia, propiedad del código y mantenimiento se decidirán fuera de este repositorio.
 - ¿Hace falta calcular la ruta por calles entre paradas con un servicio externo? (Por defecto: no. Solo se dibuja el rastro grabado.)
 

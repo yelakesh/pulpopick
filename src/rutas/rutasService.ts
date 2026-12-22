@@ -1,17 +1,19 @@
-import { collection, deleteDoc, doc, getDoc, onSnapshot, serverTimestamp, setDoc, updateDoc, type DocumentReference, type Unsubscribe } from 'firebase/firestore'
+import { collection, deleteDoc, doc, getDoc, onSnapshot, query, serverTimestamp, setDoc, updateDoc, where, type DocumentReference, type Unsubscribe } from 'firebase/firestore'
 import { db } from '../firebase/config'
 import type { Parada, PuntoRastro, Ruta } from '../types'
 
 const rutasCollection = collection(db, 'rutas')
 
-// Live list of every route (routes are shared between allowed users).
+// Live list of routes: those of `ownerUid`, or everyone's when null (administrator only). The security
+// rules reject an unfiltered query from anyone else.
 // Sorted on the client: with a handful of routes it avoids needing a Firestore index.
 export function subscribeToRutas(
+  ownerUid: string | null,
   onData: (rutas: Ruta[]) => void,
   onError: (error: unknown) => void,
 ): Unsubscribe {
   return onSnapshot(
-    rutasCollection,
+    ownerUid ? query(rutasCollection, where('propietarioUid', '==', ownerUid)) : rutasCollection,
     (snapshot) => {
       const rutas = snapshot.docs.map((d) => ({ ...(d.data() as Omit<Ruta, 'id'>), id: d.id }))
       rutas.sort((a, b) => (b.actualizadaEn?.toMillis() ?? 0) - (a.actualizadaEn?.toMillis() ?? 0))

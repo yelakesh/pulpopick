@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/authContext'
-import { useUserName } from '../auth/useUserName'
+import { useProfile } from '../auth/useProfile'
 import { firestoreErrorMessage } from '../firebase/errors'
 import emblem from '../assets/logo-emblem.webp'
 import headerPhoto from '../assets/photo-prohibido.webp'
@@ -14,11 +14,16 @@ import type { Ruta } from '../types'
 import { RutaCard } from './RutaCard'
 import { clearDeviceData } from './deviceData'
 import { deleteRuta, subscribeToRutas } from './rutasService'
+import { useOwnerNames } from './useOwnerNames'
 
 export function RutasPage() {
-  const { logOut } = useAuth()
+  const { user, logOut } = useAuth()
   const navigate = useNavigate()
-  const userName = useUserName()
+  const profile = useProfile()
+  const userName = profile?.name
+  const uid = user?.uid
+  // Which routes to ask for depends on the profile, so the list waits for it.
+  const ownerFilter = profile === null ? undefined : profile.isAdmin ? null : uid
   const heading = useScreen('Rutas guardadas')
   const [toRestart, setToRestart] = useState<Ruta | null>(null)
   const [confirmLogOut, setConfirmLogOut] = useState(false)
@@ -27,20 +32,20 @@ export function RutasPage() {
   const [toDelete, setToDelete] = useState<Ruta | null>(null)
   const [deleting, setDeleting] = useState(false)
 
-  useEffect(
-    () =>
-      subscribeToRutas(
-        (data) => {
-          setRutas(data)
-          setError(null)
-        },
-        (err) => {
-          setRutas([])
-          setError(firestoreErrorMessage(err))
-        },
-      ),
-    [],
-  )
+  useEffect(() => {
+    if (ownerFilter === undefined) return
+    return subscribeToRutas(
+      ownerFilter,
+      (data) => {
+        setRutas(data)
+        setError(null)
+      },
+      (err) => {
+        setRutas([])
+        setError(firestoreErrorMessage(err))
+      },
+    )
+  }, [ownerFilter])
 
   async function confirmDelete() {
     if (!toDelete) return
@@ -56,6 +61,8 @@ export function RutasPage() {
     }
   }
 
+  const othersUids = rutas?.filter((r) => r.propietarioUid !== uid).map((r) => r.propietarioUid) ?? []
+  const ownerNames = useOwnerNames(othersUids)
   const totalStops = rutas?.reduce((sum, r) => sum + r.paradas.length, 0) ?? 0
 
   return (
@@ -86,7 +93,7 @@ export function RutasPage() {
             <h1 ref={heading} tabIndex={-1} className="text-[30px] leading-[36px] tracking-tight text-balance">{userName ? `Hola, ${userName}` : 'Rutas guardadas'}</h1>
             {rutas && rutas.length > 0 && (
               <p className="text-body-md text-on-surface-variant tabular-nums">
-                {userName && 'Tienes '}
+                {userName && (othersUids.length > 0 ? 'Hay ' : 'Tienes ')}
                 {rutas.length} {rutas.length === 1 ? 'ruta' : 'rutas'} y {totalStops} {totalStops === 1 ? 'parada' : 'paradas'} en total
               </p>
             )}
@@ -108,7 +115,13 @@ export function RutasPage() {
           <>
             <div className="grid grid-cols-1 gap-md">
               {rutas.map((ruta) => (
-                <RutaCard key={ruta.id} ruta={ruta} onDelete={setToDelete} onRestart={setToRestart} />
+                <RutaCard
+                  key={ruta.id}
+                  ruta={ruta}
+                  owner={ruta.propietarioUid === uid ? null : (ownerNames[ruta.propietarioUid] ?? 'otro conductor')}
+                  onDelete={setToDelete}
+                  onRestart={setToRestart}
+                />
               ))}
             </div>
           </>

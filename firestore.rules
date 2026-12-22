@@ -5,6 +5,13 @@ service cloud.firestore {
       return request.auth != null
         && exists(/databases/$(database)/documents/usuariosPermitidos/$(request.auth.uid));
     }
+    // Set by hand in the console (field `admin`, boolean): sees and edits everyone's routes.
+    function admin() {
+      return get(/databases/$(database)/documents/usuariosPermitidos/$(request.auth.uid)).data.get('admin', false) == true;
+    }
+    function propia() {
+      return resource.data.propietarioUid == request.auth.uid;
+    }
     // Only the known fields, with the right type and within the limits of the app.
     function rutaValida(r) {
       return r.keys().hasOnly(['nombre', 'propietarioUid', 'creadaEn', 'actualizadaEn', 'paradas', 'rastro'])
@@ -14,22 +21,28 @@ service cloud.firestore {
         && r.actualizadaEn == request.time;
     }
     match /rutas/{rutaId} {
-      allow read, delete: if autorizado();
+      // A missing route can be asked for, so the app can say it no longer exists.
+      allow get: if autorizado() && (resource == null || propia() || admin());
+      // A normal user must filter the query by their own uid, or it is rejected.
+      allow list: if autorizado() && (propia() || admin());
+      // Not even the administrator deletes someone else's route.
+      allow delete: if autorizado() && propia();
       allow create: if autorizado()
         && rutaValida(request.resource.data)
         && request.resource.data.propietarioUid == request.auth.uid
         && request.resource.data.creadaEn == request.time;
-      // Routes are shared, but nobody can change who created one.
+      // The owner or the administrator; nobody can change who created it.
       allow update: if autorizado()
+        && (propia() || admin())
         && rutaValida(request.resource.data)
         && request.resource.data.propietarioUid == resource.data.propietarioUid
         // request.time: a creation retried after a lost connection writes the same document again.
         && (request.resource.data.creadaEn == resource.data.creadaEn || request.resource.data.creadaEn == request.time);
     }
-    // Each user may read only their own document (the app greets them with its `nombre`).
-    // Who is allowed is still decided by hand in the console.
+    // Each user reads their own document (greeting and role); the administrator also the others, to show
+    // whose each route is. Who is allowed is still decided by hand in the console.
     match /usuariosPermitidos/{uid} {
-      allow get: if request.auth != null && request.auth.uid == uid;
+      allow get: if request.auth != null && (request.auth.uid == uid || (autorizado() && admin()));
       allow list, write: if false;
     }
   }
