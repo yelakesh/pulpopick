@@ -47,8 +47,13 @@ export function StopMarkers({ paradas, selectedId, onMove, onSelect }: MarkersPr
   )
 }
 
-export function MapClickHandler({ onClick }: { onClick: (lat: number, lng: number) => void }) {
-  useMapEvents({ click: (e) => onClick(e.latlng.lat, e.latlng.lng) })
+// Leaflet reports a finger held on the map as `contextmenu`, on Android and iPhone. With a mouse it is
+// the right button.
+export function MapPressHandler({ onTap, onHold }: Record<'onTap' | 'onHold', (lat: number, lng: number) => void>) {
+  useMapEvents({
+    click: (e) => onTap(e.latlng.lat, e.latlng.lng),
+    contextmenu: (e) => onHold(e.latlng.lat, e.latlng.lng),
+  })
   return null
 }
 

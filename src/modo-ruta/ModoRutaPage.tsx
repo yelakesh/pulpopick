@@ -281,16 +281,18 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
               >
                 <Icon name="arrow_back" className="text-[20px]" />
               </button>
-              <h1 ref={heading} tabIndex={-1} className="font-title text-title-md line-clamp-2 break-words">{ruta.nombre}</h1>
+              <h1 ref={heading} tabIndex={-1} className="font-title text-title-md uppercase line-clamp-2 break-words">{ruta.nombre}</h1>
             </div>
-            <button
-              type="button"
-              onClick={voice.toggleMuted}
-              aria-label={voice.muted ? 'Activar la voz' : 'Silenciar la voz'}
-              className={`shrink-0 w-12 h-12 inline-flex items-center justify-center rounded-full border border-outline ${voice.muted ? 'bg-surface-container-high text-on-surface-variant' : 'bg-secondary-container text-on-surface'}`}
-            >
-              <Icon name={voice.muted ? 'volume_off' : 'volume_up'} className="text-[24px]" />
-            </button>
+            <div className="flex items-center gap-sm shrink-0">
+              <button
+                type="button"
+                onClick={voice.toggleMuted}
+                aria-label={voice.muted ? 'Activar la voz' : 'Silenciar la voz'}
+                className={`w-12 h-12 inline-flex items-center justify-center rounded-full border border-outline ${voice.muted ? 'bg-surface-container-high text-on-surface-variant' : 'bg-secondary-container text-on-surface'}`}
+              >
+                <Icon name={voice.muted ? 'volume_off' : 'volume_up'} className="text-[24px]" />
+              </button>
+            </div>
           </div>
           <div className="flex items-center gap-md">
             <span className="text-label-lg tabular-nums whitespace-nowrap">

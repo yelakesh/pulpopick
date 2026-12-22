@@ -22,7 +22,7 @@ export function RutaCard({ ruta, owner, onDelete, onRestart }: Props) {
   return (
     <article className="w-full bg-surface-container-low rounded-lg p-lg border border-outline-variant flex flex-col gap-md" aria-label={ruta.nombre}>
       <div className="flex flex-col gap-xs min-w-0">
-        <h2 className="font-title text-title-lg break-words">{ruta.nombre}</h2>
+        <h2 className="font-title text-title-lg uppercase break-words">{ruta.nombre}</h2>
         {owner && <p className="text-label-lg text-secondary">De {owner}</p>}
         <p className="text-body-md tabular-nums">
           {total} {total === 1 ? 'parada' : 'paradas'}, {hasGuide ? 'con guía por voz' : 'sin guía por voz'}
