@@ -75,9 +75,9 @@ export function RutasPage() {
 
         <div className="relative min-h-[210px] px-lg pt-lg pb-xl flex flex-col justify-between gap-2xl">
           <div className="flex items-center justify-between gap-sm">
-            <div className="flex items-center gap-sm">
-              <BrandMark />
-              <span className="font-headline text-title-lg tracking-tight">PulpoPick</span>
+            <div className="flex items-center gap-md min-w-0">
+              <BrandMark className="h-12" />
+              <p className="font-brand text-[26px] leading-[30px] break-words min-w-0">{userName ? `Hola, ${userName}` : 'PulpoPick'}</p>
             </div>
             <button
               type="button"
@@ -90,7 +90,7 @@ export function RutasPage() {
             </button>
           </div>
           <div className="flex flex-col gap-xs">
-            <h1 ref={heading} tabIndex={-1} className="text-[30px] leading-[36px] tracking-tight text-balance">{userName ? `Hola, ${userName}` : 'Rutas guardadas'}</h1>
+            <h1 ref={heading} tabIndex={-1} className="text-[30px] leading-[36px] tracking-tight text-balance">Rutas guardadas</h1>
             {rutas && rutas.length > 0 && (
               <p className="text-body-md text-on-surface-variant tabular-nums">
                 {userName && (othersUids.length > 0 ? 'Hay ' : 'Tienes ')}
