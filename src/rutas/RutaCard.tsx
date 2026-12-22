@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import type { Ruta } from '../types'
 import { Icon } from '../components/Icon'
-import { clearProgress, loadProgress } from '../modo-ruta/useRouteProgress'
+import { clearProgress, loadProgress, loadSkipped } from '../modo-ruta/useRouteProgress'
 
 const dateFormat = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
@@ -17,6 +17,8 @@ export function RutaCard({ ruta, owner, onDelete, onRestart }: Props) {
   const total = ruta.paradas.length
   const doneIds = loadProgress(ruta.id)
   const done = ruta.paradas.filter((p) => doneIds.includes(p.id)).length
+  const skippedIds = loadSkipped(ruta.id)
+  const skipped = ruta.paradas.filter((p) => doneIds.includes(p.id) && skippedIds[p.id]).length
   const halfDone = done > 0 && done < total
   const hasGuide = (ruta.rastro?.length ?? 0) >= 2
   const updated = ruta.actualizadaEn ? dateFormat.format(ruta.actualizadaEn.toDate()) : 'Guardando…'
@@ -29,12 +31,12 @@ export function RutaCard({ ruta, owner, onDelete, onRestart }: Props) {
         <p className="text-body-md tabular-nums">
           {total} {total === 1 ? 'parada' : 'paradas'}, {hasGuide ? 'con guía por voz' : 'sin guía por voz'}
         </p>
-        <p className="text-label-sm font-normal text-on-surface-variant tabular-nums">Actualizada {updated}</p>
+        <p className="text-label-sm font-normal text-on-surface-variant tabular-nums">{ruta.sinSubir ? 'Guardada en este móvil, pendiente de subir' : `Actualizada ${updated}`}</p>
       </div>
 
       {halfDone && (
         <div className="flex items-center justify-between gap-sm">
-          <p className="text-label-lg text-primary tabular-nums">{done} de {total} hechas</p>
+          <p className="text-label-lg text-primary tabular-nums">{done - skipped} de {total} hechas{skipped > 0 && `, ${skipped} sin recoger`}</p>
           <button type="button" onClick={() => onRestart(ruta)} className="min-h-12 px-md text-label-lg shrink-0">Empezar de cero</button>
         </div>
       )}

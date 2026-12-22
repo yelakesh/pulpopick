@@ -1,6 +1,7 @@
-import { doc, getDoc } from 'firebase/firestore'
+import { doc } from 'firebase/firestore'
 import { useEffect, useState } from 'react'
 import { db } from '../firebase/config'
+import { readDoc } from '../firebase/readDoc'
 import { useAuth } from './authContext'
 
 // Fields of the user's document in usuariosPermitidos, written by the administrator in the console.
@@ -11,7 +12,7 @@ export interface Profile {
 }
 
 export async function readProfile(uid: string): Promise<Profile> {
-  const data = (await getDoc(doc(db, 'usuariosPermitidos', uid))).data()
+  const data = (await readDoc(doc(db, 'usuariosPermitidos', uid))).data()
   const name: unknown = data?.nombre
   return { name: typeof name === 'string' && name.trim() ? name.trim() : null, isAdmin: data?.admin === true }
 }

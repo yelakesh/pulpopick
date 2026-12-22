@@ -32,14 +32,17 @@ Aplicación web instalable (PWA) para que un conductor de camión de recogida de
 - Botón "Abrir en Maps" hacia la siguiente parada.
 - Grabación del rastro GPS en el editor, o en modo ruta solo si la ruta aún no tiene rastro. No se guardan puntos con el camión parado. Se guarda un punto solo si está a 10 m o más del anterior (o a la mitad del radio de precisión, si es mayor) y con precisión menor de 30 m.
 - Dibujar el rastro grabado como línea continua, diferenciada de las marcas de parada.
+- Nota por parada (máximo 200 caracteres): se ve en modo ruta y la voz la lee al llegar.
+- Incidencias durante la ruta (tipo, nota y si la parada queda sin recoger), con su historial en `/incidencias`.
+- Uso sin cobertura: las rutas se abren desde la copia del móvil y lo guardado se sube después.
+- Copia de seguridad manual de las rutas en un archivo, y recuperación desde él, en `/copia`.
 
 ### Fuera del MVP (no implementar sin pedirlo)
 - Registro abierto de usuarios.
 - Notificaciones push.
 - Mapas offline.
 - Reordenar paradas con arrastre.
-- Notas por parada (se añadirán después).
-- Panel de administración, estadísticas o exportaciones.
+- Panel de administración, estadísticas u otras exportaciones (la copia de seguridad no cuenta).
 - Cálculo de la ruta por calles con un servicio externo (OSRM, OpenRouteService u otro). Se valorará después, como decisión abierta.
 
 ## 3. Stack (decisiones tomadas)
@@ -77,6 +80,8 @@ rutas/{rutaId}
       lat: number
       lng: number
       hecha: boolean        // solo tiene sentido en modo ruta
+      nombre?: string
+      nota?: string         // instrucciones, máximo 200 caracteres
     }
   ]
     rastro: [
@@ -89,6 +94,19 @@ rutas/{rutaId}
 El rastro se guarda en el mismo documento, así que tiene que caber en el límite de 1 MiB por documento de Firestore. Con cerca de 60 bytes por punto, el límite de seguridad es de 10.000 puntos por ruta (ver sección 6).
 
 Motivo: una ruta es siempre un único documento que se lee y escribe completo. Con 2 usuarios y decenas de paradas por ruta no hay problema de tamaño (límite de 1 MiB por documento). No crear subcolecciones sin motivo.
+
+Colección `incidencias`. Un documento por incidencia, aparte de la ruta para que el historial no dependa de ella:
+
+```
+incidencias/{incidenciaId}
+  rutaId, rutaNombre, paradaId, paradaOrden, paradaNombre?   // copiados de la ruta
+  tipo: 'cubo-no-esta' | 'calle-cortada' | 'obstaculo' | 'cubo-roto' | 'otra'
+  nota?: string             // máximo 200 caracteres
+  sinRecoger: boolean
+  autorUid: string
+  ocurridaEn: timestamp     // reloj del móvil: sin cobertura se sube más tarde
+  creadaEn: timestamp       // servidor
+```
 
 Colección `usuariosPermitidos` (opcional, para la regla de seguridad): documentos cuyo id es el uid autorizado.
 
@@ -120,9 +138,12 @@ service cloud.firestore {
 ```
 
 - Las rutas son privadas: cada usuario ve, edita y borra solo las suyas. El administrador (`admin: true` en `usuariosPermitidos/{uid}`, puesto a mano en la consola) además ve y edita las de los demás, pero no puede borrarlas.
+- Incidencias: cada autor ve, corrige y borra las suyas; el administrador ve todas, pero no las edita ni las borra.
+- Al cerrar sesión se borran del móvil la copia local de Firestore y todos los datos sin subir, avisando antes si los hay.
+- El archivo de la copia de seguridad contiene ubicaciones, pero no emails ni uids. Al recuperarlo se valida entero y no se sobrescribe ninguna ruta.
 - La regla vigente es la de `firestore.rules`; la de arriba es solo la referencia inicial.
 - Las cuentas se crean a mano en la consola de Firebase. No hay pantalla de registro.
-- No registrar datos personales fuera de email, coordenadas de paradas y el nombre de pila para el saludo (campo `nombre` en `usuariosPermitidos/{uid}`).
+- No registrar datos personales fuera de email, coordenadas de paradas, el nombre de pila para el saludo (campo `nombre` en `usuariosPermitidos/{uid}`) y las incidencias (quién, cuándo y en qué parada, sin posición GPS).
 
 ## 6. Comportamiento y criterios de aceptación
 
@@ -132,7 +153,7 @@ service cloud.firestore {
 - Llegada: se avisa a 25 m o menos (con precisión menor de 30 m) y la parada se da por hecha al alejarse más de 40 m. Se puede deshacer y sigue existiendo el botón manual.
 - Fuera de ruta: aviso a más de 40 m del rastro en 3 lecturas seguidas. No se recalcula la ruta: para eso está el botón de Maps.
 - Voz: cada frase usa `src/assets/voz/<id>.mp3` si existe y, si no, la voz del móvil. Los nombres de las paradas los lee siempre la voz del móvil.
-- Sin conexión: la app debe cargar su interfaz (service worker). Guardar sin conexión no está en el MVP, así que mostrar aviso si no hay red al guardar.
+- Sin conexión: la app carga su interfaz (service worker) y las rutas ya vistas en ese móvil (caché de Firestore); el fondo del mapa necesita red. Lo guardado queda marcado como pendiente y se sube con la app abierta y cobertura. Si el servidor lo rechaza después, se avisa en la lista y se puede reintentar (`src/firebase/pendingWrites.ts`).
 - Errores de red o de Firestore: mensaje visible, nunca fallo silencioso. No perder las paradas ya marcadas en memoria si falla un guardado.
 - Rastro GPS: el rastro guardado es la guía y el modo ruta no lo sustituye; para cambiarlo se graba de nuevo en el editor. Si la ruta no tiene rastro, se graba desde que se inicia hasta que se guarda o se cierra. Si la ruta supera 10.000 puntos, la grabación se detiene y se avisa al usuario. Las paradas se guardan igualmente.
 - El rastro se muestra como línea continua y no sustituye a las marcas de parada.
@@ -145,9 +166,11 @@ src/
   firebase/      inicialización y acceso a Firestore
   rutas/         listado, creación, edición y borrado de rutas
   mapa/          componentes Leaflet, marcadores, posición en vivo
+  incidencias/   registro durante la ruta e historial
+  copia/         copia de seguridad y recuperación
   modo-ruta/     guiado, llegada automática, voz y Wake Lock
   components/    componentes genéricos
-  types/         tipos compartidos (Ruta, Parada)
+  types/         tipos compartidos (Ruta, Parada, Incidencia)
 public/          iconos PWA y favicon
 ```
 

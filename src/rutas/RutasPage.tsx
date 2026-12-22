@@ -9,13 +9,24 @@ import { AppVersion } from '../components/AppVersion'
 import { BrandMark } from '../components/BrandMark'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Icon } from '../components/Icon'
+import { useOnline } from '../components/useOnline'
 import { useScreen } from '../components/useScreen'
+import { lastCopia } from '../copia/copia'
+import { hasUnsentData } from '../firebase/pendingWrites'
 import { clearProgress } from '../modo-ruta/useRouteProgress'
 import type { Ruta } from '../types'
 import { RutaCard } from './RutaCard'
+import { SubidasFallidas } from './SubidasFallidas'
 import { clearDeviceData } from './deviceData'
 import { deleteRuta, subscribeToRutas } from './rutasService'
 import { useOwnerNames } from './useOwnerNames'
+
+const COPY_REMINDER_DAYS = 30
+
+function needsCopy(): boolean {
+  const last = lastCopia()
+  return !last || Date.now() - last.getTime() > COPY_REMINDER_DAYS * 24 * 60 * 60 * 1000
+}
 
 export function RutasPage() {
   const { user, logOut } = useAuth()
@@ -27,8 +38,11 @@ export function RutasPage() {
   const ownerFilter = profile === null ? undefined : profile.isAdmin ? null : uid
   const heading = useScreen('Rutas guardadas')
   const [toRestart, setToRestart] = useState<Ruta | null>(null)
-  const [confirmLogOut, setConfirmLogOut] = useState(false)
+  const online = useOnline()
+  const [confirmLogOut, setConfirmLogOut] = useState<{ unsent: boolean } | null>(null)
   const [rutas, setRutas] = useState<Ruta[] | null>(null)
+  const [fromCache, setFromCache] = useState(true)
+  const [copyIsOld] = useState(needsCopy)
   const [error, setError] = useState<string | null>(null)
   const [toDelete, setToDelete] = useState<Ruta | null>(null)
   const [deleting, setDeleting] = useState(false)
@@ -37,12 +51,14 @@ export function RutasPage() {
     if (ownerFilter === undefined) return
     return subscribeToRutas(
       ownerFilter,
-      (data) => {
+      (data, cached) => {
         setRutas(data)
+        setFromCache(cached)
         setError(null)
       },
       (err) => {
         setRutas([])
+        setFromCache(false)
         setError(firestoreErrorMessage(err))
       },
     )
@@ -64,6 +80,9 @@ export function RutasPage() {
 
   const othersUids = rutas?.filter((r) => r.propietarioUid !== uid).map((r) => r.propietarioUid) ?? []
   const ownerNames = useOwnerNames(othersUids)
+  const unsent = rutas?.filter((r) => r.sinSubir).length ?? 0
+  // An empty copy on the phone is not proof that there are no routes.
+  const unknown = rutas === null || (rutas.length === 0 && fromCache)
   const totalStops = rutas?.reduce((sum, r) => sum + r.paradas.length, 0) ?? 0
 
   return (
@@ -83,7 +102,7 @@ export function RutasPage() {
             </div>
             <button
               type="button"
-              onClick={() => setConfirmLogOut(true)}
+              onClick={async () => setConfirmLogOut({ unsent: await hasUnsentData() })}
               aria-label="Cerrar sesión"
               title="Cerrar sesión"
               className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-surface/80 border border-outline"
@@ -111,7 +130,39 @@ export function RutasPage() {
           </div>
         )}
 
-        {rutas === null && <p className="text-on-surface-variant" role="status">Cargando rutas…</p>}
+        <SubidasFallidas />
+
+        {(!online || unsent > 0) && (
+          <div role="status" className="rounded-md px-md py-sm border border-outline-variant bg-surface-container flex items-center gap-sm text-body-md">
+            <Icon name={online ? 'cloud_upload' : 'cloud_off'} className="text-[22px] text-primary shrink-0" />
+            <span>
+              {!online && 'Sin conexión. '}
+              {unsent > 0
+                ? `${unsent === 1 ? 'Hay 1 ruta que se subirá' : `Hay ${unsent} rutas que se subirán`} sola${unsent === 1 ? '' : 's'} con la app abierta y cobertura.`
+                : 'Puedes seguir: lo que guardes se subirá después.'}
+            </span>
+          </div>
+        )}
+
+        <nav aria-label="Más opciones" className="flex gap-sm">
+          <Link to="/incidencias" className="btn-secondary flex-1 px-sm">
+            <Icon name="report" className="text-[20px] shrink-0" />
+            Incidencias
+          </Link>
+          <Link to="/copia" className="btn-secondary flex-1 px-sm">
+            <Icon name="backup" className="text-[20px] shrink-0" />
+            Copia
+            <span className="sr-only"> de seguridad</span>
+          </Link>
+        </nav>
+        {/* Only the administrator, whose copy has everyone's routes. */}
+        {profile?.isAdmin && copyIsOld && rutas && rutas.length > 0 && (
+          <p className="text-body-md text-on-surface-variant">Conviene hacer una copia de seguridad: no hay ninguna de los últimos {COPY_REMINDER_DAYS} días en este móvil.</p>
+        )}
+
+        {unknown && !error && (
+          <p className="text-on-surface-variant" role="status">{online ? 'Cargando rutas…' : 'Las rutas se verán cuando haya cobertura.'}</p>
+        )}
 
         {rutas && rutas.length > 0 && (
           <>
@@ -129,7 +180,7 @@ export function RutasPage() {
           </>
         )}
 
-        {rutas && rutas.length === 0 && !error && (
+        {!unknown && rutas.length === 0 && !error && (
           <div className="flex flex-col items-center gap-md text-center py-2xl">
             <div className="relative">
               <div className="absolute inset-0 rounded-full bg-primary/15 blur-3xl" aria-hidden="true" />
@@ -155,13 +206,17 @@ export function RutasPage() {
       {confirmLogOut && (
         <ConfirmDialog
           title="¿Cerrar sesión?"
-          message="Se borrarán de este móvil el progreso y las rutas sin guardar. Las rutas guardadas no se tocan."
-          confirmLabel="Cerrar sesión"
+          message={
+            confirmLogOut.unsent
+              ? 'Hay cambios que aún no se han subido y se perderán. Para conservarlos, espera a tener cobertura con la app abierta.'
+              : 'Se borrarán de este móvil el progreso y las rutas sin guardar. Las rutas guardadas no se tocan.'
+          }
+          confirmLabel={confirmLogOut.unsent ? 'Cerrar sesión y perderlos' : 'Cerrar sesión'}
           onConfirm={() => {
             clearDeviceData()
             void logOut()
           }}
-          onCancel={() => setConfirmLogOut(false)}
+          onCancel={() => setConfirmLogOut(null)}
         />
       )}
       {toRestart && (

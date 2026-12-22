@@ -10,13 +10,15 @@ export function createParada(lat: number, lng: number, orden: number): Parada {
 }
 
 export const MAX_STOP_NAME_LENGTH = 60
+export const MAX_STOP_NOTE_LENGTH = 200
 
-// While typing, names are kept as written (a trailing space is part of the next word). Before saving,
+// While typing, names and notes are kept as written (a trailing space is part of the next word). Before saving,
 // they are trimmed and empty ones dropped: Firestore rejects `undefined` values, so the key must not exist.
 export function cleanParadas(paradas: Parada[]): Parada[] {
   return paradas.map((p) => {
-    const { nombre, ...rest } = p
-    const trimmed = nombre?.trim()
-    return trimmed ? { ...rest, nombre: trimmed } : rest
+    const { nombre, nota, ...rest } = p
+    const name = nombre?.trim()
+    const note = nota?.trim()
+    return { ...rest, ...(name && { nombre: name }), ...(note && { nota: note }) }
   })
 }

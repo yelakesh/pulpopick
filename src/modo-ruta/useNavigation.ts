@@ -101,7 +101,7 @@ export function useNavigation({ guide, paradas, doneIds, onDone, say }: Params) 
       }
       say('parada-hecha')
     }
-    for (const p of step.reached) once(`reached:${p.id}`, 'llegada', { name: p.nombre?.trim() })
+    for (const p of step.reached) once(`reached:${p.id}`, 'llegada', { name: [p.nombre?.trim(), p.nota?.trim()].filter(Boolean).join('. ') })
 
     const next = pending[step.done.length]
     if (!step.state.arrived.includes(next.id)) {

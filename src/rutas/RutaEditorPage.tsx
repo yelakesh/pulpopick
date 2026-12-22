@@ -55,5 +55,5 @@ export function RutaEditorPage() {
   }
   if (!ruta) return <p className="p-xl text-on-surface-variant" role="status">Cargando ruta…</p>
 
-  return <RutaEditor key={ruta.id} rutaId={ruta.id} initialNombre={ruta.nombre} initialParadas={ruta.paradas} initialRastro={ruta.rastro} />
+  return <RutaEditor key={ruta.id} rutaId={ruta.id} initialNombre={ruta.nombre} initialParadas={ruta.paradas} initialRastro={ruta.rastro} base={ruta.actualizadaEn?.toMillis() ?? null} />
 }

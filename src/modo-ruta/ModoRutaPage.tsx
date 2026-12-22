@@ -1,9 +1,12 @@
 import type { Map as LeafletMap } from 'leaflet'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useAuth } from '../auth/authContext'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Icon } from '../components/Icon'
 import { saveErrorMessage } from '../firebase/errors'
+import { IncidenciaSheet, type IncidenciaForm } from '../incidencias/IncidenciaSheet'
+import { createIncidencia, deleteIncidencia } from '../incidencias/incidenciasService'
 import { useScreen } from '../components/useScreen'
 import { formatDistance, trailLength } from '../mapa/geo'
 import { gpsProblemMessage } from '../mapa/gpsMessages'
@@ -13,8 +16,7 @@ import { useGeolocation } from '../mapa/useGeolocation'
 import { MAX_TRACK_POINTS, useTrackRecorder } from '../mapa/useTrackRecorder'
 import { updateRastro } from '../rutas/rutasService'
 import { useRuta } from '../rutas/useRuta'
-import { withTimeout } from '../rutas/withTimeout'
-import type { PuntoRastro, Ruta } from '../types'
+import type { Parada, PuntoRastro, Ruta } from '../types'
 import type { TurnKind } from './guidance'
 import { RouteMarkers } from './RouteMarkers'
 import { useNavigation } from './useNavigation'
@@ -54,7 +56,8 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
   const navigate = useNavigate()
   const wakeLock = useWakeLock(true)
   const heading = useScreen(ruta.nombre)
-  const { doneIds, markDone, undoLast, reset } = useRouteProgress(ruta.id)
+  const uid = useAuth().user?.uid
+  const { doneIds, skipped, markDone, markSkipped, undoLast, reset } = useRouteProgress(ruta.id)
   const voice = useVoice()
   const { say } = voice
   const [following, setFollowing] = useState(true)
@@ -75,6 +78,9 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [confirmLeave, setConfirmLeave] = useState(false)
+  // Stops to choose from, fixed on opening: the GPS may finish one while the driver is typing.
+  const [incidentFor, setIncidentFor] = useState<Parada[] | null>(null)
+  const [incidentNotice, setIncidentNotice] = useState(false)
 
   // Stops are always walked in creation order.
   const paradas = useMemo(() => [...ruta.paradas].sort((a, b) => a.orden - b.orden), [ruta.paradas])
@@ -82,6 +88,8 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
   const next = paradas.find((p) => !validDone.includes(p.id)) ?? null
   const total = paradas.length
   const completed = total > 0 && next === null
+  const skippedIds = validDone.filter((d) => skipped[d])
+  const collected = validDone.length - skippedIds.length
 
   // The saved trail is the guide and is never replaced here (that is done in the editor). Only a
   // route without one is recorded, kept on this device until saved.
@@ -117,20 +125,50 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
   const shownTrail = hasGuide ? guide : recorder.points
 
   function undo() {
-    const id = undoLast()
-    if (id) nav.undone(id)
+    const undone = undoLast()
+    if (!undone) return
+    nav.undone(undone.id)
+    // Skipped by mistake: the incident goes too, or it would stay in the history.
+    if (undone.incidenciaId) {
+      deleteIncidencia(undone.incidenciaId).catch(() => setSaveError('La parada vuelve a estar pendiente, pero no se ha podido borrar su incidencia. Bórrala desde Incidencias.'))
+    }
   }
 
-  // Resolves true when saved. On failure the points stay in memory and on the device.
-  async function saveTrail(): Promise<boolean> {
-    if (!navigator.onLine) {
-      setSaveError('Sin conexión. El rastro se mantiene en este dispositivo: vuelve a pulsar Guardar cuando tengas cobertura.')
-      return false
+  function openIncident() {
+    setIncidentNotice(false)
+    // A stop already marked as not collected has its incident.
+    setIncidentFor([next, lastDone && !skipped[lastDone.id] ? lastDone : null].filter((p) => p !== null))
+  }
+
+  async function saveIncident({ id, parada, tipo, nota, sinRecoger }: IncidenciaForm) {
+    if (!uid) throw new Error('no session')
+    const nombre = parada.nombre?.trim()
+    await createIncidencia(id, {
+      rutaId: ruta.id,
+      rutaNombre: ruta.nombre,
+      paradaId: parada.id,
+      paradaOrden: parada.orden,
+      ...(nombre && { paradaNombre: nombre }),
+      tipo,
+      ...(nota && { nota }),
+      sinRecoger,
+      autorUid: uid,
+      ocurridaEn: Date.now(),
+    })
+    if (sinRecoger) {
+      markSkipped(parada.id, id)
+      if (!validDone.includes(parada.id)) nav.manualDone(parada.id)
     }
+    setIncidentNotice(!sinRecoger)
+    setIncidentFor(null)
+  }
+
+  // Resolves true when saved, or kept on the phone to be sent later. On failure the points stay in memory and on the device.
+  async function saveTrail(): Promise<boolean> {
     setSaveError(null)
     setSaving(true)
     try {
-      await withTimeout(updateRastro(ruta.id, recorder.points))
+      await updateRastro(ruta, recorder.points)
       recorder.clear()
       return true
     } catch (err) {
@@ -167,8 +205,8 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
   const doneRow = lastDone && (
     <div className="flex items-center justify-between gap-sm">
       <p role="status" className="flex items-center gap-sm min-w-0 text-label-lg">
-        <Icon name="check_circle" className="text-[24px] text-primary shrink-0" />
-        <span className="line-clamp-2 min-w-0 break-words">{lastDone.nombre?.trim() || `Parada ${lastDone.orden}`}: hecha</span>
+        <Icon name={skipped[lastDone.id] ? 'report' : 'check_circle'} className={`text-[24px] shrink-0 ${skipped[lastDone.id] ? 'text-error' : 'text-primary'}`} />
+        <span className="line-clamp-2 min-w-0 break-words">{lastDone.nombre?.trim() || `Parada ${lastDone.orden}`}: {skipped[lastDone.id] ? 'sin recoger' : 'hecha'}</span>
       </p>
       <button type="button" onClick={undo} className="min-h-12 px-md inline-flex items-center gap-xs text-label-lg text-primary shrink-0">
         <Icon name="undo" className="text-[20px]" />
@@ -189,7 +227,7 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
         className="absolute inset-0"
       >
         <TrackLine points={shownTrail} />
-        <RouteMarkers paradas={paradas} doneIds={validDone} nextId={next?.id ?? null} />
+        <RouteMarkers paradas={paradas} doneIds={validDone} skippedIds={skippedIds} nextId={next?.id ?? null} />
       </MapView>
 
       <div ref={topPanel} className="absolute top-0 inset-x-0 z-[1000] max-w-[430px] mx-auto p-md">
@@ -217,7 +255,7 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
           </div>
           <div className="flex items-center gap-md">
             <span className="text-label-lg tabular-nums whitespace-nowrap">
-              {validDone.length} de {total} hechas
+              {collected} de {total} hechas{skippedIds.length > 0 && `, ${skippedIds.length} sin recoger`}
             </span>
             <div
               className="flex-1 h-3 rounded-full bg-surface-container border border-outline overflow-hidden"
@@ -322,6 +360,13 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
 
           {total === 0 && <p className="text-on-surface-variant">Esta ruta no tiene paradas. Edítala para añadir alguna.</p>}
 
+          {incidentNotice && (
+            <p role="status" className="flex items-center gap-sm text-label-lg">
+              <Icon name="check_circle" className="text-[24px] text-primary shrink-0" />
+              Incidencia guardada
+            </p>
+          )}
+
           {completed && (
             <>
               {doneRow}
@@ -330,7 +375,7 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
                   <Icon name="task_alt" className="text-[32px]" />
                 </div>
                 <h2 className="text-headline-lg-mobile">Ruta completada</h2>
-                <p className="text-body-md text-on-surface-variant">Has recogido las {total} paradas de {ruta.nombre}.</p>
+                <p className="text-body-md text-on-surface-variant">{skippedIds.length === 0 ? `Has recogido las ${total} paradas de ${ruta.nombre}.` : `Has recogido ${collected} de las ${total} paradas de ${ruta.nombre}. Lo que ha quedado sin recoger está en Incidencias.`}</p>
               </div>
               {hasNewTrail ? (
                 <>
@@ -355,6 +400,12 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
                 <Icon name="replay" className="text-[20px]" />
                 Repetir ruta
               </button>
+              {lastDone && !skipped[lastDone.id] && (
+                <button type="button" onClick={openIncident} className="btn-secondary w-full">
+                  <Icon name="report" className="text-[20px]" />
+                  Incidencia en la última parada
+                </button>
+              )}
             </>
           )}
 
@@ -365,7 +416,7 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
                 <span className="w-14 h-14 rounded-full bg-primary text-on-primary flex items-center justify-center text-[24px] font-bold tabular-nums shrink-0" aria-hidden="true">
                   {next.orden}
                 </span>
-                <div className="min-w-0">
+                <div className="flex-1 min-w-0">
                   <h2 className="font-title text-headline-md line-clamp-2 break-words">
                     <span className="sr-only">Siguiente parada: </span>
                     {next.nombre?.trim() || `Parada ${next.orden}`}
@@ -375,7 +426,17 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
                     {distance !== null ? formatDistance(distance) : problem ? 'Sin GPS' : 'Buscando GPS…'}
                   </p>
                 </div>
+                <button type="button" onClick={openIncident} className="self-start min-w-14 min-h-14 px-sm rounded-md bg-surface-container-high border border-outline flex flex-col items-center justify-center text-label-sm shrink-0">
+                  <Icon name="report" className="text-[24px]" />
+                  Incidencia
+                </button>
               </div>
+              {next.nota && (
+                <p className="flex items-start gap-sm text-body-md">
+                  <Icon name="sticky_note_2" className="text-[22px] text-primary shrink-0" />
+                  <span className="line-clamp-3 min-w-0 break-words"><span className="sr-only">Nota: </span>{next.nota}</span>
+                </p>
+              )}
               {/* The two buttons never swap places: only the highlight moves to the one that matters now. */}
               <div className="flex flex-col short:flex-row gap-sm">
                 <button type="button" onClick={() => nav.manualDone(next.id)} className={`${mapsMatters ? 'btn-secondary w-full' : 'btn-primary'} min-h-16 short:px-sm`}>
@@ -399,6 +460,7 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
         </section>
       </div>
 
+      {incidentFor && <IncidenciaSheet paradas={incidentFor} onSave={saveIncident} onCancel={() => setIncidentFor(null)} />}
       {confirmLeave && (
         <ConfirmDialog
           title="¿Guardar el rastro grabado?"

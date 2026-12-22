@@ -4,6 +4,8 @@ import { LoginPage } from './auth/LoginPage'
 import { ProtectedRoute } from './auth/ProtectedRoute'
 import { ModoRutaPage } from './modo-ruta/ModoRutaPage'
 import { SplashScreen } from './components/SplashScreen'
+import { CopiaPage } from './copia/CopiaPage'
+import { IncidenciasPage } from './incidencias/IncidenciasPage'
 import { RutaEditorPage } from './rutas/RutaEditorPage'
 import { RutasPage } from './rutas/RutasPage'
 
@@ -18,6 +20,8 @@ export default function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route element={<ProtectedRoute />}>
             <Route path="/" element={<RutasPage />} />
+            <Route path="/incidencias" element={<IncidenciasPage />} />
+            <Route path="/copia" element={<CopiaPage />} />
             <Route path="/ruta/nueva" element={<RutaEditorPage />} />
             <Route path="/ruta/:id" element={<ModoRutaPage />} />
             <Route path="/ruta/:id/editar" element={<RutaEditorPage />} />

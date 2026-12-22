@@ -1,5 +1,7 @@
-import { collection, deleteDoc, doc, getDoc, onSnapshot, query, serverTimestamp, setDoc, updateDoc, where, type DocumentReference, type Unsubscribe } from 'firebase/firestore'
+import { collection, deleteDoc, doc, getDocFromServer, getDocsFromServer, onSnapshot, query, serverTimestamp, setDoc, updateDoc, where, type DocumentReference, type Unsubscribe } from 'firebase/firestore'
 import { db } from '../firebase/config'
+import { dropCopy, saveOrQueue, settleOrQueue, type SaveResult } from '../firebase/pendingWrites'
+import { readDoc } from '../firebase/readDoc'
 import type { Parada, PuntoRastro, Ruta } from '../types'
 
 const rutasCollection = collection(db, 'rutas')
@@ -9,27 +11,48 @@ const rutasCollection = collection(db, 'rutas')
 // Sorted on the client: with a handful of routes it avoids needing a Firestore index.
 export function subscribeToRutas(
   ownerUid: string | null,
-  onData: (rutas: Ruta[]) => void,
+  onData: (rutas: Ruta[], fromCache: boolean) => void,
   onError: (error: unknown) => void,
 ): Unsubscribe {
   return onSnapshot(
     ownerUid ? query(rutasCollection, where('propietarioUid', '==', ownerUid)) : rutasCollection,
+    // Also told when a route saved without network finally reaches the server.
+    { includeMetadataChanges: true },
     (snapshot) => {
-      const rutas = snapshot.docs.map((d) => ({ ...(d.data() as Omit<Ruta, 'id'>), id: d.id }))
-      rutas.sort((a, b) => (b.actualizadaEn?.toMillis() ?? 0) - (a.actualizadaEn?.toMillis() ?? 0))
-      onData(rutas)
+      const rutas = snapshot.docs.map((d) => ({ ...(d.data() as Omit<Ruta, 'id'>), id: d.id, sinSubir: d.metadata.hasPendingWrites }))
+      // No date yet means just saved and not sent: those go first.
+      const time = (r: Ruta) => r.actualizadaEn?.toMillis() ?? Number.MAX_SAFE_INTEGER
+      rutas.sort((a, b) => time(b) - time(a))
+      onData(rutas, snapshot.metadata.fromCache)
     },
     onError,
   )
 }
 
-export function deleteRuta(id: string): Promise<void> {
-  return deleteDoc(doc(db, 'rutas', id))
+export async function deleteRuta(id: string): Promise<void> {
+  dropCopy('ruta', id)
+  await settleOrQueue(deleteDoc(doc(db, 'rutas', id)))
 }
 
 export async function getRuta(id: string): Promise<Ruta | null> {
-  const snapshot = await getDoc(doc(db, 'rutas', id))
+  const snapshot = await readDoc(doc(db, 'rutas', id))
   return snapshot.exists() ? { ...(snapshot.data() as Omit<Ruta, 'id'>), id: snapshot.id } : null
+}
+
+/** For the backup: straight from the server, never the possibly old copy on the phone. */
+export async function fetchRutas(ownerUid: string | null): Promise<Ruta[]> {
+  const snapshot = await getDocsFromServer(ownerUid ? query(rutasCollection, where('propietarioUid', '==', ownerUid)) : rutasCollection)
+  return snapshot.docs.map((d) => ({ ...(d.data() as Omit<Ruta, 'id'>), id: d.id }))
+}
+
+export async function isIdTaken(id: string): Promise<boolean> {
+  try {
+    return (await getDocFromServer(doc(db, 'rutas', id))).exists()
+  } catch (err) {
+    // The rules let anyone ask for a route that does not exist: a refusal means it is someone else's.
+    if ((err as { code?: string }).code === 'permission-denied') return true
+    throw err
+  }
 }
 
 // The id is generated before saving so that retrying a failed save rewrites the same
@@ -44,15 +67,23 @@ export function createRuta(
   propietarioUid: string,
   paradas: Parada[],
   rastro: PuntoRastro[],
-): Promise<void> {
-  return setDoc(ref, { nombre, propietarioUid, creadaEn: serverTimestamp(), actualizadaEn: serverTimestamp(), paradas, rastro })
+): Promise<SaveResult> {
+  return saveOrQueue({ kind: 'ruta', id: ref.id, base: null, data: { nombre, paradas, rastro } }, () =>
+    setDoc(ref, { nombre, propietarioUid, creadaEn: serverTimestamp(), actualizadaEn: serverTimestamp(), paradas, rastro }),
+  )
 }
 
-export function updateRuta(id: string, nombre: string, paradas: Parada[], rastro: PuntoRastro[]): Promise<void> {
-  return updateDoc(doc(db, 'rutas', id), { nombre, paradas, rastro, actualizadaEn: serverTimestamp() })
+/** `base`: when the route was last updated (ms), as it was loaded. */
+export function updateRuta(id: string, nombre: string, paradas: Parada[], rastro: PuntoRastro[], base: number | null): Promise<SaveResult> {
+  return saveOrQueue({ kind: 'ruta', id, base, data: { nombre, paradas, rastro } }, () =>
+    updateDoc(doc(db, 'rutas', id), { nombre, paradas, rastro, actualizadaEn: serverTimestamp() }),
+  )
 }
 
 // Route mode only touches the trail: stops and name stay as they were saved.
-export function updateRastro(id: string, rastro: PuntoRastro[]): Promise<void> {
-  return updateDoc(doc(db, 'rutas', id), { rastro, actualizadaEn: serverTimestamp() })
+export function updateRastro(ruta: Ruta, rastro: PuntoRastro[]): Promise<SaveResult> {
+  const { id, nombre, paradas } = ruta
+  return saveOrQueue({ kind: 'ruta', id, base: ruta.actualizadaEn?.toMillis() ?? null, data: { nombre, paradas, rastro } }, () =>
+    updateDoc(doc(db, 'rutas', id), { rastro, actualizadaEn: serverTimestamp() }),
+  )
 }

@@ -16,9 +16,8 @@ import { MAX_TRACK_POINTS, useTrackRecorder } from '../mapa/useTrackRecorder'
 import { useWakeLock } from '../modo-ruta/useWakeLock'
 import type { Parada, PuntoRastro } from '../types'
 import { clearDraft, saveDraft } from './draft'
-import { cleanParadas, createParada, MAX_STOP_NAME_LENGTH, renumber } from './paradasUtils'
+import { cleanParadas, createParada, MAX_STOP_NAME_LENGTH, MAX_STOP_NOTE_LENGTH, renumber } from './paradasUtils'
 import { createRuta, newRutaRef, updateRuta } from './rutasService'
-import { withTimeout } from './withTimeout'
 
 // Above this GPS accuracy radius (metres) the driver is warned before marking a stop.
 const MAX_GOOD_ACCURACY = 30
@@ -32,11 +31,13 @@ interface Props {
   initialNombre?: string
   initialParadas?: Parada[]
   initialRastro?: PuntoRastro[]
+  /** When the route was last updated (ms). */
+  base?: number | null
   /** The initial data is an unsaved draft: leaving without saving would lose it. */
   recovered?: boolean
 }
 
-export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], initialRastro = NO_TRACK, recovered = false }: Props) {
+export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], initialRastro = NO_TRACK, base = null, recovered = false }: Props) {
   const navigate = useNavigate()
   const { user } = useAuth()
   // Generated once, so a retried save rewrites the same document.
@@ -65,6 +66,8 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [focusedId, setFocusedId] = useState<string | null>(null)
   const [lastAddedId, setLastAddedId] = useState<string | null>(null)
+  /** The stop just added is having a note written. */
+  const [notingId, setNotingId] = useState<string | null>(null)
   const [focusTarget, setFocusTarget] = useState<FocusTarget | null>(null)
   const mapSectionRef = useRef<HTMLDivElement>(null)
   const [confirmLowAccuracy, setConfirmLowAccuracy] = useState(false)
@@ -149,8 +152,8 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
     if (p.id !== selectedId) focusStop(p)
   }
 
-  function renameStop(id: string, nombre: string) {
-    setParadas((prev) => prev.map((p) => (p.id === id ? { ...p, nombre } : p)))
+  function describeStop(id: string, change: Pick<Parada, 'nombre' | 'nota'>) {
+    setParadas((prev) => prev.map((p) => (p.id === id ? { ...p, ...change } : p)))
   }
 
   // Tapping a stop in the list shows it on the map. The map sits above the list, so it is also
@@ -222,10 +225,6 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
       setSaveError('Marca al menos una parada antes de guardar.')
       return
     }
-    if (!navigator.onLine) {
-      setSaveError('Sin conexión. Guardar requiere red: tus paradas siguen aquí, vuelve a pulsar Guardar cuando tengas cobertura.')
-      return
-    }
     if (!user) {
       setSaveError('La sesión ha caducado. Vuelve a iniciar sesión.')
       return
@@ -236,11 +235,9 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
     }
     setSaving(true)
     try {
-      await withTimeout(
-        rutaId
-          ? updateRuta(rutaId, cleanName, cleanParadas(paradas), recorder.points)
-          : createRuta(newRef, cleanName, user.uid, cleanParadas(paradas), recorder.points),
-      )
+      // Without network it also goes on: the route stays on the phone and the list says it is not sent yet.
+      if (rutaId) await updateRuta(rutaId, cleanName, cleanParadas(paradas), recorder.points, base)
+      else await createRuta(newRef, cleanName, user.uid, cleanParadas(paradas), recorder.points)
       if (!isEditing) clearDraft()
       navigate('/', { replace: true })
     } catch (err) {
@@ -401,7 +398,10 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
                         {p.orden}
                       </span>
                       {/* The number is already in the circle, so a custom name replaces the "Parada N" label. */}
-                      <span className="flex-1 min-w-0 text-label-lg break-words">{p.nombre?.trim() || `Parada ${p.orden}`}</span>
+                      <span className="flex-1 min-w-0 text-label-lg break-words">
+                        {p.nombre?.trim() || `Parada ${p.orden}`}
+                        {!isFocused && p.nota?.trim() && <span className="block text-label-sm font-normal text-on-surface-variant line-clamp-2">{p.nota}</span>}
+                      </span>
                     </button>
                     <button
                       type="button"
@@ -424,15 +424,26 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
                     </button>
                   </div>
                   {isFocused && (
-                    <input
-                      type="text"
-                      value={p.nombre ?? ''}
-                      onChange={(e) => renameStop(p.id, e.target.value)}
-                      maxLength={MAX_STOP_NAME_LENGTH}
-                      placeholder="Nombre (opcional), ej. bar Pepe"
-                      aria-label={`Nombre de la parada ${p.orden}`}
-                      className="field"
-                    />
+                    <>
+                      <input
+                        type="text"
+                        value={p.nombre ?? ''}
+                        onChange={(e) => describeStop(p.id, { nombre: e.target.value })}
+                        maxLength={MAX_STOP_NAME_LENGTH}
+                        placeholder="Nombre (opcional), ej. bar Pepe"
+                        aria-label={`Nombre de la parada ${p.orden}`}
+                        className="field"
+                      />
+                      <textarea
+                        rows={2}
+                        value={p.nota ?? ''}
+                        onChange={(e) => describeStop(p.id, { nota: e.target.value })}
+                        maxLength={MAX_STOP_NOTE_LENGTH}
+                        placeholder="Nota (opcional), ej. 2 cubos, portón verde"
+                        aria-label={`Nota de la parada ${p.orden}`}
+                        className="field"
+                      />
+                    </>
                   )}
                 </li>
               )
@@ -461,20 +472,44 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
                 Deshacer
               </button>
             </div>
-            <input
-              key={lastAdded.id}
-              type="text"
-              value={lastAdded.nombre ?? ''}
-              onChange={(e) => renameStop(lastAdded.id, e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') setLastAddedId(null)
-              }}
-              enterKeyHint="done"
-              maxLength={MAX_STOP_NAME_LENGTH}
-              placeholder="Nombre (opcional), ej. bar Pepe"
-              aria-label={`Nombre de la parada ${lastAdded.orden} recién añadida`}
-              className="field"
-            />
+            <div className="flex items-center gap-sm">
+              <input
+                key={lastAdded.id}
+                type="text"
+                value={lastAdded.nombre ?? ''}
+                onChange={(e) => describeStop(lastAdded.id, { nombre: e.target.value })}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') setLastAddedId(null)
+                }}
+                enterKeyHint="done"
+                maxLength={MAX_STOP_NAME_LENGTH}
+                placeholder="Nombre (opcional), ej. bar Pepe"
+                aria-label={`Nombre de la parada ${lastAdded.orden} recién añadida`}
+                className="field"
+              />
+              {notingId !== lastAdded.id && (
+                <button type="button" onClick={() => setNotingId(lastAdded.id)} className="min-h-12 px-md inline-flex items-center gap-xs text-label-lg text-primary shrink-0">
+                  <Icon name="sticky_note_2" className="text-[20px]" />
+                  Nota
+                </button>
+              )}
+            </div>
+            {notingId === lastAdded.id && (
+              <input
+                type="text"
+                autoFocus
+                value={lastAdded.nota ?? ''}
+                onChange={(e) => describeStop(lastAdded.id, { nota: e.target.value })}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') setLastAddedId(null)
+                }}
+                enterKeyHint="done"
+                maxLength={MAX_STOP_NOTE_LENGTH}
+                placeholder="Nota, ej. 2 cubos, portón verde"
+                aria-label={`Nota de la parada ${lastAdded.orden} recién añadida`}
+                className="field"
+              />
+            )}
           </div>
         ) : (
           lastDeleted && (

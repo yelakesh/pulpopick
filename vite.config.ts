@@ -58,7 +58,7 @@ export default defineConfig({
       },
       workbox: {
         // Only the app shell is cached (no offline maps, no Firestore data). mp3: recorded voice prompts.
-        globPatterns: ['**/*.{js,css,html,svg,png,woff,woff2,mp3}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,woff,woff2,mp3}'],
         // The icon font is large; raise the limit so the UI loads offline.
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         navigateFallback: '/index.html',

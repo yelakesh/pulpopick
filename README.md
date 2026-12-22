@@ -45,6 +45,6 @@ Si la subida falla por la ruta, revisa `server-dir` en el workflow. El valor cor
 - **iPhone (Safari):** Compartir > Añadir a pantalla de inicio.
 
 ### Notas
-- La interfaz carga sin conexión (service worker). Los mapas y los datos de rutas necesitan red; guardar sin red muestra un aviso.
+- La interfaz carga sin conexión (service worker). Las rutas ya vistas en el móvil también, y lo que se guarda sin red se sube al recuperarla con la app abierta. El fondo del mapa necesita red.
 - Las URLs llevan `#/` (por ejemplo `/#/ruta/nueva`): así no hace falta configurar redirecciones en el hosting.
 - El GPS del navegador solo funciona por HTTPS.

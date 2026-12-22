@@ -39,6 +39,29 @@ service cloud.firestore {
         // request.time: a creation retried after a lost connection writes the same document again.
         && (request.resource.data.creadaEn == resource.data.creadaEn || request.resource.data.creadaEn == request.time);
     }
+    // Records of what went wrong at a stop. The author sees, corrects and deletes theirs; the administrator only looks.
+    function incidenciaValida(i) {
+      return i.keys().hasOnly(['rutaId', 'rutaNombre', 'paradaId', 'paradaOrden', 'paradaNombre', 'tipo', 'nota', 'sinRecoger', 'autorUid', 'ocurridaEn', 'creadaEn'])
+        && i.autorUid == request.auth.uid
+        && i.rutaId is string && i.rutaId.size() <= 100
+        && i.rutaNombre is string && i.rutaNombre.size() <= 60
+        && i.paradaId is string && i.paradaId.size() <= 100
+        && i.paradaOrden is int
+        && i.get('paradaNombre', '') is string && i.get('paradaNombre', '').size() <= 60
+        && i.tipo in ['cubo-no-esta', 'calle-cortada', 'obstaculo', 'cubo-roto', 'otra']
+        && i.get('nota', '') is string && i.get('nota', '').size() <= 200
+        && i.sinRecoger is bool
+        // The phone's clock, which may be a little ahead.
+        && i.ocurridaEn is timestamp && i.ocurridaEn < request.time + duration.value(1, 'd')
+        && i.creadaEn == request.time;
+    }
+    match /incidencias/{incidenciaId} {
+      allow get: if autorizado() && (resource == null || resource.data.autorUid == request.auth.uid || admin());
+      allow list: if autorizado() && (resource.data.autorUid == request.auth.uid || admin());
+      allow create: if autorizado() && incidenciaValida(request.resource.data);
+      allow update: if autorizado() && resource.data.autorUid == request.auth.uid && incidenciaValida(request.resource.data);
+      allow delete: if autorizado() && resource.data.autorUid == request.auth.uid;
+    }
     // Each user reads their own document (greeting and role); the administrator also the others, to show
     // whose each route is. Who is allowed is still decided by hand in the console.
     match /usuariosPermitidos/{uid} {

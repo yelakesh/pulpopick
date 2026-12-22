@@ -1,6 +1,6 @@
 // Unsaved routes, trails and progress hold the places the truck visits, so they must not stay on the
 // phone for whoever uses it after logging out.
-const PREFIXES = ['borrador:', 'rastro:', 'progreso:']
+const PREFIXES = ['borrador:', 'rastro:', 'progreso:', 'saltadas:', 'pendiente:']
 
 export function clearDeviceData() {
   try {
