@@ -1,4 +1,4 @@
-import { collection, deleteDoc, doc, onSnapshot, query, serverTimestamp, setDoc, Timestamp, where, type Unsubscribe } from 'firebase/firestore'
+import { arrayUnion, collection, deleteDoc, doc, onSnapshot, query, serverTimestamp, setDoc, Timestamp, updateDoc, where, type Unsubscribe } from 'firebase/firestore'
 import { db } from '../firebase/config'
 import { dropCopy, saveOrQueue, settleOrQueue, type SaveResult } from '../firebase/pendingWrites'
 import type { Incidencia, NuevaIncidencia } from '../types'
@@ -26,6 +26,17 @@ export async function deleteIncidencia(id: string): Promise<void> {
   await settleOrQueue(deleteDoc(doc(incidenciasCollection, id)))
 }
 
+/** 'queued' when it will be sent later. Rejects if the server refuses any of them. */
+export function markAsRead(ids: string[], uid: string): Promise<SaveResult> {
+  // One by one and not in a batch: one deleted meanwhile on another phone must not stop the rest.
+  const writes = ids.map((id) =>
+    updateDoc(doc(incidenciasCollection, id), { leidaPor: arrayUnion(uid) }).catch((err: { code?: string }) => {
+      if (err.code !== 'not-found') throw err
+    }),
+  )
+  return settleOrQueue(Promise.all(writes).then(() => {}))
+}
+
 // Those of `autorUid`, or everyone's when null (administrator only), newest first. Sorted here because
 // filtering and sorting on the server would need an index created by hand.
 export function subscribeToIncidencias(
@@ -37,7 +48,12 @@ export function subscribeToIncidencias(
     autorUid ? query(incidenciasCollection, where('autorUid', '==', autorUid)) : incidenciasCollection,
     { includeMetadataChanges: true },
     (snapshot) => {
-      const incidencias = snapshot.docs.map((d) => ({ ...(d.data() as Omit<Incidencia, 'id'>), id: d.id, sinSubir: d.metadata.hasPendingWrites }))
+      const incidencias = snapshot.docs.map((d) => ({
+        ...(d.data() as Omit<Incidencia, 'id'>),
+        id: d.id, 
+        // Without its server date it has never been uploaded. A pending read mark does not count.
+        sinSubir: d.metadata.hasPendingWrites && d.data().creadaEn === null,
+      }))
       incidencias.sort((a, b) => b.ocurridaEn.toMillis() - a.ocurridaEn.toMillis())
       onData(incidencias, snapshot.metadata.fromCache)
     },

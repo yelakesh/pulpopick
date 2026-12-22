@@ -54,6 +54,8 @@ export interface NuevaIncidencia extends DatosIncidencia {
 export interface Incidencia extends DatosIncidencia {
   id: string
   ocurridaEn: Timestamp
+  /** Uids of who has marked it as read. Missing until somebody does. */
+  leidaPor?: string[]
   /** Not a stored field: true while it is only on this phone. */
   sinSubir?: boolean
 }

@@ -10,6 +10,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Icon } from '../components/Icon'
 import { AvisoButton } from '../avisos/AvisoButton'
 import { hasPendingAvisos } from '../avisos/avisos'
+import { isUnread, useIncidencias } from '../incidencias/useIncidencias'
 import { useOnline } from '../components/useOnline'
 import { useScreen } from '../components/useScreen'
 import { lastCopia } from '../copia/copia'
@@ -39,6 +40,7 @@ export function RutasPage() {
   // Which routes to ask for depends on the profile, so the list waits for it.
   const ownerFilter = profile === null ? undefined : profile.isAdmin ? null : uid
   const heading = useScreen('Rutas guardadas')
+  const unread = useIncidencias(profile).loaded?.incidencias.filter((i) => isUnread(i, uid)).length ?? 0
   const [toRestart, setToRestart] = useState<Ruta | null>(null)
   const online = useOnline()
   const [confirmLogOut, setConfirmLogOut] = useState<{ unsent: boolean } | null>(null)
@@ -155,9 +157,17 @@ export function RutasPage() {
         )}
 
         <nav aria-label="Más opciones" className="flex gap-sm">
-          <Link to="/incidencias" className="btn-secondary flex-1 px-sm">
-            <Icon name="report" className="text-[20px] shrink-0" />
+          <Link to="/incidencias" className={`btn-secondary relative flex-1 px-sm ${unread > 0 ? 'border-error' : ''}`}>
+            <Icon name="report" className={`text-[20px] shrink-0 ${unread > 0 ? 'text-error' : ''}`} />
             Incidencias
+            {unread > 0 && (
+              <>
+                <span aria-hidden="true" className="absolute -top-2 -right-1 min-w-7 h-7 px-xs rounded-full bg-error text-[#3b0608] border-2 border-surface inline-flex items-center justify-center text-[14px] leading-none font-bold tabular-nums">
+                  {unread > 9 ? '9+' : unread}
+                </span>
+                <span className="sr-only">, {unread} sin leer</span>
+              </>
+            )}
           </Link>
           <Link to="/copia" className="btn-secondary flex-1 px-sm">
             <Icon name="backup" className="text-[20px] shrink-0" />
