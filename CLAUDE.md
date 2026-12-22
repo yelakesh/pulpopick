@@ -183,6 +183,7 @@ Los tipos `Ruta` y `Parada` van en `src/types/` y se usan en todo el proyecto. N
 - Antes de dar algo por terminado: `npm run build` sin errores y `npm run lint` limpio.
 - Probar siempre el flujo completo en un móvil real (o en el modo móvil de las herramientas de desarrollo) con GPS simulado y, al menos una vez, en la calle.
 - Explicar el porqué de las decisiones de código no obvias en un comentario breve.
+- Al subir de versión (`package.json`), añadir sus mejoras arriba en `CHANGELOG.md`, en lenguaje para el usuario.
 - No añadir dependencias sin justificarlo en el mensaje del commit.
 
 ## 9. Despliegue
