@@ -26,9 +26,11 @@ service cloud.firestore {
         // request.time: a creation retried after a lost connection writes the same document again.
         && (request.resource.data.creadaEn == resource.data.creadaEn || request.resource.data.creadaEn == request.time);
     }
+    // Each user may read only their own document (the app greets them with its `nombre`).
+    // Who is allowed is still decided by hand in the console.
     match /usuariosPermitidos/{uid} {
-      allow read: if false;
-      allow write: if false;
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow list, write: if false;
     }
   }
 }

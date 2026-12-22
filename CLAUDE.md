@@ -107,7 +107,8 @@ service cloud.firestore {
       allow read, write: if autorizado();
     }
     match /usuariosPermitidos/{uid} {
-      allow read: if false;
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow list: if false;
       allow write: if false;
     }
   }
@@ -115,7 +116,7 @@ service cloud.firestore {
 ```
 
 - Las cuentas se crean a mano en la consola de Firebase. No hay pantalla de registro.
-- No registrar datos personales fuera de email y coordenadas de paradas.
+- No registrar datos personales fuera de email, coordenadas de paradas y el nombre de pila para el saludo (campo `nombre` en `usuariosPermitidos/{uid}`).
 
 ## 6. Comportamiento y criterios de aceptación
 

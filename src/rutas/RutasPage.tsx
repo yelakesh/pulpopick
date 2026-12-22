@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/authContext'
+import { useUserName } from '../auth/useUserName'
 import { firestoreErrorMessage } from '../firebase/errors'
 import emblem from '../assets/logo-emblem.webp'
 import headerPhoto from '../assets/photo-prohibido.webp'
@@ -17,6 +18,7 @@ import { deleteRuta, subscribeToRutas } from './rutasService'
 export function RutasPage() {
   const { logOut } = useAuth()
   const navigate = useNavigate()
+  const userName = useUserName()
   const heading = useScreen('Rutas guardadas')
   const [toRestart, setToRestart] = useState<Ruta | null>(null)
   const [confirmLogOut, setConfirmLogOut] = useState(false)
@@ -81,9 +83,10 @@ export function RutasPage() {
             </button>
           </div>
           <div className="flex flex-col gap-xs">
-            <h1 ref={heading} tabIndex={-1} className="text-[30px] leading-[36px] tracking-tight text-balance">Rutas guardadas</h1>
+            <h1 ref={heading} tabIndex={-1} className="text-[30px] leading-[36px] tracking-tight text-balance">{userName ? `Hola, ${userName}` : 'Rutas guardadas'}</h1>
             {rutas && rutas.length > 0 && (
               <p className="text-body-md text-on-surface-variant tabular-nums">
+                {userName && 'Tienes '}
                 {rutas.length} {rutas.length === 1 ? 'ruta' : 'rutas'} y {totalStops} {totalStops === 1 ? 'parada' : 'paradas'} en total
               </p>
             )}
