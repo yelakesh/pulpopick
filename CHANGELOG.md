@@ -1,6 +1,11 @@
 # Historial de versiones de PulpoPick
 
-La versión más reciente va arriba. El número que muestra la app sale de `package.json`.
+La versión más reciente va arriba. El número que muestra la app sale de `package.json`, y la pantalla de novedades, de este archivo: solo entiende líneas `##`, `###` y `-`, con negritas.
+
+## 1.2 (22 de diciembre de 2026)
+
+### Nuevo
+- **Novedades:** al tocar el número de versión, al final de la lista de rutas, se ve qué ha cambiado en cada una.
 
 ## 1.1 (22 de diciembre de 2026)
 
@@ -15,7 +20,7 @@ La versión más reciente va arriba. El número que muestra la app sale de `pack
 - El progreso distingue las paradas hechas de las que quedan sin recoger.
 
 ### Seguridad
-- Reglas nuevas de Firestore para las incidencias: nadie puede modificar ni borrar las de otro, tampoco el administrador.
+- Nadie puede modificar ni borrar las incidencias de otro, tampoco el administrador.
 
 ## 1.0 (22 de diciembre de 2026)
 

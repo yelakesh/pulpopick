@@ -6,6 +6,7 @@ import { ModoRutaPage } from './modo-ruta/ModoRutaPage'
 import { SplashScreen } from './components/SplashScreen'
 import { CopiaPage } from './copia/CopiaPage'
 import { IncidenciasPage } from './incidencias/IncidenciasPage'
+import { NovedadesPage } from './novedades/NovedadesPage'
 import { RutaEditorPage } from './rutas/RutaEditorPage'
 import { RutasPage } from './rutas/RutasPage'
 
@@ -21,6 +22,7 @@ export default function App() {
           <Route element={<ProtectedRoute />}>
             <Route path="/" element={<RutasPage />} />
             <Route path="/incidencias" element={<IncidenciasPage />} />
+            <Route path="/novedades" element={<NovedadesPage />} />
             <Route path="/copia" element={<CopiaPage />} />
             <Route path="/ruta/nueva" element={<RutaEditorPage />} />
             <Route path="/ruta/:id" element={<ModoRutaPage />} />

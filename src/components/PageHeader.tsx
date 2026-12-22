@@ -1,9 +1,14 @@
+import { useLayoutEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { Icon } from './Icon'
 import { useScreen } from './useScreen'
 
 export function PageHeader({ title }: { title: string }) {
   const heading = useScreen(title)
+  // The page keeps the scroll of the previous one, and these are opened from far down the list.
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0)
+  }, [])
   return (
     <header className="sticky top-0 z-10 bg-surface border-b border-outline-variant px-lg py-sm flex items-center gap-sm">
       <Link
