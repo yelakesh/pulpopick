@@ -7,6 +7,7 @@ import { Icon } from '../components/Icon'
 import { saveErrorMessage } from '../firebase/errors'
 import { IncidenciaSheet, type IncidenciaForm } from '../incidencias/IncidenciaSheet'
 import { createIncidencia, deleteIncidencia } from '../incidencias/incidenciasService'
+import { useLeaveGuard } from '../components/useLeaveGuard'
 import { useScreen } from '../components/useScreen'
 import { formatDistance, trailLength } from '../mapa/geo'
 import { gpsProblemMessage } from '../mapa/gpsMessages'
@@ -20,7 +21,7 @@ import type { Parada, PuntoRastro, Ruta } from '../types'
 import type { TurnKind } from './guidance'
 import { RouteMarkers } from './RouteMarkers'
 import { useNavigation } from './useNavigation'
-import { useRouteProgress } from './useRouteProgress'
+import { clearProgress, loadRun, touchProgress, trailKey, useRouteProgress } from './useRouteProgress'
 import { useVoice } from './useVoice'
 import { useWakeLock } from './useWakeLock'
 
@@ -49,7 +50,38 @@ export function ModoRutaPage() {
     )
   }
   if (!ruta) return <p className="p-xl text-on-surface-variant" role="status">Cargando ruta…</p>
-  return <RouteRunner ruta={ruta} />
+  return <RouteStart key={ruta.id} ruta={ruta} />
+}
+
+const whenFormat = new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+
+// Asked here and not in the list: the phone can also reopen the app straight on this screen.
+function RouteStart({ ruta }: { ruta: Ruta }) {
+  const navigate = useNavigate()
+  const [run] = useState(() => loadRun(ruta))
+  const [decided, setDecided] = useState(!run.stale)
+
+  if (decided) return <RouteRunner ruta={ruta} />
+  return (
+    <ConfirmDialog
+      tone="primary"
+      title={`Dejaste ${ruta.nombre} a medias`}
+      message={`${run.date ? `Fue el ${whenFormat.format(run.date)}, con` : 'Tenía'} ${run.done} de ${ruta.paradas.length} paradas hechas. Si hoy la haces entera, empieza de cero.`}
+      confirmLabel="Empezar de cero"
+      discardLabel="Seguir donde la dejé"
+      discardIsSafe
+      onDiscard={() => {
+        touchProgress(ruta.id)
+        setDecided(true)
+      }}
+      cancelLabel="Volver a las rutas"
+      onConfirm={() => {
+        clearProgress(ruta.id)
+        setDecided(true)
+      }}
+      onCancel={() => navigate('/')}
+    />
+  )
 }
 
 function RouteRunner({ ruta }: { ruta: Ruta }) {
@@ -77,7 +109,6 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
   }, [])
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
-  const [confirmLeave, setConfirmLeave] = useState(false)
   // Stops to choose from, fixed on opening: the GPS may finish one while the driver is typing.
   const [incidentFor, setIncidentFor] = useState<Parada[] | null>(null)
   const [incidentNotice, setIncidentNotice] = useState(false)
@@ -85,9 +116,8 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
   // Stops are always walked in creation order.
   const paradas = useMemo(() => [...ruta.paradas].sort((a, b) => a.orden - b.orden), [ruta.paradas])
   const validDone = doneIds.filter((d) => paradas.some((p) => p.id === d))
-  const next = paradas.find((p) => !validDone.includes(p.id)) ?? null
   const total = paradas.length
-  const completed = total > 0 && next === null
+  const completed = total > 0 && validDone.length === total
   const skippedIds = validDone.filter((d) => skipped[d])
   const collected = validDone.length - skippedIds.length
 
@@ -95,8 +125,12 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
   // route without one is recorded, kept on this device until saved.
   const guide = ruta.rastro ?? NO_TRACK
   const hasGuide = guide.length >= 2
-  const storageKey = `rastro:${ruta.id}`
+  const storageKey = trailKey(ruta.id)
   const recorder = useTrackRecorder(NO_TRACK, hasGuide ? undefined : storageKey)
+  useEffect(() => {
+    // A run is dated from its start when it is being recorded, even before the first stop.
+    if (!hasGuide && !completed) touchProgress(ruta.id)
+  }, [hasGuide, completed, ruta.id])
   useEffect(() => {
     // Leftover of older versions, which recorded on every run.
     if (!hasGuide) return
@@ -108,7 +142,8 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
   }, [hasGuide, storageKey])
 
   const nav = useNavigation({ guide, paradas, doneIds: validDone, onDone: markDone, say })
-  const { position, status } = useGeolocation((fix) => {
+  const { next, passed } = nav
+  const { position, status, retry } = useGeolocation((fix) => {
     if (completed) return
     if (!hasGuide) recorder.add(fix)
     nav.onFix(fix)
@@ -116,13 +151,14 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
   const distance = nav.distanceFrom(position)
   const problem = gpsProblemMessage(status)
 
-  const [startedPending] = useState(next !== null)
+  const [startedPending] = useState(!completed)
   useEffect(() => {
     if (startedPending) say('inicio')
   }, [say, startedPending])
 
   const hasNewTrail = !hasGuide && recorder.points.length >= 2
   const shownTrail = hasGuide ? guide : recorder.points
+  const guard = useLeaveGuard(hasNewTrail)
 
   function undo() {
     const undone = undoLast()
@@ -134,8 +170,9 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
     }
   }
 
-  function openIncident() {
+  function openIncident(parada?: Parada) {
     setIncidentNotice(false)
+    if (parada) return setIncidentFor([parada])
     // A stop already marked as not collected has its incident.
     setIncidentFor([next, lastDone && !skipped[lastDone.id] ? lastDone : null].filter((p) => p !== null))
   }
@@ -179,20 +216,22 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
     }
   }
 
+  // From the dialog it goes on to wherever the driver was going; from the panel, to the list.
+  function leave() {
+    guard.allow()
+    if (guard.asking) guard.leave()
+    else navigate('/')
+  }
+
   async function saveAndLeave() {
-    if (await saveTrail()) navigate('/')
+    if (await saveTrail()) leave()
     // Close the dialog on failure so the error below it is visible.
-    else setConfirmLeave(false)
+    else guard.stay()
   }
 
   function leaveWithoutSaving() {
     recorder.clear()
-    navigate('/')
-  }
-
-  function goBack() {
-    if (hasNewTrail) setConfirmLeave(true)
-    else navigate('/')
+    leave()
   }
 
   const lastDone = paradas.find((p) => p.id === validDone[validDone.length - 1]) ?? null
@@ -226,7 +265,7 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
         attribution={false}
         className="absolute inset-0"
       >
-        <TrackLine points={shownTrail} />
+        <TrackLine points={shownTrail} driven={completed ? 0 : nav.drivenIndex} />
         <RouteMarkers paradas={paradas} doneIds={validDone} skippedIds={skippedIds} nextId={next?.id ?? null} />
       </MapView>
 
@@ -236,7 +275,7 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
             <div className="flex items-center gap-sm min-w-0">
               <button
                 type="button"
-                onClick={goBack}
+                onClick={() => navigate('/')}
                 aria-label="Volver a las rutas"
                 className="w-12 h-12 rounded-full bg-surface-container-low border border-outline inline-flex items-center justify-center shrink-0"
               >
@@ -332,6 +371,7 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
               <span>{problem}</span>
             </div>
           )}
+          {status === 'denied' && <button type="button" onClick={retry} className="btn-secondary w-full">Reintentar</button>}
 
           {recorder.limitReached && (
             <div role="alert" className="alert">
@@ -381,9 +421,9 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
                 <>
                   <button type="button" onClick={saveAndLeave} disabled={saving} className="btn-primary min-h-14 disabled:opacity-60">
                     <Icon name="save" className="text-[22px]" />
-                    {saving ? 'Guardando…' : 'Guardar rastro y volver'}
+                    {saving ? 'Guardando…' : 'Guardar recorrido y volver'}
                   </button>
-                  <button type="button" onClick={leaveWithoutSaving} disabled={saving} className="btn-secondary w-full">Volver sin guardar el rastro</button>
+                  <button type="button" onClick={leaveWithoutSaving} disabled={saving} className="btn-secondary w-full">Volver sin guardar el recorrido</button>
                 </>
               ) : (
                 <Link to="/" className="btn-primary">Volver a las rutas</Link>
@@ -401,7 +441,7 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
                 Repetir ruta
               </button>
               {lastDone && !skipped[lastDone.id] && (
-                <button type="button" onClick={openIncident} className="btn-secondary w-full">
+                <button type="button" onClick={() => openIncident()} className="btn-secondary w-full">
                   <Icon name="report" className="text-[20px]" />
                   Incidencia en la última parada
                 </button>
@@ -409,9 +449,32 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
             </>
           )}
 
+          {passed.length > 0 && (
+            <div className="rounded-md border border-error px-md py-sm flex flex-col gap-xs">
+              <p role="status" className="flex items-center gap-sm text-label-lg">
+                <Icon name="wrong_location" className="text-[24px] text-error shrink-0" />
+                <span className="line-clamp-2 min-w-0 break-words">
+                  Sin marcar: {passed[0].nombre?.trim() || `Parada ${passed[0].orden}`}
+                  {passed.length > 1 && ` y ${passed.length - 1} más`}
+                </span>
+              </p>
+              <div className="flex gap-sm">
+                <button type="button" onClick={() => nav.manualDone(passed[0].id)} className="btn-secondary flex-1 px-sm">
+                  <Icon name="check_circle" className="text-[22px] shrink-0" />
+                  Hecha
+                </button>
+                <button type="button" onClick={() => openIncident(passed[0])} className="btn-secondary flex-1 px-sm">
+                  <Icon name="report" className="text-[22px] shrink-0" />
+                  Incidencia
+                </button>
+              </div>
+            </div>
+          )}
+
           {next && (
             <>
-              {doneRow}
+              {/* One notice at a time: with a missed stop, the space is for it. */}
+              {passed.length === 0 && doneRow}
               <div className="flex items-center gap-md">
                 <span className="w-14 h-14 rounded-full bg-primary text-on-primary flex items-center justify-center text-[24px] font-bold tabular-nums shrink-0" aria-hidden="true">
                   {next.orden}
@@ -426,7 +489,7 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
                     {distance !== null ? formatDistance(distance) : problem ? 'Sin GPS' : 'Buscando GPS…'}
                   </p>
                 </div>
-                <button type="button" onClick={openIncident} className="self-start min-w-14 min-h-14 px-sm rounded-md bg-surface-container-high border border-outline flex flex-col items-center justify-center text-label-sm shrink-0">
+                <button type="button" onClick={() => openIncident()} className="self-start min-w-14 min-h-14 px-sm rounded-md bg-surface-container-high border border-outline flex flex-col items-center justify-center text-label-sm shrink-0">
                   <Icon name="report" className="text-[24px]" />
                   Incidencia
                 </button>
@@ -461,23 +524,30 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
       </div>
 
       {incidentFor && <IncidenciaSheet paradas={incidentFor} onSave={saveIncident} onCancel={() => setIncidentFor(null)} />}
-      {confirmLeave && (
+      {guard.asking && !completed && (
         <ConfirmDialog
-          title="¿Guardar el rastro grabado?"
-          message={
-            completed
-              ? `Has grabado ${recorder.points.length.toLocaleString('es-ES')} puntos. Este rastro te guiará la próxima vez.`
-              : `Quedan ${total - validDone.length} paradas. Este rastro será la guía de la ruta: si lo guardas ahora, estará incompleta y para rehacerla tendrás que grabarla desde Editar ruta.`
-          }
+          tone="primary"
+          title="¿Salir a mitad de la ruta?"
+          message={`Quedan ${total - validDone.length} paradas. Lo grabado se queda en este móvil y, al volver, sigues donde estabas. Fuera de esta pantalla no se graba.`}
+          confirmLabel="Salir y seguir después"
+          cancelLabel="Seguir en la ruta"
+          onConfirm={leave}
+          onCancel={guard.stay}
+        />
+      )}
+      {guard.asking && completed && (
+        <ConfirmDialog
+          title="¿Guardar el recorrido grabado?"
+          message={`Has grabado ${formatDistance(trailLength(recorder.points))}. Te guiará la próxima vez.`}
           confirmLabel="Guardar y salir"
           tone="primary"
           busy={saving}
           busyLabel="Guardando…"
           discardLabel="Salir sin guardar"
           onDiscard={leaveWithoutSaving}
-          cancelLabel="Seguir en la ruta"
+          cancelLabel="Quedarme aquí"
           onConfirm={saveAndLeave}
-          onCancel={() => setConfirmLeave(false)}
+          onCancel={guard.stay}
         />
       )}
     </div>

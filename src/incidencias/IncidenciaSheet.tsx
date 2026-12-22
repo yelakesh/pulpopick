@@ -50,7 +50,7 @@ export function IncidenciaSheet({ paradas, onSave, onCancel }: Props) {
   }
 
   return (
-    <Sheet labelledBy="incident-title" initialFocus={heading} busy={saving} onCancel={onCancel}>
+    <Sheet labelledBy="incident-title" initialFocus={heading} busy={saving} keepOnBackdrop={nota.trim() !== ''} onCancel={onCancel}>
       <h2 ref={heading} id="incident-title" tabIndex={-1} className="text-title-lg break-words">
         {paradas.length > 1 ? 'Incidencia' : `Incidencia en ${parada.nombre?.trim() || `la parada ${parada.orden}`}`}
       </h2>
@@ -73,22 +73,25 @@ export function IncidenciaSheet({ paradas, onSave, onCancel }: Props) {
 
       <fieldset className="flex flex-col gap-sm">
         <legend className="text-label-lg pb-sm">¿Qué ha pasado?</legend>
-        {(Object.keys(TIPOS) as TipoIncidencia[]).map((t) => (
-          <label key={t} className={CHOICE}>
-            <input
-              type="radio"
-              name="tipo"
-              checked={tipo === t}
-              onChange={() => {
-                setTipo(t)
-                setError(null)
-              }}
-              className="sr-only"
-            />
-            <Icon name={TIPOS[t].icon} className="text-[24px] shrink-0" />
-            {TIPOS[t].label}
-          </label>
-        ))}
+        {/* Two columns, so the save buttons fit on the screen without scrolling. */}
+        <div className="grid grid-cols-2 gap-sm">
+          {(Object.keys(TIPOS) as TipoIncidencia[]).map((t) => (
+            <label key={t} className={CHOICE}>
+              <input
+                type="radio"
+                name="tipo"
+                checked={tipo === t}
+                onChange={() => {
+                  setTipo(t)
+                  setError(null)
+                }}
+                className="sr-only"
+              />
+              <Icon name={TIPOS[t].icon} className="text-[24px] shrink-0" />
+              <span className="min-w-0 break-words">{TIPOS[t].label}</span>
+            </label>
+          ))}
+        </div>
       </fieldset>
 
       <div className="flex flex-col gap-xs">

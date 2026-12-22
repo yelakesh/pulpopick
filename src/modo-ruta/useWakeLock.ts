@@ -23,7 +23,10 @@ export function useWakeLock(enabled: boolean): WakeLockStatus {
         }
         sentinel = lock
         setStatus('active')
-        lock.addEventListener('release', () => setStatus('off'))
+        // Released with the page in view: the phone did it (low battery), and the screen may go off.
+        lock.addEventListener('release', () => {
+          if (!cancelled) setStatus(document.visibilityState === 'visible' ? 'failed' : 'off')
+        })
       } catch {
         // Refused, e.g. in battery saving mode.
         if (!cancelled && document.visibilityState === 'visible') setStatus('failed')

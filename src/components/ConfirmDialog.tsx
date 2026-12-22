@@ -14,11 +14,13 @@ interface Props {
   /** Optional extra action between confirm and cancel (e.g. leave without saving). */
   discardLabel?: string
   onDiscard?: () => void
+  /** The extra action loses nothing, so it is not shown as a warning. */
+  discardIsSafe?: boolean
   onConfirm: () => void
   onCancel: () => void
 }
 
-export function ConfirmDialog({ title, message, confirmLabel, tone = 'danger', busy, busyLabel = 'Espera…', cancelLabel = 'Cancelar', discardLabel, onDiscard, onConfirm, onCancel }: Props) {
+export function ConfirmDialog({ title, message, confirmLabel, tone = 'danger', busy, busyLabel = 'Espera…', cancelLabel = 'Cancelar', discardLabel, onDiscard, discardIsSafe, onConfirm, onCancel }: Props) {
   const safeButton = useRef<HTMLButtonElement>(null)
 
   return (
@@ -41,7 +43,7 @@ export function ConfirmDialog({ title, message, confirmLabel, tone = 'danger', b
           {busy ? busyLabel : confirmLabel}
         </button>
         {discardLabel && onDiscard && (
-          <button type="button" onClick={onDiscard} disabled={busy} className="btn-secondary w-full text-error">{discardLabel}</button>
+          <button type="button" onClick={onDiscard} disabled={busy} className={`btn-secondary w-full ${discardIsSafe ? '' : 'text-error'}`}>{discardLabel}</button>
         )}
         <button ref={tone === 'danger' ? safeButton : undefined} type="button" onClick={onCancel} disabled={busy} className="btn-secondary w-full">{cancelLabel}</button>
       </div>

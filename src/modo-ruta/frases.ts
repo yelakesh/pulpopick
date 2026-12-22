@@ -14,6 +14,7 @@ export const FRASES = {
   'ultima-parada': 'Es la última parada',
   llegada: 'Has llegado a la parada',
   'parada-hecha': 'Parada hecha',
+  'parada-sin-marcar': 'Has pasado una parada sin marcar',
   'fuera-ruta': 'Te has salido de la ruta',
   'vuelta-ruta': 'Has vuelto a la ruta',
   'ruta-completada': 'Ruta completada. Buen trabajo',

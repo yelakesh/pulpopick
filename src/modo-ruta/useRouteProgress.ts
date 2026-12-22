@@ -1,9 +1,76 @@
 import { useRef, useState } from 'react'
+import type { Ruta } from '../types'
 
 const key = (rutaId: string) => `progreso:${rutaId}`
 // Stops left without collecting: they also count as passed (they are in the list above), and each one
 // points to the incident that explains why.
 const skippedKey = (rutaId: string) => `saltadas:${rutaId}`
+
+// When the run was last touched (ms), to tell today's from one left half done another day.
+const dateKey = (rutaId: string) => `progreso-fecha:${rutaId}`
+/** Trail recorded in route mode and not saved yet. */
+export const trailKey = (rutaId: string) => `rastro:${rutaId}`
+
+const STALE_MS = 12 * 60 * 60 * 1000
+
+export function touchProgress(rutaId: string) {
+  try {
+    localStorage.setItem(dateKey(rutaId), String(Date.now()))
+  } catch {
+    // Storage blocked: there is no saved progress to date either.
+  }
+}
+
+function loadDate(rutaId: string): number | null {
+  try {
+    return Number(localStorage.getItem(dateKey(rutaId))) || null
+  } catch {
+    return null
+  }
+}
+
+function hasStoredTrail(rutaId: string): boolean {
+  try {
+    return localStorage.getItem(trailKey(rutaId)) !== null
+  } catch {
+    return false
+  }
+}
+
+export interface RunState {
+  /** Stops passed, including the ones left without collecting. */
+  done: number
+  skipped: number
+  /** Started and not finished. */
+  halfDone: boolean
+  finished: boolean
+  /** The first run recorded a trail that is only on this phone. */
+  unsavedTrail: boolean
+  /** Last activity (ms), null when unknown. */
+  date: number | null
+  /** Half done, but so long ago that it is probably another day's. */
+  stale: boolean
+}
+
+/** What this phone remembers of the last run of a route. */
+export function loadRun(ruta: Ruta, now = Date.now()): RunState {
+  const doneIds = loadProgress(ruta.id)
+  const skippedIds = loadSkipped(ruta.id)
+  const passed = ruta.paradas.filter((p) => doneIds.includes(p.id))
+  const finished = passed.length > 0 && passed.length === ruta.paradas.length
+  const unsavedTrail = (ruta.rastro?.length ?? 0) < 2 && hasStoredTrail(ruta.id)
+  const halfDone = !finished && ruta.paradas.length > 0 && (passed.length > 0 || unsavedTrail)
+  const date = loadDate(ruta.id)
+  return {
+    done: passed.length,
+    skipped: passed.filter((p) => skippedIds[p.id]).length,
+    halfDone,
+    finished,
+    unsavedTrail,
+    date,
+    stale: halfDone && (date === null || now - date > STALE_MS),
+  }
+}
 
 export function loadSkipped(rutaId: string): Record<string, string> {
   try {
@@ -24,10 +91,13 @@ export function loadProgress(rutaId: string): string[] {
   }
 }
 
+/** Forgets the run, with its unsaved trail: a new one must not be added to the end of the old one. */
 export function clearProgress(rutaId: string) {
   try {
     localStorage.removeItem(key(rutaId))
     localStorage.removeItem(skippedKey(rutaId))
+    localStorage.removeItem(dateKey(rutaId))
+    localStorage.removeItem(trailKey(rutaId))
   } catch {
     // Storage blocked: there was no saved progress either.
   }
@@ -67,7 +137,9 @@ export function useRouteProgress(rutaId: string) {
 
   function markDone(ids: string[]) {
     const added = ids.filter((id) => !latest.current.includes(id))
-    if (added.length > 0) persist([...latest.current, ...added])
+    if (added.length === 0) return
+    persist([...latest.current, ...added])
+    touchProgress(rutaId)
   }
 
   return {

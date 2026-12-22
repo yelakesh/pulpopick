@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Icon } from '../components/Icon'
 import { RutaEditor } from './RutaEditor'
+import type { Ruta } from '../types'
 import { clearDraft, loadDraft } from './draft'
 import { useRuta } from './useRuta'
 
@@ -14,7 +15,7 @@ function NewRoute() {
 
   if (!draft || choice === 'discard') return <RutaEditor />
   if (choice === 'recover') {
-    return <RutaEditor initialNombre={draft.nombre} initialParadas={draft.paradas} initialRastro={draft.rastro} recovered />
+    return <RutaEditor initialNombre={draft.nombre} initialParadas={draft.paradas} initialRastro={draft.rastro} recovered recoveredTrack />
   }
   const count = draft.paradas.length
   return (
@@ -26,6 +27,40 @@ function NewRoute() {
       discardLabel="Descartarla y empezar otra"
       onDiscard={() => {
         clearDraft()
+        setChoice('discard')
+      }}
+      cancelLabel="Volver a las rutas"
+      onConfirm={() => setChoice('recover')}
+      onCancel={() => navigate('/')}
+    />
+  )
+}
+
+// The same for the changes of an existing route, for example after a reload or Android's back button.
+function ExistingRoute({ ruta }: { ruta: Ruta }) {
+  const navigate = useNavigate()
+  const base = ruta.actualizadaEn?.toMillis() ?? null
+  const [draft] = useState(() => loadDraft(ruta.id))
+  const [choice, setChoice] = useState<'recover' | 'discard' | null>(null)
+  const saved = { rutaId: ruta.id, base }
+
+  if (!draft || choice === 'discard') return <RutaEditor {...saved} initialNombre={ruta.nombre} initialParadas={ruta.paradas} initialRastro={ruta.rastro} />
+  if (choice === 'recover') {
+    return <RutaEditor {...saved} initialNombre={draft.nombre} initialParadas={draft.paradas} initialRastro={draft.rastro ?? ruta.rastro} recovered recoveredTrack={draft.rastro !== undefined} />
+  }
+  return (
+    <ConfirmDialog
+      tone="primary"
+      title={`Tienes cambios sin guardar en ${ruta.nombre}`}
+      message={
+        draft.base === base
+          ? '¿Quieres seguir con ellos?'
+          : 'La ruta se ha guardado de nuevo después de esos cambios. Si los recuperas y guardas, sustituirán a la versión actual.'
+      }
+      confirmLabel="Recuperar los cambios"
+      discardLabel="Descartarlos"
+      onDiscard={() => {
+        clearDraft(ruta.id)
         setChoice('discard')
       }}
       cancelLabel="Volver a las rutas"
@@ -55,5 +90,5 @@ export function RutaEditorPage() {
   }
   if (!ruta) return <p className="p-xl text-on-surface-variant" role="status">Cargando ruta…</p>
 
-  return <RutaEditor key={ruta.id} rutaId={ruta.id} initialNombre={ruta.nombre} initialParadas={ruta.paradas} initialRastro={ruta.rastro} base={ruta.actualizadaEn?.toMillis() ?? null} />
+  return <ExistingRoute key={ruta.id} ruta={ruta} />
 }

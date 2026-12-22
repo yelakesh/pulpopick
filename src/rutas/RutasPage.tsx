@@ -13,11 +13,12 @@ import { useOnline } from '../components/useOnline'
 import { useScreen } from '../components/useScreen'
 import { lastCopia } from '../copia/copia'
 import { hasUnsentData } from '../firebase/pendingWrites'
-import { clearProgress } from '../modo-ruta/useRouteProgress'
+import { clearProgress, loadRun } from '../modo-ruta/useRouteProgress'
 import type { Ruta } from '../types'
 import { RutaCard } from './RutaCard'
 import { SubidasFallidas } from './SubidasFallidas'
 import { clearDeviceData } from './deviceData'
+import { clearDraft } from './draft'
 import { deleteRuta, subscribeToRutas } from './rutasService'
 import { useOwnerNames } from './useOwnerNames'
 
@@ -69,6 +70,9 @@ export function RutasPage() {
     setDeleting(true)
     try {
       await deleteRuta(toDelete.id)
+      // Places visited must not stay on the phone without their route.
+      clearProgress(toDelete.id)
+      clearDraft(toDelete.id)
       setToDelete(null)
     } catch (err) {
       setError(firestoreErrorMessage(err))
@@ -83,6 +87,8 @@ export function RutasPage() {
   const unsent = rutas?.filter((r) => r.sinSubir).length ?? 0
   // An empty copy on the phone is not proof that there are no routes.
   const unknown = rutas === null || (rutas.length === 0 && fromCache)
+  // What the driver was doing comes first.
+  const sorted = rutas && [...rutas].sort((a, b) => Number(loadRun(b).halfDone) - Number(loadRun(a).halfDone))
   const totalStops = rutas?.reduce((sum, r) => sum + r.paradas.length, 0) ?? 0
 
   return (
@@ -164,10 +170,10 @@ export function RutasPage() {
           <p className="text-on-surface-variant" role="status">{online ? 'Cargando rutas…' : 'Las rutas se verán cuando haya cobertura.'}</p>
         )}
 
-        {rutas && rutas.length > 0 && (
+        {sorted && sorted.length > 0 && (
           <>
             <div className="grid grid-cols-1 gap-md">
-              {rutas.map((ruta) => (
+              {sorted.map((ruta) => (
                 <RutaCard
                   key={ruta.id}
                   ruta={ruta}
@@ -229,7 +235,7 @@ export function RutasPage() {
       {toRestart && (
         <ConfirmDialog
           title={`¿Empezar ${toRestart.nombre} de cero?`}
-          message="Las paradas que ya has marcado como hechas volverán a estar pendientes."
+          message={`Las paradas que ya has marcado como hechas volverán a estar pendientes.${loadRun(toRestart).unsavedTrail ? ' También se borrará lo que llevas grabado del recorrido.' : ''}`}
           confirmLabel="Empezar de cero"
           onConfirm={() => {
             clearProgress(toRestart.id)

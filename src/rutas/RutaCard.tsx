@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import type { Ruta } from '../types'
 import { Icon } from '../components/Icon'
-import { clearProgress, loadProgress, loadSkipped } from '../modo-ruta/useRouteProgress'
+import { clearProgress, loadRun } from '../modo-ruta/useRouteProgress'
 
 const dateFormat = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
@@ -15,11 +15,7 @@ interface Props {
 
 export function RutaCard({ ruta, owner, onDelete, onRestart }: Props) {
   const total = ruta.paradas.length
-  const doneIds = loadProgress(ruta.id)
-  const done = ruta.paradas.filter((p) => doneIds.includes(p.id)).length
-  const skippedIds = loadSkipped(ruta.id)
-  const skipped = ruta.paradas.filter((p) => doneIds.includes(p.id) && skippedIds[p.id]).length
-  const halfDone = done > 0 && done < total
+  const { done, skipped, halfDone, finished, unsavedTrail } = loadRun(ruta)
   const hasGuide = (ruta.rastro?.length ?? 0) >= 2
   const updated = ruta.actualizadaEn ? dateFormat.format(ruta.actualizadaEn.toDate()) : 'Guardando…'
 
@@ -50,14 +46,15 @@ export function RutaCard({ ruta, owner, onDelete, onRestart }: Props) {
         ) : (
           <Link
             to={`/ruta/${ruta.id}`}
-            // A finished route starts again instead of opening on "Ruta completada".
+            // A finished route starts again instead of opening on "Ruta completada", unless that is
+            // where the trail it recorded is still waiting to be saved.
             onClick={() => {
-              if (done === total) clearProgress(ruta.id)
+              if (finished && !unsavedTrail) clearProgress(ruta.id)
             }}
             className="btn-primary flex-1 px-md"
           >
-            <Icon name="navigation" className="text-[20px] shrink-0" />
-            {halfDone ? 'Continuar ruta' : 'Iniciar ruta'}
+            <Icon name={finished && unsavedTrail ? 'save' : 'navigation'} className="text-[20px] shrink-0" />
+            {halfDone ? 'Continuar ruta' : finished && unsavedTrail ? 'Guardar recorrido' : 'Iniciar ruta'}
           </Link>
         )}
         <div className="flex items-center gap-sm">

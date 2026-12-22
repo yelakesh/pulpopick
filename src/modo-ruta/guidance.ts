@@ -196,15 +196,36 @@ export function placeStops(track: Track, stops: LatLng[]): (number | null)[] {
   return result.reverse()
 }
 
-function pointAt(track: Track, along: number): LatLng {
-  const { points, cum } = track
+/**
+ * Where a new stop goes in the list so that the order follows the trail; at the end when it is too far
+ * from it. On a street driven twice the closest pass wins, which can be the wrong one.
+ */
+export function insertionIndex(points: PuntoRastro[], stops: LatLng[], added: LatLng): number {
+  const track = buildTrack(points)
+  if (!track) return stops.length
+  const [first, ...rest] = approaches(track, added)
+  if (!first) return stops.length
+  const { along } = rest.reduce((best, h) => (h.offset < best.offset ? h : best), first)
+  const index = placeStops(track, stops).findIndex((at) => at !== null && at > along)
+  return index === -1 ? stops.length : index
+}
+
+/** Index of the last trail point already driven. */
+export function pointIndexAt(track: Track, along: number): number {
   let lo = 0
-  let hi = cum.length - 1
+  let hi = track.cum.length - 1
   while (hi - lo > 1) {
     const mid = (lo + hi) >> 1
-    if (cum[mid] <= along) lo = mid
+    if (track.cum[mid] <= along) lo = mid
     else hi = mid
   }
+  return lo
+}
+
+function pointAt(track: Track, along: number): LatLng {
+  const { points, cum } = track
+  const lo = pointIndexAt(track, along)
+  const hi = lo + 1
   const span = cum[hi] - cum[lo]
   const t = span === 0 ? 0 : (along - cum[lo]) / span
   return { lat: points[lo].lat + t * (points[hi].lat - points[lo].lat), lng: points[lo].lng + t * (points[hi].lng - points[lo].lng) }

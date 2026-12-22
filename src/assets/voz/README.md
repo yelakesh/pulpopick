@@ -18,6 +18,7 @@ Usa solo tu voz o la de alguien que haya dado permiso. Los nombres de las parada
 | `ultima-parada.mp3` | Es la última parada |
 | `llegada.mp3` | Has llegado a la parada |
 | `parada-hecha.mp3` | Parada hecha |
+| `parada-sin-marcar.mp3` | Has pasado una parada sin marcar |
 | `fuera-ruta.mp3` | Te has salido de la ruta |
 | `vuelta-ruta.mp3` | Has vuelto a la ruta |
 | `ruta-completada.mp3` | Ruta completada. Buen trabajo |

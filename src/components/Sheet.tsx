@@ -7,13 +7,15 @@ interface Props {
   /** Gets the focus on opening: the harmless option, so a stray Enter never does anything. */
   initialFocus: RefObject<HTMLElement | null>
   busy?: boolean
+  /** Something has been written: a tap outside must not throw it away. */
+  keepOnBackdrop?: boolean
   onCancel: () => void
   children: ReactNode
 }
 
 // Bottom sheet, consistent with the thumb-zone panels of the design. A native modal dialog is drawn
 // above everything whatever its z-index, keeps the focus inside and closes with Escape or Android's back.
-export function Sheet({ labelledBy, describedBy, initialFocus, busy, onCancel, children }: Props) {
+export function Sheet({ labelledBy, describedBy, initialFocus, busy, keepOnBackdrop, onCancel, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
 
   // Layout effect: its cleanup runs while the dialog is still in the page, so close() can give the
@@ -36,7 +38,7 @@ export function Sheet({ labelledBy, describedBy, initialFocus, busy, onCancel, c
       }}
       onClick={(e) => {
         // Only the backdrop: clicks on the content have another target.
-        if (e.target === e.currentTarget && !busy) onCancel()
+        if (e.target === e.currentTarget && !busy && !keepOnBackdrop) onCancel()
       }}
       className="fixed inset-x-0 bottom-0 top-auto mx-auto w-full max-w-[430px] max-h-dvh overflow-y-auto bg-surface-container-low text-on-surface border-t border-outline rounded-t-lg backdrop:bg-black/70"
     >
