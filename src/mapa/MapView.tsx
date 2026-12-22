@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
-import { Circle, CircleMarker, MapContainer, TileLayer, useMap } from 'react-leaflet'
+import { Circle, CircleMarker, MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet'
+import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import type { GpsPosition } from './useGeolocation'
 
@@ -29,17 +30,54 @@ function Recenter({ position, recenterKey, autoCenter }: { position: GpsPosition
   return null
 }
 
+// The bottom panel hides more map than the top one, so the truck is kept above the centre.
+const FOLLOW_OFFSET_PX = 70
+
+// Keeps the truck in view while driving, until the driver drags the map.
+function Follow({ position, active, onDrag }: { position: GpsPosition | null; active: boolean; onDrag: () => void }) {
+  const map = useMap()
+  const placed = useRef(false)
+  useMapEvents({ dragstart: onDrag })
+
+  useEffect(() => {
+    if (!active) {
+      // Following again starts from a street-level zoom.
+      placed.current = false
+      return
+    }
+    if (!position) return
+    // After the first time the driver's own zoom is respected.
+    const zoom = placed.current ? map.getZoom() : Math.max(map.getZoom(), 17)
+    const target = map.unproject(map.project([position.lat, position.lng], zoom).add([0, FOLLOW_OFFSET_PX]), zoom)
+    map.setView(target, zoom, { animate: placed.current })
+    placed.current = true
+  }, [map, position, active])
+
+  return null
+}
+
+function headingIcon(heading: number): L.DivIcon {
+  return L.divIcon({
+    className: '',
+    html: `<svg width="44" height="44" viewBox="0 0 44 44" style="display:block;transform:rotate(${Math.round(heading)}deg)"><path d="M22 4 36 38 22 30 8 38Z" fill="#2b8cff" stroke="#ffffff" stroke-width="3" stroke-linejoin="round"/></svg>`,
+    iconSize: [44, 44],
+    iconAnchor: [22, 22],
+  })
+}
+
 interface Props {
   position: GpsPosition | null
-  recenterKey: number
+  recenterKey?: number
   className?: string
   /** Centre on the first GPS fix. Turn off when the map is framed on existing stops. */
   autoCenter?: boolean
+  /** Live follow mode (route mode). `onDrag` runs when the driver moves the map. */
+  follow?: { active: boolean; onDrag: () => void }
   /** Extra layers (stop markers, click handlers…). */
   children?: ReactNode
 }
 
-export function MapView({ position, recenterKey, className = 'absolute inset-0', autoCenter = true, children }: Props) {
+export function MapView({ position, recenterKey = 0, className = 'absolute inset-0', autoCenter = true, follow, children }: Props) {
   return (
     <MapContainer center={DEFAULT_CENTER} zoom={6} zoomControl={false} className={`${className} z-0`} style={{ background: '#152230' }}>
       <TileLayer
@@ -55,14 +93,22 @@ export function MapView({ position, recenterKey, className = 'absolute inset-0',
             radius={position.accuracy}
             pathOptions={{ color: '#2b8cff', weight: 1, fillColor: '#2b8cff', fillOpacity: 0.15 }}
           />
-          <CircleMarker
-            center={[position.lat, position.lng]}
-            radius={9}
-            pathOptions={{ color: '#ffffff', weight: 3, fillColor: '#2b8cff', fillOpacity: 1 }}
-          />
+          {position.heading === null ? (
+            <CircleMarker
+              center={[position.lat, position.lng]}
+              radius={9}
+              pathOptions={{ color: '#ffffff', weight: 3, fillColor: '#2b8cff', fillOpacity: 1 }}
+            />
+          ) : (
+            <Marker position={[position.lat, position.lng]} icon={headingIcon(position.heading)} interactive={false} zIndexOffset={2000} />
+          )}
         </>
       )}
-      <Recenter position={position} recenterKey={recenterKey} autoCenter={autoCenter} />
+      {follow ? (
+        <Follow position={position} {...follow} />
+      ) : (
+        <Recenter position={position} recenterKey={recenterKey} autoCenter={autoCenter} />
+      )}
       {children}
     </MapContainer>
   )

@@ -5,6 +5,10 @@ export interface GpsPosition {
   lng: number
   /** Accuracy radius in metres. */
   accuracy: number
+  /** Driving direction in degrees from north. Kept while stopped; null until known. */
+  heading: number | null
+  /** Metres per second, null when the device does not report it. */
+  speed: number | null
 }
 
 export type GpsStatus = 'searching' | 'ready' | 'denied' | 'unavailable' | 'unsupported'
@@ -17,6 +21,7 @@ export function useGeolocation(onPosition?: (position: GpsPosition) => void): { 
   const [position, setPosition] = useState<GpsPosition | null>(null)
   const [status, setStatus] = useState<GpsStatus>(supported ? 'searching' : 'unsupported')
   const handler = useRef(onPosition)
+  const lastHeading = useRef<number | null>(null)
 
   useEffect(() => {
     handler.current = onPosition
@@ -26,7 +31,10 @@ export function useGeolocation(onPosition?: (position: GpsPosition) => void): { 
     if (!supported) return
     const id = navigator.geolocation.watchPosition(
       (pos) => {
-        const next = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy }
+        const { latitude, longitude, accuracy, heading, speed } = pos.coords
+        // Below walking pace the reported direction is random (or NaN), so the last good one stays.
+        if (heading !== null && !Number.isNaN(heading) && (speed ?? 0) > 1) lastHeading.current = heading
+        const next: GpsPosition = { lat: latitude, lng: longitude, accuracy, heading: lastHeading.current, speed }
         setPosition(next)
         setStatus('ready')
         handler.current?.(next)

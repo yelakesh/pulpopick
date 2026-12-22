@@ -6,6 +6,8 @@ import type { GpsPosition } from './useGeolocation'
 // Recording rules (CLAUDE.md §2 and §6).
 export const MIN_POINT_DISTANCE_M = 10
 export const MAX_POINT_ACCURACY_M = 30
+/** Slower than this (m/s) the truck is stopped and any movement is GPS drift. */
+const MIN_SPEED = 0.5
 export const MAX_TRACK_POINTS = 10000
 
 // ~0.1 m of precision is plenty and keeps each point small: 10,000 points must fit in the
@@ -48,7 +50,8 @@ export function useTrackRecorder(initial: PuntoRastro[], storageKey?: string) {
       return
     }
     const last = current[current.length - 1]
-    // With a poor fix the position drifts while the truck is stopped, so it must move further to count.
+    if (last && position.speed !== null && position.speed < MIN_SPEED) return
+    // With a poor fix the position drifts more, so it must move further to count.
     const minDistance = Math.max(MIN_POINT_DISTANCE_M, position.accuracy / 2)
     if (last && distanceMeters(last.lat, last.lng, position.lat, position.lng) < minDistance) return
 

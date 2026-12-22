@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 const key = (rutaId: string) => `progreso:${rutaId}`
 
@@ -17,8 +17,11 @@ function load(rutaId: string): string[] {
 // It survives an accidental reload while driving.
 export function useRouteProgress(rutaId: string) {
   const [doneIds, setDoneIds] = useState<string[]>(() => load(rutaId))
+  // Stops can be completed by the GPS between two renders, so changes build on the latest list.
+  const latest = useRef(doneIds)
 
   function persist(next: string[]) {
+    latest.current = next
     setDoneIds(next)
     try {
       if (next.length === 0) localStorage.removeItem(key(rutaId))
@@ -30,8 +33,16 @@ export function useRouteProgress(rutaId: string) {
 
   return {
     doneIds,
-    markDone: (id: string) => persist(doneIds.includes(id) ? doneIds : [...doneIds, id]),
-    undoLast: () => persist(doneIds.slice(0, -1)),
+    markDone: (ids: string[]) => {
+      const added = ids.filter((id) => !latest.current.includes(id))
+      if (added.length > 0) persist([...latest.current, ...added])
+    },
+    /** Returns the id of the stop that is pending again. */
+    undoLast: (): string | null => {
+      const last = latest.current[latest.current.length - 1] ?? null
+      persist(latest.current.slice(0, -1))
+      return last
+    },
     reset: () => persist([]),
   }
 }

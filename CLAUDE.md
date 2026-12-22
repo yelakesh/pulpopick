@@ -24,7 +24,9 @@ Aplicación web instalable (PWA) para que un conductor de camión de recogida de
 - Marcar una parada como hecha. Al completar todas, mostrar "Ruta completada".
 - Mantener la pantalla encendida durante el modo ruta (Wake Lock API).
 - Instalable en pantalla de inicio (Android y iPhone).
-- Grabación del rastro GPS mientras la ruta está en modo grabación o en modo ruta. Se guarda un punto solo si está a 10 m o más del anterior (o a la mitad del radio de precisión, si es mayor) y con precisión menor de 30 m.
+- Modo ruta guiado: sigue el rastro guardado, con avisos de voz de giros y paradas, y detecta la llegada a cada parada.
+- Botón "Abrir en Maps" hacia la siguiente parada.
+- Grabación del rastro GPS en el editor, o en modo ruta solo si la ruta aún no tiene rastro. No se guardan puntos con el camión parado. Se guarda un punto solo si está a 10 m o más del anterior (o a la mitad del radio de precisión, si es mayor) y con precisión menor de 30 m.
 - Dibujar el rastro grabado como línea continua, diferenciada de las marcas de parada.
 
 ### Fuera del MVP (no implementar sin pedirlo)
@@ -33,8 +35,6 @@ Aplicación web instalable (PWA) para que un conductor de camión de recogida de
 - Mapas offline.
 - Reordenar paradas con arrastre.
 - Notas por parada (se añadirán después).
-- Detección automática de llegada (se añadirá después).
-- Botón "navegar en Google Maps/Waze" (se añadirá después).
 - Panel de administración, estadísticas o exportaciones.
 - Cálculo de la ruta por calles con un servicio externo (OSRM, OpenRouteService u otro). Se valorará después, como decisión abierta.
 
@@ -122,10 +122,12 @@ service cloud.firestore {
 - El GPS pide permiso la primera vez. Si se deniega, mostrar un mensaje claro y ofrecer marcar tocando el mapa.
 - Precisión: mostrar el radio de precisión del GPS. Si es mayor de 30 m, avisar antes de marcar.
 - Modo ruta: la siguiente parada se resalta en un color distinto. Al marcarla como hecha, pasa a la siguiente automáticamente.
-- Umbral de llegada: pendiente de decisión. Por ahora solo marcado manual. No implementar detección automática.
+- Llegada: se avisa a 25 m o menos (con precisión menor de 30 m) y la parada se da por hecha al alejarse más de 40 m. Se puede deshacer y sigue existiendo el botón manual.
+- Fuera de ruta: aviso a más de 40 m del rastro en 3 lecturas seguidas. No se recalcula la ruta: para eso está el botón de Maps.
+- Voz: cada frase usa `src/assets/voz/<id>.mp3` si existe y, si no, la voz del móvil. Los nombres de las paradas los lee siempre la voz del móvil.
 - Sin conexión: la app debe cargar su interfaz (service worker). Guardar sin conexión no está en el MVP, así que mostrar aviso si no hay red al guardar.
 - Errores de red o de Firestore: mensaje visible, nunca fallo silencioso. No perder las paradas ya marcadas en memoria si falla un guardado.
-- Rastro GPS: se graba desde que se inicia la ruta hasta que se guarda o se cierra. Si la ruta supera 10.000 puntos, la grabación se detiene y se avisa al usuario. Las paradas se guardan igualmente.
+- Rastro GPS: el rastro guardado es la guía y el modo ruta no lo sustituye; para cambiarlo se graba de nuevo en el editor. Si la ruta no tiene rastro, se graba desde que se inicia hasta que se guarda o se cierra. Si la ruta supera 10.000 puntos, la grabación se detiene y se avisa al usuario. Las paradas se guardan igualmente.
 - El rastro se muestra como línea continua y no sustituye a las marcas de parada.
 
 ## 7. Estructura de carpetas
@@ -136,7 +138,7 @@ src/
   firebase/      inicialización y acceso a Firestore
   rutas/         listado, creación, edición y borrado de rutas
   mapa/          componentes Leaflet, marcadores, posición en vivo
-  modo-ruta/     seguimiento de paradas y Wake Lock
+  modo-ruta/     guiado, llegada automática, voz y Wake Lock
   components/    componentes genéricos
   types/         tipos compartidos (Ruta, Parada)
 public/          iconos PWA y favicon
@@ -165,7 +167,6 @@ Los tipos `Ruta` y `Parada` van en `src/types/` y se usan en todo el proyecto. N
 Preguntar al usuario antes de implementar cualquiera de estas:
 
 - ¿El orden de las paradas es siempre el de creación o hay que poder reordenarlas? (Por defecto: orden de creación.)
-- ¿Umbral de llegada automática? (Por defecto: no implementar.)
 - ¿Las rutas son privadas por usuario o compartidas entre los dos? (Por defecto: compartidas, todas visibles para los usuarios permitidos.)
 - Si la app se vende más adelante: licencia, propiedad del código y mantenimiento se decidirán fuera de este repositorio.
 - ¿Hace falta calcular la ruta por calles entre paradas con un servicio externo? (Por defecto: no. Solo se dibuja el rastro grabado.)

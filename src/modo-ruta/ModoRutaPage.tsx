@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Icon } from '../components/Icon'
 import { saveErrorMessage } from '../firebase/errors'
-import { distanceMeters, formatDistance } from '../mapa/geo'
+import { formatDistance } from '../mapa/geo'
 import { gpsProblemMessage } from '../mapa/gpsMessages'
 import { MapView } from '../mapa/MapView'
 import { TrackLine } from '../mapa/TrackLine'
@@ -12,10 +12,22 @@ import { MAX_TRACK_POINTS, useTrackRecorder } from '../mapa/useTrackRecorder'
 import { updateRastro } from '../rutas/rutasService'
 import { useRuta } from '../rutas/useRuta'
 import { withTimeout } from '../rutas/withTimeout'
-import type { Ruta } from '../types'
+import type { PuntoRastro, Ruta } from '../types'
+import type { TurnKind } from './guidance'
 import { RouteMarkers } from './RouteMarkers'
+import { useNavigation } from './useNavigation'
 import { useRouteProgress } from './useRouteProgress'
+import { useVoice } from './useVoice'
 import { useWakeLock } from './useWakeLock'
+
+// Stable reference, so the guidance is not recalculated on every render.
+const NO_TRACK: PuntoRastro[] = []
+
+const TURN_VIEW: Record<TurnKind, { icon: string; label: string }> = {
+  left: { icon: 'turn_left', label: 'Gira a la izquierda' },
+  right: { icon: 'turn_right', label: 'Gira a la derecha' },
+  uturn: { icon: 'u_turn_left', label: 'Cambia de sentido' },
+}
 
 export function ModoRutaPage() {
   const { id } = useParams()
@@ -40,7 +52,9 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
   const navigate = useNavigate()
   const wakeLock = useWakeLock()
   const { doneIds, markDone, undoLast, reset } = useRouteProgress(ruta.id)
-  const [recenterKey, setRecenterKey] = useState(0)
+  const voice = useVoice()
+  const { say } = voice
+  const [following, setFollowing] = useState(true)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [confirmLeave, setConfirmLeave] = useState(false)
@@ -52,17 +66,43 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
   const total = paradas.length
   const completed = total > 0 && next === null
 
-  // Every run records a new trail (kept on this device until saved) that replaces the saved one.
-  const recorder = useTrackRecorder([], `rastro:${ruta.id}`)
+  // The saved trail is the guide and is never replaced here (that is done in the editor). Only a
+  // route without one is recorded, kept on this device until saved.
+  const guide = ruta.rastro ?? NO_TRACK
+  const hasGuide = guide.length >= 2
+  const storageKey = `rastro:${ruta.id}`
+  const recorder = useTrackRecorder(NO_TRACK, hasGuide ? undefined : storageKey)
+  useEffect(() => {
+    // Leftover of older versions, which recorded on every run.
+    if (!hasGuide) return
+    try {
+      localStorage.removeItem(storageKey)
+    } catch {
+      // Storage blocked: nothing was kept there either.
+    }
+  }, [hasGuide, storageKey])
+
+  const nav = useNavigation({ guide, paradas, doneIds: validDone, onDone: markDone, say })
   const { position, status } = useGeolocation((fix) => {
-    if (!completed) recorder.add(fix)
+    if (completed) return
+    if (!hasGuide) recorder.add(fix)
+    nav.onFix(fix)
   })
-  const distance = next && position ? distanceMeters(position.lat, position.lng, next.lat, next.lng) : null
+  const distance = nav.distanceFrom(position)
   const problem = gpsProblemMessage(status)
 
-  const hasNewTrail = recorder.points.length > 0
-  // Until the first point is recorded, show the trail saved by the previous run.
-  const shownTrail = hasNewTrail ? recorder.points : (ruta.rastro ?? [])
+  const [startedPending] = useState(next !== null)
+  useEffect(() => {
+    if (startedPending) say('inicio')
+  }, [say, startedPending])
+
+  const hasNewTrail = !hasGuide && recorder.points.length >= 2
+  const shownTrail = hasGuide ? guide : recorder.points
+
+  function undo() {
+    const id = undoLast()
+    if (id) nav.undone(id)
+  }
 
   // Resolves true when saved. On failure the points stay in memory and on the device.
   async function saveTrail(): Promise<boolean> {
@@ -96,8 +136,7 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
   }
 
   function goBack() {
-    // A trail of one point is not worth asking about.
-    if (recorder.points.length >= 2) setConfirmLeave(true)
+    if (hasNewTrail) setConfirmLeave(true)
     else navigate('/')
   }
 
@@ -106,7 +145,7 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
 
   return (
     <div className="fixed inset-0 bg-surface">
-      <MapView position={position} recenterKey={recenterKey} className="absolute inset-0">
+      <MapView position={position} follow={{ active: following, onDrag: () => setFollowing(false) }} className="absolute inset-0">
         <TrackLine points={shownTrail} />
         <RouteMarkers paradas={paradas} doneIds={validDone} nextId={next?.id ?? null} />
       </MapView>
@@ -125,19 +164,31 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
               </button>
               <h1 className="font-title text-title-md truncate">{ruta.nombre}</h1>
             </div>
-            {wakeLock.status !== 'unsupported' && (
+            <div className="flex items-center gap-sm shrink-0">
               <button
                 type="button"
-                onClick={wakeLock.toggle}
-                aria-pressed={wakeLock.status === 'active'}
-                className={`shrink-0 min-h-12 inline-flex items-center gap-xs px-md rounded-full border border-outline-variant text-label-sm ${
-                  wakeLock.status === 'active' ? 'bg-secondary-container text-on-surface' : 'bg-surface-container-high'
-                }`}
+                onClick={voice.toggleMuted}
+                aria-pressed={!voice.muted}
+                aria-label={voice.muted ? 'Activar la voz' : 'Silenciar la voz'}
+                className={`w-12 h-12 inline-flex items-center justify-center rounded-full border border-outline-variant ${voice.muted ? 'bg-surface-container-high text-on-surface-variant' : 'bg-secondary-container text-on-surface'}`}
               >
-                <Icon name="screen_lock_portrait" className="text-[16px]" />
-                {wakeLabel}
+                <Icon name={voice.muted ? 'volume_off' : 'volume_up'} className="text-[22px]" />
               </button>
-            )}
+              {wakeLock.status !== 'unsupported' && (
+                <button
+                  type="button"
+                  onClick={wakeLock.toggle}
+                  aria-pressed={wakeLock.status === 'active'}
+                  aria-label={wakeLabel}
+                  title={wakeLabel}
+                  className={`w-12 h-12 inline-flex items-center justify-center rounded-full border border-outline-variant ${
+                    wakeLock.status === 'active' ? 'bg-secondary-container text-on-surface' : 'bg-surface-container-high text-on-surface-variant'
+                  }`}
+                >
+                  <Icon name={wakeLock.status === 'active' ? 'light_mode' : 'bedtime'} className="text-[22px]" />
+                </button>
+              )}
+            </div>
           </div>
           <div className="flex items-center gap-md">
             <span className="font-mono text-[14px] tabular-nums whitespace-nowrap">
@@ -149,16 +200,45 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
             <span className="text-label-sm text-on-surface-variant tabular-nums whitespace-nowrap">{total - validDone.length} restantes</span>
           </div>
         </div>
+
+        {!completed && nav.turn && (
+          <div className="mt-sm bg-primary text-on-primary rounded-md px-md py-sm flex items-center gap-md">
+            <Icon name={TURN_VIEW[nav.turn.kind].icon} className="text-[40px]" />
+            <div className="min-w-0">
+              <p className="font-mono text-mono-lg tabular-nums">{formatDistance(nav.turn.distance)}</p>
+              <p className="text-label-lg">{TURN_VIEW[nav.turn.kind].label}</p>
+            </div>
+          </div>
+        )}
+        {!completed && nav.offRoute && (
+          <div role="alert" className="alert mt-sm">
+            <Icon name="wrong_location" className="text-[22px] shrink-0" />
+            <span>Te has salido de la ruta. Vuelve a la línea azul o abre Maps.</span>
+          </div>
+        )}
+        {!completed && nav.hasGuide && !nav.started && position && (
+          <div role="status" className="mt-sm bg-surface-lowest/95 border border-outline-variant rounded-md px-md py-sm flex items-center gap-sm text-label-sm">
+            <Icon name="route" className="text-[22px] text-primary shrink-0" />
+            <span>Ve hasta la línea azul para empezar el guiado. Maps te puede llevar.</span>
+          </div>
+        )}
+        {!completed && voice.blocked && (
+          <button type="button" onClick={voice.unlock} className="btn-secondary w-full mt-sm">
+            <Icon name="volume_up" className="text-[22px]" />
+            Activar voz
+          </button>
+        )}
       </div>
 
       <div className="absolute bottom-0 inset-x-0 z-[1000] max-w-[430px] mx-auto flex flex-col gap-sm">
         <div className="self-end pr-md flex flex-col gap-sm">
           <button
             type="button"
-            onClick={() => setRecenterKey((k) => k + 1)}
+            onClick={() => setFollowing(true)}
             disabled={!position}
-            aria-label="Centrar mapa en mi posición"
-            className="w-12 h-12 rounded-full bg-surface-lowest border border-outline-variant inline-flex items-center justify-center disabled:opacity-50"
+            aria-label="Centrar mapa en mi posición y seguirme"
+            aria-pressed={following}
+            className={`w-12 h-12 rounded-full bg-surface-lowest border inline-flex items-center justify-center disabled:opacity-50 ${following ? 'border-primary text-primary' : 'border-outline-variant'}`}
           >
             <Icon name="my_location" className="text-[22px]" />
           </button>
@@ -184,7 +264,7 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
               <span>{saveError}</span>
             </div>
           )}
-          {!completed && total > 0 && !recorder.limitReached && (
+          {!hasGuide && !completed && total > 0 && !recorder.limitReached && (
             <p className="inline-flex items-center gap-xs text-label-sm text-on-surface-variant tabular-nums" role="status">
               <Icon name="fiber_manual_record" className="text-[14px] text-error" />
               Grabando rastro · {recorder.points.length.toLocaleString('es-ES')} puntos
@@ -217,6 +297,7 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
                 type="button"
                 onClick={() => {
                   recorder.clear()
+                  nav.restart()
                   reset()
                 }}
                 className="btn-secondary w-full"
@@ -243,16 +324,27 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
                   <span className="font-mono text-mono-lg text-primary tabular-nums">{distance === null ? '—' : formatDistance(distance)}</span>
                 </div>
               </div>
-              <button type="button" onClick={() => markDone(next.id)} className="btn-primary min-h-14">
+              <button type="button" onClick={() => nav.manualDone(next.id)} className="btn-primary min-h-14">
                 <Icon name="check_circle" className="text-[24px]" />
                 Parada hecha
               </button>
-              {validDone.length > 0 && (
-                <button type="button" onClick={undoLast} className="btn-secondary w-full">
-                  <Icon name="undo" className="text-[20px]" />
-                  Deshacer última
-                </button>
-              )}
+              <div className="flex gap-sm">
+                {validDone.length > 0 && (
+                  <button type="button" onClick={undo} className="btn-secondary flex-1 px-md">
+                    <Icon name="undo" className="text-[20px]" />
+                    Deshacer
+                  </button>
+                )}
+                <a
+                  href={`https://www.google.com/maps/dir/?api=1&destination=${next.lat},${next.lng}&travelmode=driving&dir_action=navigate`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn-secondary flex-1 px-md"
+                >
+                  <Icon name="map" className="text-[20px]" />
+                  Abrir en Maps
+                </a>
+              </div>
             </>
           )}
         </section>
@@ -261,7 +353,11 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
       {confirmLeave && (
         <ConfirmDialog
           title="¿Guardar el rastro grabado?"
-          message={`Has grabado ${recorder.points.length.toLocaleString('es-ES')} puntos. Si lo guardas, sustituye al rastro anterior de esta ruta.`}
+          message={
+            completed
+              ? `Has grabado ${recorder.points.length.toLocaleString('es-ES')} puntos. Este rastro te guiará la próxima vez.`
+              : `Quedan ${total - validDone.length} paradas. Este rastro será la guía de la ruta: si lo guardas ahora, estará incompleta y para rehacerla tendrás que grabarla desde Editar ruta.`
+          }
           confirmLabel="Guardar y salir"
           busy={saving}
           discardLabel="Salir sin guardar"
