@@ -11,6 +11,7 @@ import { useScreen } from '../components/useScreen'
 import { clearProgress } from '../modo-ruta/useRouteProgress'
 import type { Ruta } from '../types'
 import { RutaCard } from './RutaCard'
+import { clearDeviceData } from './deviceData'
 import { deleteRuta, subscribeToRutas } from './rutasService'
 
 export function RutasPage() {
@@ -134,9 +135,12 @@ export function RutasPage() {
       {confirmLogOut && (
         <ConfirmDialog
           title="¿Cerrar sesión?"
-          message="Para volver a entrar necesitarás el correo y la contraseña."
+          message="Se borrarán de este móvil el progreso y las rutas sin guardar. Las rutas guardadas no se tocan."
           confirmLabel="Cerrar sesión"
-          onConfirm={() => void logOut()}
+          onConfirm={() => {
+            clearDeviceData()
+            void logOut()
+          }}
           onCancel={() => setConfirmLogOut(false)}
         />
       )}

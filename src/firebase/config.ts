@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app'
-import { getAuth } from 'firebase/auth'
+import { browserLocalPersistence, browserSessionPersistence, indexedDBLocalPersistence, initializeAuth } from 'firebase/auth'
 import { getFirestore } from 'firebase/firestore'
 
 // Credentials come from .env.local (VITE_FIREBASE_*), never from the code.
@@ -18,5 +18,7 @@ export const isFirebaseConfigured = Boolean(firebaseConfig.apiKey && firebaseCon
 // key so the UI can load and show a clear "missing configuration" message instead.
 const app = initializeApp(isFirebaseConfigured ? firebaseConfig : { apiKey: 'missing', projectId: 'missing' })
 
-export const auth = getAuth(app)
+// Same persistence as getAuth(), but without its popup support, which loads a remote Google script on
+// phones. The app only uses email and password, and the CSP (vite.config.ts) allows no remote scripts.
+export const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence] })
 export const db = getFirestore(app)

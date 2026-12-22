@@ -5,8 +5,26 @@ service cloud.firestore {
       return request.auth != null
         && exists(/databases/$(database)/documents/usuariosPermitidos/$(request.auth.uid));
     }
+    // Only the known fields, with the right type and within the limits of the app.
+    function rutaValida(r) {
+      return r.keys().hasOnly(['nombre', 'propietarioUid', 'creadaEn', 'actualizadaEn', 'paradas', 'rastro'])
+        && r.nombre is string && r.nombre.size() > 0 && r.nombre.size() <= 60
+        && r.paradas is list && r.paradas.size() <= 1000
+        && r.get('rastro', []) is list && r.get('rastro', []).size() <= 10000
+        && r.actualizadaEn == request.time;
+    }
     match /rutas/{rutaId} {
-      allow read, write: if autorizado();
+      allow read, delete: if autorizado();
+      allow create: if autorizado()
+        && rutaValida(request.resource.data)
+        && request.resource.data.propietarioUid == request.auth.uid
+        && request.resource.data.creadaEn == request.time;
+      // Routes are shared, but nobody can change who created one.
+      allow update: if autorizado()
+        && rutaValida(request.resource.data)
+        && request.resource.data.propietarioUid == resource.data.propietarioUid
+        // request.time: a creation retried after a lost connection writes the same document again.
+        && (request.resource.data.creadaEn == resource.data.creadaEn || request.resource.data.creadaEn == request.time);
     }
     match /usuariosPermitidos/{uid} {
       allow read: if false;

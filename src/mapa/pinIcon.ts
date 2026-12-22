@@ -14,12 +14,12 @@ interface Pin {
 }
 
 // Numbered pin. A bare number means nothing to a screen reader, so the full name goes in hidden text.
-// The name is typed by the user and this is raw HTML: it must be escaped.
+// This is raw HTML and both the name and the number come from the database: everything is escaped.
 export function pinIcon({ orden, nombre, size, className = '', text = String(orden), state }: Pin): L.DivIcon {
   const label = [`Parada ${orden}`, nombre?.trim(), state].filter(Boolean).join(', ')
   return L.divIcon({
     className: '',
-    html: `<div class="stop-pin ${className}"><span aria-hidden="true">${text}</span><span class="sr-only">${escapeHtml(label)}</span></div>`,
+    html: `<div class="stop-pin ${className}"><span aria-hidden="true">${escapeHtml(text)}</span><span class="sr-only">${escapeHtml(label)}</span></div>`,
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
   })
