@@ -2,6 +2,28 @@
 
 La versión más reciente va arriba. El número que muestra la app sale de `package.json`, y la pantalla de novedades, de este archivo: solo entiende líneas `##`, `###` y `-`, con negritas.
 
+## 1.4 (22 de diciembre de 2026)
+
+### Nuevo
+- **Paradas sin marcar:** si se pasa de largo una parada, la app avisa y sigue guiando a las siguientes. Queda pendiente hasta marcarla como hecha o apuntar una incidencia.
+- **Orden de las paradas:** al añadir una parada a una ruta con recorrido grabado, se coloca sola en su sitio. También se puede mover una posición antes o después.
+- **Rutas a medias de otro día:** al abrirlas, la app pregunta si empezar de cero o seguir.
+
+### Cambios
+- El nombre y la nota de cada parada se escriben en un panel propio, con botón Guardar.
+- Al tocar una parada de la lista aparecen sus opciones con texto.
+- En ruta, el tramo ya recorrido se ve en gris.
+- Las rutas a medias salen las primeras de la lista.
+- La voz ya no corta la nota de la parada para anunciar un giro.
+- El formulario de incidencias ocupa menos.
+
+### Arreglado
+- El botón atrás del móvil ya no pierde los cambios de una ruta: avisa antes de salir. Si se cierra la app, los cambios se pueden recuperar.
+- Una parada no detectada ya no bloquea los avisos de las siguientes.
+- Al empezar una ruta de cero ya no se mezcla el recorrido nuevo con uno anterior sin guardar.
+- Un doble toque en "Marcar parada" ya no crea dos paradas.
+- Si se deniega el GPS, se puede reintentar sin cerrar la app.
+
 ## 1.3 (22 de diciembre de 2026)
 
 ### Nuevo

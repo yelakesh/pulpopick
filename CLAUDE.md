@@ -20,7 +20,7 @@ Aplicación web instalable (PWA) para que un conductor de camión de recogida de
 - Login con email y contraseña (Firebase Auth). Solo cuentas creadas manualmente por el administrador.
 - Lista de rutas guardadas, con nombre y número de paradas.
 - Crear ruta nueva: nombre, marcar paradas con el GPS actual (botón "Marcar parada") o tocando el mapa.
-- Numeración automática de paradas en el orden de creación.
+- Numeración automática de paradas. Durante la grabación, en el orden en que se marcan; en una ruta con rastro, la parada nueva entra donde el rastro pasa por ella (al final si queda lejos). Se pueden mover una posición antes o después.
 - Ajustar la posición de una parada arrastrando su marcador o tocando el mapa.
 - Borrar una parada.
 - Guardar, editar y borrar rutas.
@@ -150,6 +150,9 @@ service cloud.firestore {
 - El GPS pide permiso la primera vez. Si se deniega, mostrar un mensaje claro y ofrecer marcar tocando el mapa.
 - Precisión: mostrar el radio de precisión del GPS. Si es mayor de 30 m, avisar antes de marcar.
 - Modo ruta: la siguiente parada se resalta en un color distinto. Al marcarla como hecha, pasa a la siguiente automáticamente.
+- Parada pasada de largo (más de 60 m de rastro por detrás, en 3 lecturas seguidas): se avisa y se sigue guiando a la siguiente, pero queda pendiente. Nunca se da por hecha sola y la ruta no se completa sin resolverla. Necesita rastro.
+- Progreso a medias de hace más de 12 horas: al abrir la ruta se pregunta si empezar de cero o seguir. Empezar de cero borra también el rastro sin guardar.
+- Cambios sin guardar en el editor: borrador en el móvil por cada ruta, y aviso al salir también con el botón atrás.
 - Llegada: se avisa a 25 m o menos (con precisión menor de 30 m) y la parada se da por hecha al alejarse más de 40 m. Se puede deshacer y sigue existiendo el botón manual.
 - Fuera de ruta: aviso a más de 40 m del rastro en 3 lecturas seguidas. No se recalcula la ruta: para eso está el botón de Maps.
 - Voz: cada frase usa `src/assets/voz/<id>.mp3` si existe y, si no, la voz del móvil. Los nombres de las paradas los lee siempre la voz del móvil.
@@ -181,7 +184,7 @@ Los tipos `Ruta` y `Parada` van en `src/types/` y se usan en todo el proyecto. N
 
 - TypeScript estricto. No usar `any` salvo que esté justificado con un comentario.
 - Un commit por funcionalidad pequeña, con mensaje en español o inglés, siempre en el mismo idioma.
-- Antes de dar algo por terminado: `npm run build` sin errores y `npm run lint` limpio.
+- Antes de dar algo por terminado: `npm test`, `npm run build` sin errores y `npm run lint` limpio. La lógica de la guía (`src/modo-ruta/`) tiene pruebas: al cambiarla, añadir su caso.
 - Probar siempre el flujo completo en un móvil real (o en el modo móvil de las herramientas de desarrollo) con GPS simulado y, al menos una vez, en la calle.
 - Explicar el porqué de las decisiones de código no obvias en un comentario breve.
 - Al subir de versión (`package.json`), añadir sus mejoras arriba en `CHANGELOG.md`, en lenguaje para el usuario: la pantalla `/novedades` muestra ese archivo.
@@ -189,7 +192,7 @@ Los tipos `Ruta` y `Parada` van en `src/types/` y se usan en todo el proyecto. N
 
 ## 9. Despliegue
 
-1. Es automático: cada `push` a `main` lanza `.github/workflows/deploy.yml`, que compila y sube `dist/` por FTPS a la raíz del sitio en Hostinger. Los datos de FTP y las variables `VITE_FIREBASE_*` están en los secretos de GitHub.
+1. Es automático: cada `push` a `main` lanza `.github/workflows/deploy.yml`, que pasa las pruebas, compila y sube `dist/` por FTPS a la raíz del sitio en Hostinger. Los datos de FTP y las variables `VITE_FIREBASE_*` están en los secretos de GitHub.
 2. La app se sirve desde la raíz (`base: '/'` en `vite.config.ts`). Las cabeceras de seguridad y la caché van en `public/.htaccess`.
 3. Las reglas de Firestore no se despliegan solas: tras cambiar `firestore.rules`, copiarlas y publicarlas en la consola de Firebase.
 4. Comprobar HTTPS, login, lectura y escritura en Firestore, instalación en Android (Chrome) y en iPhone (Safari, Compartir > Añadir a pantalla de inicio).
@@ -198,7 +201,6 @@ Los tipos `Ruta` y `Parada` van en `src/types/` y se usan en todo el proyecto. N
 
 Preguntar al usuario antes de implementar cualquiera de estas:
 
-- ¿El orden de las paradas es siempre el de creación o hay que poder reordenarlas? (Por defecto: orden de creación.)
 - Si la app se vende más adelante: licencia, propiedad del código y mantenimiento se decidirán fuera de este repositorio.
 - ¿Hace falta calcular la ruta por calles entre paradas con un servicio externo? (Por defecto: no. Solo se dibuja el rastro grabado.)
 
@@ -209,3 +211,14 @@ Preguntar al usuario antes de implementar cualquiera de estas:
 3. Crear el proyecto de Firebase, activar Authentication (email/contraseña) y Firestore, y aplicar las reglas de la sección 5.
 4. Implementar en este orden: login, lista de rutas, mapa con posición actual, marcar paradas, guardar y cargar ruta, modo ruta, PWA y despliegue.
 5. Parar tras cada bloque para validarlo con el usuario antes de seguir.
+
+## 12. Posibles mejoras futuras
+
+Ideas anotadas, no aprobadas: no implementar sin que el usuario las pida. Antes, probar el modo ruta guiado en la calle y ver en qué se queda corto.
+
+- Aviso al llegar a una parada, dentro de PulpoPick: "¿Ir a la siguiente con Maps?". Límites: Maps se abre como otra aplicación, la app web no puede mostrar nada encima de Maps y en segundo plano no sigue el GPS con fiabilidad, así que el conductor tendría que volver a mano en cada parada.
+- Enviar varias paradas a Google Maps de una vez, para que pase solo de una a la siguiente. Límites: pocas paradas por tanda (9 como máximo, a veces 3), ruta calculada para coche y no para camión, y al volver habría que marcar a mano las paradas hechas.
+- Probar la pantalla partida de Android, con PulpoPick y Maps a la vez (sin programar nada). Por comprobar: que las dos voces no se pisen y que el mapa se vea bien.
+- Girar el mapa según el sentido de la marcha. Leaflet no lo trae: haría falta otra dependencia.
+- Recuperar la contraseña desde el login ("¿Has olvidado la contraseña?"), con el correo de Firebase.
+- Reducir la fuente de iconos (unos 760 KB) a los iconos que se usan, para que la primera carga sea más rápida.

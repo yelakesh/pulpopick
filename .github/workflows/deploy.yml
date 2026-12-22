@@ -29,6 +29,8 @@ jobs:
 
       - run: npm ci
       - run: npm run lint
+      # A broken guidance rule must not reach the truck.
+      - run: npm test
 
       # The Firebase web config is embedded in the build, so it comes from repository secrets
       # (there is no .env.local in CI).
