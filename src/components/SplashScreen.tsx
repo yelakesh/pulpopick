@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import logoFull from '../assets/logo-full.webp'
+import logoMin from '../assets/logo-min.webp'
 import splashVideo from '../assets/splash.mp4'
 
 type Phase = 'video' | 'logo' | 'leaving' | 'done'
@@ -83,11 +83,11 @@ export function SplashScreen() {
           }`}
         />
         <img
-          src={logoFull}
+          src={logoMin}
           alt=""
-          width={250}
-          height={269}
-          className={`absolute left-1/2 top-1/2 w-[250px] h-auto -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_14px_30px_rgba(0,0,0,0.6)] transition-all duration-700 ease-out ${
+          width={220}
+          height={220}
+          className={`absolute left-1/2 top-1/2 w-[220px] h-auto -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_14px_30px_rgba(0,0,0,0.6)] transition-all duration-700 ease-out ${
             showLogo ? 'opacity-100 scale-100' : 'opacity-0 scale-90'
           }`}
         />

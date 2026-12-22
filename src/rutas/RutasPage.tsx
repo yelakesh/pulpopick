@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/authContext'
 import { useProfile } from '../auth/useProfile'
 import { firestoreErrorMessage } from '../firebase/errors'
-import emblem from '../assets/logo-emblem.webp'
+import logoMin from '../assets/logo-min.webp'
 import headerPhoto from '../assets/photo-prohibido.webp'
 import { BrandMark } from '../components/BrandMark'
 import { ConfirmDialog } from '../components/ConfirmDialog'
@@ -131,7 +131,7 @@ export function RutasPage() {
           <div className="flex flex-col items-center gap-md text-center py-2xl">
             <div className="relative">
               <div className="absolute inset-0 rounded-full bg-primary/15 blur-3xl" aria-hidden="true" />
-              <img src={emblem} alt="" className="relative w-[150px] h-auto drop-shadow-[0_12px_28px_rgba(0,0,0,0.55)]" />
+              <img src={logoMin} alt="" className="relative w-[150px] h-auto drop-shadow-[0_12px_28px_rgba(0,0,0,0.55)]" />
             </div>
             <h2 className="text-title-lg">Aún no hay rutas</h2>
             <p className="text-body-md text-on-surface-variant max-w-[280px]">
