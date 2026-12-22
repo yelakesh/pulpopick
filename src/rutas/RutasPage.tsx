@@ -75,10 +75,10 @@ export function RutasPage() {
 
         <div className="relative min-h-[210px] px-lg pt-lg pb-xl flex flex-col justify-between gap-2xl">
           <div className="flex items-center justify-between gap-sm">
-            <div className="flex items-start gap-md min-w-0">
+            <div className="flex items-end gap-md min-w-0">
               <BrandMark className="h-12" />
-              {/* Top-aligned with the logo: the greeting reads from the top of the roads, not their middle. */}
-              <p className="font-brand text-[26px] leading-[30px] pt-[2px] break-words min-w-0">{userName ? `Hola ${userName}` : 'PulpoPick'}</p>
+              {/* Bottom-aligned with the logo: the greeting sits on the same baseline as the roads. */}
+              <p className="font-brand text-[26px] leading-[30px] pb-[2px] break-words min-w-0">{userName ? `Hola ${userName}` : 'PulpoPick'}</p>
             </div>
             <button
               type="button"
