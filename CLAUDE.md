@@ -1,4 +1,4 @@
-# CLAUDE.md - App de rutas de recogida
+# CLAUDE.md - PulpoPick, app de rutas de recogida
 
 
 ## 0. Rol

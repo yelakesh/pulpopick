@@ -56,7 +56,7 @@ export function LoginPage() {
           src={logoFull}
           alt="PulpoPick: grabación de rutas"
           width={230}
-          height={247}
+          height={268}
           className="mx-auto w-[230px] h-auto drop-shadow-[0_14px_30px_rgba(0,0,0,0.6)]"
         />
 
