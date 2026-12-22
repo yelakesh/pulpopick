@@ -77,7 +77,7 @@ export function RutasPage() {
           <div className="flex items-center justify-between gap-sm">
             <div className="flex items-center gap-md min-w-0">
               <BrandMark className="h-12" />
-              <p className="font-brand text-[26px] leading-[30px] break-words min-w-0">{userName ? `Hola, ${userName}` : 'PulpoPick'}</p>
+              <p className="font-brand text-[26px] leading-[30px] break-words min-w-0">{userName ? `Hola ${userName}` : 'PulpoPick'}</p>
             </div>
             <button
               type="button"
