@@ -131,6 +131,7 @@ export function RutasPage() {
           message={`Se eliminará la ruta con sus ${toDelete.paradas.length} paradas. No se puede deshacer.`}
           confirmLabel="Borrar ruta"
           busy={deleting}
+          busyLabel="Borrando…"
           onConfirm={confirmDelete}
           onCancel={() => setToDelete(null)}
         />

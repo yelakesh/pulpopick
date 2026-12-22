@@ -205,7 +205,7 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
           <div className="mt-sm bg-primary text-on-primary rounded-md px-md py-sm flex items-center gap-md">
             <Icon name={TURN_VIEW[nav.turn.kind].icon} className="text-[40px]" />
             <div className="min-w-0">
-              <p className="font-mono text-mono-lg tabular-nums">{formatDistance(nav.turn.distance)}</p>
+              <p className="text-distance tabular-nums">{formatDistance(nav.turn.distance)}</p>
               <p className="text-label-lg">{TURN_VIEW[nav.turn.kind].label}</p>
             </div>
           </div>
@@ -244,7 +244,7 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
           </button>
         </div>
 
-        <section className="bg-surface-lowest border-t border-outline-variant rounded-t-lg p-lg flex flex-col gap-md">
+        <section className="bg-surface-lowest border-t border-outline-variant rounded-t-lg p-lg pb-[max(16px,env(safe-area-inset-bottom))] flex flex-col gap-md">
           {problem && (
             <div role="alert" className="alert">
               <Icon name="location_off" className="text-[18px] shrink-0" />
@@ -321,7 +321,7 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
                 </div>
                 <div className="flex flex-col items-end shrink-0">
                   <span className="text-label-sm text-on-surface-variant">Distancia</span>
-                  <span className="font-mono text-mono-lg text-primary tabular-nums">{distance === null ? '—' : formatDistance(distance)}</span>
+                  <span className="text-distance text-primary tabular-nums">{distance === null ? '—' : formatDistance(distance)}</span>
                 </div>
               </div>
               <button type="button" onClick={() => nav.manualDone(next.id)} className="btn-primary min-h-14">
@@ -359,7 +359,9 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
               : `Quedan ${total - validDone.length} paradas. Este rastro será la guía de la ruta: si lo guardas ahora, estará incompleta y para rehacerla tendrás que grabarla desde Editar ruta.`
           }
           confirmLabel="Guardar y salir"
+          tone="primary"
           busy={saving}
+          busyLabel="Guardando…"
           discardLabel="Salir sin guardar"
           onDiscard={leaveWithoutSaving}
           cancelLabel="Seguir en la ruta"

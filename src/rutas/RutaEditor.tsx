@@ -447,7 +447,7 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
         </section>
       </main>
 
-      <div className="fixed bottom-0 inset-x-0 z-[1100] max-w-[430px] mx-auto bg-surface-lowest border-t border-outline-variant px-lg py-md flex flex-col gap-sm">
+      <div className="fixed bottom-0 inset-x-0 z-[1100] max-w-[430px] mx-auto bg-surface-lowest border-t border-outline-variant px-lg pt-md pb-[max(12px,env(safe-area-inset-bottom))] flex flex-col gap-sm">
         {saveError && (
           <div role="alert" className="alert">
             <Icon name="error" className="text-[18px] shrink-0" />
@@ -462,6 +462,7 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
 
       {confirmLowAccuracy && position && (
         <ConfirmDialog
+          tone="primary"
           title="Posición poco precisa"
           message={`El GPS tiene una precisión de ±${Math.round(position.accuracy)} m (más de ${MAX_GOOD_ACCURACY} m). La parada puede quedar lejos del cubo. Puedes esperar a mejor señal o ajustarla después.`}
           confirmLabel="Marcar de todos modos"
