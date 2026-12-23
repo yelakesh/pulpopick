@@ -19,6 +19,7 @@ import { clearProgress, loadRun } from '../modo-ruta/useRouteProgress'
 import type { Ruta } from '../types'
 import { RutaCard } from './RutaCard'
 import { SubidasFallidas } from './SubidasFallidas'
+import { UserMenu } from './UserMenu'
 import { clearDeviceData } from './deviceData'
 import { clearDraft } from './draft'
 import { deleteRuta, subscribeToRutas } from './rutasService'
@@ -43,6 +44,7 @@ export function RutasPage() {
   const unread = useIncidencias(profile).loaded?.incidencias.filter((i) => isUnread(i, uid)).length ?? 0
   const [toRestart, setToRestart] = useState<Ruta | null>(null)
   const online = useOnline()
+  const [menuOpen, setMenuOpen] = useState(false)
   const [confirmLogOut, setConfirmLogOut] = useState<{ unsent: boolean } | null>(null)
   const [rutas, setRutas] = useState<Ruta[] | null>(null)
   const [fromCache, setFromCache] = useState(true)
@@ -113,12 +115,13 @@ export function RutasPage() {
               <AvisoButton screen="Lista de rutas" />
               <button
                 type="button"
-                onClick={async () => setConfirmLogOut({ unsent: (await hasUnsentData()) || hasPendingAvisos() })}
-                aria-label="Cerrar sesión"
-                title="Cerrar sesión"
+                onClick={() => setMenuOpen(true)}
+                aria-label="Menú de usuario"
+                aria-haspopup="dialog"
+                title="Menú de usuario"
                 className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-surface/80 border border-outline"
               >
-                <Icon name="logout" className="text-[20px]" />
+                <Icon name="person" className="text-[24px]" />
               </button>
             </div>
           </div>
@@ -156,28 +159,23 @@ export function RutasPage() {
           </div>
         )}
 
-        <nav aria-label="Más opciones" className="flex gap-sm">
-          <Link to="/incidencias" className={`btn-secondary relative flex-1 px-sm ${unread > 0 ? 'border-error' : ''}`}>
-            <Icon name="report" className={`text-[20px] shrink-0 ${unread > 0 ? 'text-error' : ''}`} />
-            Incidencias
-            {unread > 0 && (
-              <>
-                <span aria-hidden="true" className="absolute -top-2 -right-1 min-w-7 h-7 px-xs rounded-full bg-error text-[#3b0608] border-2 border-surface inline-flex items-center justify-center text-[14px] leading-none font-bold tabular-nums">
-                  {unread > 9 ? '9+' : unread}
-                </span>
-                <span className="sr-only">, {unread} sin leer</span>
-              </>
-            )}
-          </Link>
-          <Link to="/copia" className="btn-secondary flex-1 px-sm">
-            <Icon name="backup" className="text-[20px] shrink-0" />
-            Copia
-            <span className="sr-only"> de seguridad</span>
-          </Link>
-        </nav>
+        <Link to="/incidencias" className={`btn-secondary relative w-full ${unread > 0 ? 'border-error' : ''}`}>
+          <Icon name="report" className={`text-[20px] shrink-0 ${unread > 0 ? 'text-error' : ''}`} />
+          Incidencias
+          {unread > 0 && (
+            <>
+              <span aria-hidden="true" className="absolute -top-2 -right-1 min-w-7 h-7 px-xs rounded-full bg-error text-[#3b0608] border-2 border-surface inline-flex items-center justify-center text-[14px] leading-none font-bold tabular-nums">
+                {unread > 9 ? '9+' : unread}
+              </span>
+              <span className="sr-only">, {unread} sin leer</span>
+            </>
+          )}
+        </Link>
         {/* Only the administrator, whose copy has everyone's routes. */}
         {profile?.isAdmin && copyIsOld && rutas && rutas.length > 0 && (
-          <p className="text-body-md text-on-surface-variant">Conviene hacer una copia de seguridad: no hay ninguna de los últimos {COPY_REMINDER_DAYS} días en este móvil.</p>
+          <Link to="/copia" className="min-h-12 inline-flex items-center text-body-md text-on-surface-variant underline underline-offset-4">
+            Conviene hacer una copia de seguridad: no hay ninguna de los últimos {COPY_REMINDER_DAYS} días en este móvil.
+          </Link>
         )}
 
         {unknown && !error && (
@@ -226,6 +224,18 @@ export function RutasPage() {
         </Link>
       </div>
 
+      {menuOpen && (
+        <UserMenu
+          name={userName}
+          onClose={() => setMenuOpen(false)}
+          onLogOut={async () => {
+            const unsent = (await hasUnsentData()) || hasPendingAvisos()
+            // The menu goes first: two dialogs on top of each other would fight for the focus.
+            setMenuOpen(false)
+            setConfirmLogOut({ unsent })
+          }}
+        />
+      )}
       {confirmLogOut && (
         <ConfirmDialog
           title="¿Cerrar sesión?"
