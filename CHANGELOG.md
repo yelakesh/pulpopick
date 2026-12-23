@@ -2,6 +2,15 @@
 
 La versión más reciente va arriba. El número que muestra la app sale de `package.json`, y la pantalla de novedades, de este archivo: solo entiende líneas `##`, `###` y `-`, con negritas.
 
+## 1.6.0 (23 de diciembre de 2026)
+
+### Nuevo
+- **Historial:** cada ruta completada se apunta sola, con el día y las horas. Se ve en el menú de usuario.
+- **Terminar jornada:** guarda en el historial una ruta que queda a medias, con las paradas que faltaron.
+
+### Cambios
+- El botón de arriba abre un **menú de usuario** con Historial, Copia de seguridad, Novedades y Cerrar sesión.
+
 ## 1.5.1 (22 de diciembre de 2026)
 
 ### Nuevo

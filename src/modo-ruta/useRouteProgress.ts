@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import type { Horas } from '../historial/jornada'
 import type { Ruta } from '../types'
 
 const key = (rutaId: string) => `progreso:${rutaId}`
@@ -10,6 +11,28 @@ const skippedKey = (rutaId: string) => `saltadas:${rutaId}`
 const dateKey = (rutaId: string) => `progreso-fecha:${rutaId}`
 /** Trail recorded in route mode and not saved yet. */
 export const trailKey = (rutaId: string) => `rastro:${rutaId}`
+
+// For the history: when the first and last stops were marked, and the record already saved for this run.
+const hoursKey = (rutaId: string) => `horas:${rutaId}`
+const jornadaKey = (rutaId: string) => `jornada:${rutaId}`
+
+function readHours(rutaId: string): Horas | null {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(hoursKey(rutaId)) ?? 'null') as Partial<Horas> | null
+    return typeof parsed?.inicio === 'number' && typeof parsed.fin === 'number' ? { inicio: parsed.inicio, fin: parsed.fin } : null
+  } catch {
+    return null
+  }
+}
+
+function store(name: string, value: string | null) {
+  try {
+    if (value === null) localStorage.removeItem(name)
+    else localStorage.setItem(name, value)
+  } catch {
+    // Storage full or blocked: it still works in memory for this session.
+  }
+}
 
 const STALE_MS = 12 * 60 * 60 * 1000
 
@@ -98,6 +121,8 @@ export function clearProgress(rutaId: string) {
     localStorage.removeItem(skippedKey(rutaId))
     localStorage.removeItem(dateKey(rutaId))
     localStorage.removeItem(trailKey(rutaId))
+    localStorage.removeItem(hoursKey(rutaId))
+    localStorage.removeItem(jornadaKey(rutaId))
   } catch {
     // Storage blocked: there was no saved progress either.
   }
@@ -112,6 +137,18 @@ export function useRouteProgress(rutaId: string) {
   const latest = useRef(doneIds)
   const [skipped, setSkipped] = useState(() => loadSkipped(rutaId))
   const latestSkipped = useRef(skipped)
+  const hours = useRef<Horas | null>(null)
+  const jornada = useRef<string | null | undefined>(undefined)
+
+  function setHours(next: Horas | null) {
+    hours.current = next
+    store(hoursKey(rutaId), next && JSON.stringify(next))
+  }
+
+  function setJornadaId(id: string | null) {
+    jornada.current = id
+    store(jornadaKey(rutaId), id)
+  }
 
   function persist(next: string[]) {
     latest.current = next
@@ -138,6 +175,9 @@ export function useRouteProgress(rutaId: string) {
   function markDone(ids: string[]) {
     const added = ids.filter((id) => !latest.current.includes(id))
     if (added.length === 0) return
+    const now = Date.now()
+    const started = latest.current.length > 0 ? (hours.current ?? readHours(rutaId))?.inicio : undefined
+    setHours({ inicio: started ?? now, fin: now })
     persist([...latest.current, ...added])
     touchProgress(rutaId)
   }
@@ -147,6 +187,18 @@ export function useRouteProgress(rutaId: string) {
     /** Incident id by stop id. */
     skipped,
     markDone,
+    /** Null when no stop has been marked since the history exists. */
+    getHours: (): Horas | null => hours.current ?? readHours(rutaId),
+    /** Id of the history record of this run, null while there is none. */
+    getJornadaId: (): string | null => {
+      if (jornada.current !== undefined) return jornada.current
+      try {
+        return localStorage.getItem(jornadaKey(rutaId))
+      } catch {
+        return null
+      }
+    },
+    setJornadaId,
     /** The caller also marks it as done, which moves on to the next stop. */
     markSkipped: (id: string, incidenciaId: string) => persistSkipped({ ...latestSkipped.current, [id]: incidenciaId }),
     /** Returns the stop that is pending again and the incident that explained it, if it had been skipped. */
@@ -161,6 +213,8 @@ export function useRouteProgress(rutaId: string) {
     reset: () => {
       persist([])
       persistSkipped({})
+      setHours(null)
+      setJornadaId(null)
     },
   }
 }

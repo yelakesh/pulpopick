@@ -5,6 +5,7 @@ import { ProtectedRoute } from './auth/ProtectedRoute'
 import { ModoRutaPage } from './modo-ruta/ModoRutaPage'
 import { SplashScreen } from './components/SplashScreen'
 import { CopiaPage } from './copia/CopiaPage'
+import { HistorialPage } from './historial/HistorialPage'
 import { IncidenciasPage } from './incidencias/IncidenciasPage'
 import { NovedadesPage } from './novedades/NovedadesPage'
 import { RutaEditorPage } from './rutas/RutaEditorPage'
@@ -18,6 +19,7 @@ const router = createHashRouter([
     element: <ProtectedRoute />,
     children: [
       { path: '/', element: <RutasPage /> },
+      { path: '/historial', element: <HistorialPage /> },
       { path: '/incidencias', element: <IncidenciasPage /> },
       { path: '/novedades', element: <NovedadesPage /> },
       { path: '/copia', element: <CopiaPage /> },

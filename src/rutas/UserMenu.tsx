@@ -4,6 +4,7 @@ import { Icon } from '../components/Icon'
 import { Sheet } from '../components/Sheet'
 
 const LINKS = [
+  { to: '/historial', icon: 'history', label: 'Historial' },
   { to: '/copia', icon: 'backup', label: 'Copia de seguridad' },
   { to: '/novedades', icon: 'new_releases', label: 'Novedades' },
 ]

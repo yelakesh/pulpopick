@@ -1,11 +1,13 @@
 import type { Map as LeafletMap } from 'leaflet'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/authContext'
 import { AvisoButton } from '../avisos/AvisoButton'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Icon } from '../components/Icon'
 import { saveErrorMessage } from '../firebase/errors'
+import { buildJornada } from '../historial/jornada'
+import { createJornada, deleteJornada, newJornadaId } from '../historial/jornadasService'
 import { IncidenciaSheet, type IncidenciaForm } from '../incidencias/IncidenciaSheet'
 import { createIncidencia, deleteIncidencia } from '../incidencias/incidenciasService'
 import { useLeaveGuard } from '../components/useLeaveGuard'
@@ -90,7 +92,7 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
   const wakeLock = useWakeLock(true)
   const heading = useScreen(ruta.nombre)
   const uid = useAuth().user?.uid
-  const { doneIds, skipped, markDone, markSkipped, undoLast, reset } = useRouteProgress(ruta.id)
+  const { doneIds, skipped, markDone, markSkipped, undoLast, reset, getHours, getJornadaId, setJornadaId } = useRouteProgress(ruta.id)
   const voice = useVoice()
   const { say } = voice
   const [following, setFollowing] = useState(true)
@@ -161,10 +163,62 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
   const shownTrail = hasGuide ? guide : recorder.points
   const guard = useLeaveGuard(hasNewTrail)
 
+  const [historyFailed, setHistoryFailed] = useState(false)
+  // Resolves false only if the server refuses it: without network it stays on the phone.
+  async function recordJornada(): Promise<boolean> {
+    const hours = getHours()
+    if (!uid || !hours || getJornadaId()) return true
+    const jornadaId = newJornadaId()
+    // Marked before saving, so that reloading or finishing twice does not record the run again.
+    setJornadaId(jornadaId)
+    try {
+      await createJornada(jornadaId, buildJornada(ruta, validDone, skippedIds, uid, hours))
+      return true
+    } catch {
+      setJornadaId(null)
+      return false
+    }
+  }
+  async function record() {
+    const ok = await recordJornada()
+    setHistoryFailed(!ok)
+  }
+  // Only on completing: everything it records is already settled by then.
+  const onCompleted = useEffectEvent(recordJornada)
+  useEffect(() => {
+    if (completed) void onCompleted().then((ok) => setHistoryFailed(!ok))
+  }, [completed])
+
+  const [ending, setEnding] = useState(false)
+  const [closing, setClosing] = useState(false)
+  // "Terminar jornada": recorded as incomplete, and the route starts from zero next time.
+  async function endRun(keepTrail: boolean) {
+    setClosing(true)
+    const saved = !keepTrail || (await saveTrail())
+    const recorded = saved && (await recordJornada())
+    if (saved) setHistoryFailed(!recorded)
+    if (!recorded) {
+      setClosing(false)
+      setEnding(false)
+      return
+    }
+    guard.allow()
+    recorder.clear()
+    clearProgress(ruta.id)
+    navigate('/')
+  }
+
   function undo() {
     const undone = undoLast()
     if (!undone) return
     nav.undone(undone.id)
+    // The route is no longer complete: its record goes, and is written again on completing it.
+    const recorded = getJornadaId()
+    if (recorded) {
+      setJornadaId(null)
+      deleteJornada(recorded).catch(() => setSaveError('La parada vuelve a estar pendiente, pero la ruta sigue en el historial. Bórrala desde Historial.'))
+    }
+    setHistoryFailed(false)
     // Skipped by mistake: the incident goes too, or it would stay in the history.
     if (undone.incidenciaId) {
       deleteIncidencia(undone.incidenciaId).catch(() => setSaveError('La parada vuelve a estar pendiente, pero no se ha podido borrar su incidencia. Bórrala desde Incidencias.'))
@@ -402,6 +456,16 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
             </p>
           )}
 
+          {historyFailed && (
+            <>
+              <div role="alert" className="alert">
+                <Icon name="error" className="text-[18px] shrink-0" />
+                <span>No se ha podido guardar en el historial.</span>
+              </div>
+              {completed && <button type="button" onClick={() => void record()} className="btn-secondary w-full">Reintentar</button>}
+            </>
+          )}
+
           {total === 0 && <p className="text-on-surface-variant">Esta ruta no tiene paradas. Edítala para añadir alguna.</p>}
 
           {incidentNotice && (
@@ -438,6 +502,7 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
                   recorder.clear()
                   nav.restart()
                   reset()
+                  setHistoryFailed(false)
                 }}
                 className="btn-secondary w-full"
               >
@@ -524,10 +589,32 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
               </div>
             </>
           )}
+
+          {!completed && validDone.length > 0 && (
+            <button type="button" onClick={() => setEnding(true)} className="btn-secondary w-full">
+              <Icon name="flag" className="text-[22px]" />
+              Terminar jornada
+            </button>
+          )}
         </section>
       </div>
 
       {incidentFor && <IncidenciaSheet paradas={incidentFor} onSave={saveIncident} onCancel={() => setIncidentFor(null)} />}
+      {ending && !completed && (
+        <ConfirmDialog
+          tone="primary"
+          title="¿Terminar la jornada?"
+          message={`Se guarda en el historial como incompleta: ${total - validDone.length === 1 ? 'queda 1 parada' : `quedan ${total - validDone.length} paradas`} sin marcar. La próxima vez, la ruta empieza de cero.`}
+          confirmLabel={hasNewTrail ? 'Terminar y guardar recorrido' : 'Terminar jornada'}
+          discardLabel={hasNewTrail ? 'Terminar sin guardar el recorrido' : undefined}
+          onDiscard={() => void endRun(false)}
+          cancelLabel="Seguir en la ruta"
+          busy={closing}
+          busyLabel="Guardando…"
+          onConfirm={() => void endRun(hasNewTrail)}
+          onCancel={() => setEnding(false)}
+        />
+      )}
       {guard.asking && !completed && (
         <ConfirmDialog
           tone="primary"

@@ -1,5 +1,5 @@
 import { doc, getDocFromServer, waitForPendingWrites } from 'firebase/firestore'
-import type { NuevaIncidencia, Parada, PuntoRastro } from '../types'
+import type { NuevaIncidencia, NuevaJornada, Parada, PuntoRastro } from '../types'
 import { db } from './config'
 
 // Without network Firestore keeps each write on the phone and sends it later, but if the server then
@@ -20,8 +20,9 @@ export type PendingCopy =
       data: { nombre: string; paradas: Parada[]; rastro: PuntoRastro[] }
     }
   | { kind: 'incidencia'; id: string; base: null; data: NuevaIncidencia }
+  | { kind: 'jornada'; id: string; base: null; data: NuevaJornada }
 
-const COLLECTION = { ruta: 'rutas', incidencia: 'incidencias' } as const
+const COLLECTION = { ruta: 'rutas', incidencia: 'incidencias', jornada: 'jornadas' } as const
 
 const keyOf = (kind: PendingCopy['kind'], id: string) => `${PREFIX}${kind}:${id}`
 
@@ -115,7 +116,7 @@ async function reachedServer(copy: PendingCopy): Promise<boolean> {
   try {
     const snapshot = await getDocFromServer(doc(db, COLLECTION[copy.kind], copy.id))
     if (!snapshot.exists()) return false
-    return copy.kind === 'incidencia' || snapshot.data().actualizadaEn?.toMillis() !== copy.base
+    return copy.kind !== 'ruta' || snapshot.data().actualizadaEn?.toMillis() !== copy.base
   } catch (err) {
     // No permission means it was not accepted; anything else (no network) is decided another time.
     if ((err as { code?: string }).code === 'permission-denied') return false

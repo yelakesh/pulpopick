@@ -5,11 +5,13 @@ import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Icon } from '../components/Icon'
 import { db } from '../firebase/config'
 import { dropCopy, findRejected, type PendingCopy } from '../firebase/pendingWrites'
+import { createJornada } from '../historial/jornadasService'
 import { createIncidencia } from '../incidencias/incidenciasService'
 import { createRuta, updateRuta } from './rutasService'
 
 async function resend(copy: PendingCopy, uid: string) {
   if (copy.kind === 'incidencia') return createIncidencia(copy.id, copy.data)
+  if (copy.kind === 'jornada') return createJornada(copy.id, copy.data)
   const { nombre, paradas, rastro } = copy.data
   const ref = doc(db, 'rutas', copy.id)
   // If its owner deleted it meanwhile, it comes back as a new route of whoever has the changes.
@@ -17,8 +19,11 @@ async function resend(copy: PendingCopy, uid: string) {
   return createRuta(ref, nombre, uid, paradas, rastro)
 }
 
-const describe = (copy: PendingCopy) =>
-  copy.kind === 'ruta' ? `La ruta “${copy.data.nombre}”` : `Una incidencia de la parada ${copy.data.paradaOrden} de “${copy.data.rutaNombre}”`
+function describe(copy: PendingCopy) {
+  if (copy.kind === 'ruta') return `La ruta “${copy.data.nombre}”`
+  if (copy.kind === 'jornada') return `El historial de “${copy.data.rutaNombre}”`
+  return `Una incidencia de la parada ${copy.data.paradaOrden} de “${copy.data.rutaNombre}”`
+}
 
 // What was saved without network and the server did not accept later. Normally there is nothing here.
 export function SubidasFallidas() {

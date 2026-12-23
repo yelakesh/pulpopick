@@ -75,6 +75,27 @@ service cloud.firestore {
           || ((resource.data.autorUid == request.auth.uid || admin()) && soloMarcaLeida()));
       allow delete: if autorizado() && resource.data.autorUid == request.auth.uid;
     }
+    // History of routes done. The author sees and deletes theirs; the administrator only looks. Nobody edits.
+    function jornadaValida(j) {
+      return j.keys().hasOnly(['rutaId', 'rutaNombre', 'autorUid', 'iniciadaEn', 'terminadaEn', 'creadaEn', 'total', 'sinRecoger', 'pendientes'])
+        && j.autorUid == request.auth.uid
+        && j.rutaId is string && j.rutaId.size() <= 100
+        && j.rutaNombre is string && j.rutaNombre.size() <= 60
+        && j.total is int && j.total >= 0 && j.total <= 1000
+        && j.sinRecoger is list && j.pendientes is list
+        && j.sinRecoger.size() + j.pendientes.size() <= j.total
+        // The phone's clock, which may be a little ahead.
+        && j.iniciadaEn is timestamp && j.terminadaEn is timestamp
+        && j.iniciadaEn <= j.terminadaEn && j.terminadaEn < request.time + duration.value(1, 'd')
+        && j.creadaEn == request.time;
+    }
+    match /jornadas/{jornadaId} {
+      allow get: if autorizado() && (resource == null || resource.data.autorUid == request.auth.uid || admin());
+      allow list: if autorizado() && (resource.data.autorUid == request.auth.uid || admin());
+      allow create: if autorizado() && jornadaValida(request.resource.data);
+      // Deleting one that never arrived is not an error.
+      allow delete: if autorizado() && (resource == null || resource.data.autorUid == request.auth.uid);
+    }
     // Each user reads their own document (greeting and role); the administrator also the others, to show
     // whose each route is. Who is allowed is still decided by hand in the console.
     match /usuariosPermitidos/{uid} {

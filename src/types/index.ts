@@ -59,3 +59,35 @@ export interface Incidencia extends DatosIncidencia {
   /** Not a stored field: true while it is only on this phone. */
   sinSubir?: boolean
 }
+
+/** A stop as it was that day, copied so the history does not depend on the route. */
+export interface ParadaJornada {
+  orden: number
+  nombre?: string
+}
+
+interface DatosJornada {
+  rutaId: string
+  rutaNombre: string
+  autorUid: string
+  /** Stops of the route that day. */
+  total: number
+  sinRecoger: ParadaJornada[]
+  /** Never marked. Empty when the route was completed. */
+  pendientes: ParadaJornada[]
+}
+
+/** What the screen sends; the moments go in milliseconds. */
+export interface NuevaJornada extends DatosJornada {
+  iniciadaEn: number
+  terminadaEn: number
+}
+
+/** A route done on a given day, complete or not. */
+export interface Jornada extends DatosJornada {
+  id: string
+  iniciadaEn: Timestamp
+  terminadaEn: Timestamp
+  /** Not a stored field: true while it is only on this phone. */
+  sinSubir?: boolean
+}
