@@ -78,9 +78,28 @@ function Eye({ x, gaze }: { x: number; gaze?: Point }) {
   )
 }
 
-/** Swaps the open eyes for the closed ones, in time with the arm. */
+/** Swaps the open eyes for the closed ones, and the same for the mouth, in time with the arm. */
 function Blink({ values, repeat }: { values: string; repeat: Repeat }) {
   return <animate attributeName="opacity" calcMode="discrete" dur={GREETING_LOOP} repeatCount={repeat} keyTimes={`0;${GREETING.up + 0.04};${GREETING.down + 0.04}`} values={values} />
+}
+
+/** Leans towards the arm that waves, rocking a little with it. */
+function Tilt({ repeat }: { repeat: Repeat }) {
+  const { up, wave, down, rest } = GREETING
+  const quarter = (down - wave) / 4
+  const steps = [[0, 0], [up, 0], [wave, -8], [wave + quarter, -5], [wave + 2 * quarter, -8], [wave + 3 * quarter, -5], [down, -8], [rest, 0], [1, 0]]
+  return (
+    <animateTransform
+      attributeName="transform"
+      type="rotate"
+      dur={GREETING_LOOP}
+      repeatCount={repeat}
+      calcMode="spline"
+      keyTimes={steps.map(([time]) => time.toFixed(4)).join(';')}
+      keySplines={steps.slice(1).map(() => '0.4 0 0.6 1').join(';')}
+      values={steps.map(([, angle]) => `${angle} 120 126`).join(';')}
+    />
+  )
 }
 
 const HEAD = 'M120 30C82 30 62 58 66 90C68 106 78 114 82 123C90 138 150 138 158 123C162 114 172 106 174 90C178 58 158 30 120 30Z'
@@ -165,42 +184,56 @@ export function PulpoDefs() {
   )
 }
 
-/** `gaze`: where the eyes look, instead of wandering on their own. `greets`: they close happily while the arm waves. */
-export function PulpoHead({ happy = false, gaze, greets = null }: { happy?: boolean; gaze?: Point; greets?: Repeat | null }) {
+/** `gaze`: where the eyes look, instead of wandering on their own. `calm`: mouth closed.
+ * `greets`: while the arm waves, the eyes close, the mouth opens and the head tilts. */
+export function PulpoHead({ happy = false, calm = false, gaze, greets = null }: { happy?: boolean; calm?: boolean; gaze?: Point; greets?: Repeat | null }) {
   return (
     <g className="pulpo-head">
-      <path d={HEAD} fill="url(#pulpo-skin)" />
-      <g clipPath="url(#pulpo-head-clip)">
-        {/* Light bouncing back from the right, and shade under the chin. */}
-        <path d="M146 41C166 54 172 82 163 108" stroke="#e4ffb0" strokeWidth="5" strokeLinecap="round" opacity="0.5" />
-        <path d="M66 112C92 132 148 132 174 112V145H66Z" fill="#17530f" opacity="0.35" />
-        <g fill="#2b7f1c" opacity="0.4">
-          <circle cx="146" cy="52" r="5.5" />
-          <circle cx="157" cy="66" r="3.5" />
-          <circle cx="141" cy="66" r="2.6" />
-        </g>
-        <path d="M78 70C80 52 94 40 110 39C115 39 116 44 111 46C99 50 91 58 87 71C85 77 78 76 78 70Z" fill="#fff" opacity="0.72" />
-        <circle cx="80" cy="84" r="3.4" fill="#fff" opacity="0.6" />
-      </g>
-      <path d={HEAD} className="pulpo-outline" />
-      {(happy || greets) && (
-        <path d="M88 103Q99 86 110 103M130 103Q141 86 152 103" stroke="#0f2027" strokeWidth="6" strokeLinecap="round" opacity={happy ? 1 : 0}>
-          {greets && <Blink values="0;1;0" repeat={greets} />}
-        </path>
-      )}
-      {!happy && (
-        <g>
-          {greets && <Blink values="1;0;1" repeat={greets} />}
-          <g className="pulpo-eyes">
-            <Eye x={99} gaze={gaze} />
-            <Eye x={141} gaze={gaze} />
+      <g>
+        {greets && <Tilt repeat={greets} />}
+        <path d={HEAD} fill="url(#pulpo-skin)" />
+        <g clipPath="url(#pulpo-head-clip)">
+          {/* Light bouncing back from the right, and shade under the chin. */}
+          <path d="M146 41C166 54 172 82 163 108" stroke="#e4ffb0" strokeWidth="5" strokeLinecap="round" opacity="0.5" />
+          <path d="M66 112C92 132 148 132 174 112V145H66Z" fill="#17530f" opacity="0.35" />
+          <g fill="#2b7f1c" opacity="0.4">
+            <circle cx="146" cy="52" r="5.5" />
+            <circle cx="157" cy="66" r="3.5" />
+            <circle cx="141" cy="66" r="2.6" />
           </g>
+          <path d="M78 70C80 52 94 40 110 39C115 39 116 44 111 46C99 50 91 58 87 71C85 77 78 76 78 70Z" fill="#fff" opacity="0.72" />
+          <circle cx="80" cy="84" r="3.4" fill="#fff" opacity="0.6" />
         </g>
-      )}
-      <ellipse cx="87" cy="115" rx="5.5" ry="3.6" fill="#ff9d7a" opacity="0.8" />
-      <ellipse cx="153" cy="115" rx="5.5" ry="3.6" fill="#ff9d7a" opacity="0.8" />
-      <path d="M111 111Q120 114 129 111Q128 123 120 123Q112 123 111 111Z" fill="#0f2027" stroke="#0f2027" strokeWidth="2.5" strokeLinejoin="round" />
-      <path d="M115 119.5Q120 116 125 119.5Q123 122.5 120 122.5Q117 122.5 115 119.5Z" fill="#ff8b85" />
+        <path d={HEAD} className="pulpo-outline" />
+        {(happy || greets) && (
+          <path d="M88 103Q99 86 110 103M130 103Q141 86 152 103" stroke="#0f2027" strokeWidth="6" strokeLinecap="round" opacity={happy ? 1 : 0}>
+            {greets && <Blink values="0;1;0" repeat={greets} />}
+          </path>
+        )}
+        {!happy && (
+          <g>
+            {greets && <Blink values="1;0;1" repeat={greets} />}
+            <g className="pulpo-eyes">
+              <Eye x={99} gaze={gaze} />
+              <Eye x={141} gaze={gaze} />
+            </g>
+          </g>
+        )}
+        <ellipse cx="87" cy="115" rx="5.5" ry="3.6" fill="#ff9d7a" opacity="0.8" />
+        <ellipse cx="153" cy="115" rx="5.5" ry="3.6" fill="#ff9d7a" opacity="0.8" />
+        {calm && (
+          <path d="M110 112Q120 122 130 112" stroke="#0f2027" strokeWidth="4.5" strokeLinecap="round">
+            {greets && <Blink values="1;0;1" repeat={greets} />}
+          </path>
+        )}
+        {(!calm || greets) && (
+          <g opacity={calm ? 0 : 1}>
+            {greets && <Blink values="0;1;0" repeat={greets} />}
+            <path d="M111 111Q120 114 129 111Q128 123 120 123Q112 123 111 111Z" fill="#0f2027" stroke="#0f2027" strokeWidth="2.5" strokeLinejoin="round" />
+            <path d="M115 119.5Q120 116 125 119.5Q123 122.5 120 122.5Q117 122.5 115 119.5Z" fill="#ff8b85" />
+          </g>
+        )}
+      </g>
     </g>
   )
 }
@@ -241,7 +274,7 @@ export function Pulpo({ className = '', mood = 'normal', check = mood === 'party
       {front.map((frames, i) => <Tentacle key={i} frames={frames} fill="url(#pulpo-arm)" repeat={repeat} />)}
 
       <g className="pulpo-body">
-        <PulpoHead happy={party} greets={greets ? repeat : null} />
+        <PulpoHead happy={party} calm={greets} greets={greets ? repeat : null} />
       </g>
     </svg>
   )
