@@ -1,11 +1,13 @@
 import { prefersReducedMotion } from './motion'
-import { armFrames, type Arm, type ArmFrames, type Point } from './tentacle'
+import { armFrames, GREETING, greetingFrames, type Arm, type ArmFrames, type Point } from './tentacle'
 import './Pulpo.css'
 
 interface Props {
   className?: string
-  /** `party`: arms up and happy eyes, for a finished route. */
-  mood?: 'normal' | 'party'
+  /** `party`: arms up and happy eyes, for a finished route. `greeting`: every now and then it raises an arm and waves. */
+  mood?: 'normal' | 'party' | 'greeting'
+  /** The pin has a tick instead of its hole. */
+  check?: boolean
   /** Without it, only the octopus: whoever uses it draws the scene. */
   scene?: boolean
   /** How many times the arms move before resting. Forever by default. */
@@ -13,6 +15,8 @@ interface Props {
 }
 
 const LOOP = '3.2s'
+// Twice the other one, so that the resting arm ripples in time with the rest.
+const GREETING_LOOP = '6.4s'
 
 // Eight arms, as it should be: four behind and two in front on the road, one waving and one with the pin.
 const BACK: Arm[] = [
@@ -28,6 +32,9 @@ const FRONT: Arm[] = [
 const WAVING: Arm = { spine: [[92, 112], [64, 116], [38, 104], [24, 80], [30, 56], [46, 52], [51, 65], [41, 70]], from: 11.5, to: 3.2, sway: 9, phase: 0, suckers: 1 }
 const HOLDING: Arm = { spine: [[148, 112], [176, 116], [200, 108], [214, 92], [210, 77], [198, 74], [193, 82], [200, 86]], from: 11.5, to: 3.2, sway: 4, phase: 0.5, suckers: -1 }
 
+// Hanging by its side, until it goes up to WAVING.
+const RESTING: Arm = { ...WAVING, spine: [[92, 112], [64, 112], [42, 122], [28, 138], [22, 154], [10, 158], [5, 148], [13, 143]], sway: 4 }
+
 // Both raised, for the party.
 const CHEER_LEFT: Arm = { spine: [[92, 112], [62, 106], [42, 86], [36, 58], [44, 34], [58, 30], [62, 42], [53, 46]], from: 11.5, to: 3.2, sway: 10, phase: 0, suckers: 1 }
 const CHEER_RIGHT: Arm = { spine: [[148, 112], [178, 108], [200, 90], [206, 70], [198, 58], [187, 61], [186, 70], [194, 73]], from: 11.5, to: 3.2, sway: 8, phase: 0.5, suckers: -1 }
@@ -36,23 +43,24 @@ const back = BACK.map(armFrames)
 const front = FRONT.map(armFrames)
 const waving = armFrames(WAVING)
 const holding = armFrames(HOLDING)
+const greeting = greetingFrames(RESTING, WAVING.spine)
 const cheerLeft = armFrames(CHEER_LEFT)
 const cheerRight = armFrames(CHEER_RIGHT)
 
 export type Repeat = number | 'indefinite'
 
-function Morph({ frames, repeat }: { frames: string[]; repeat: Repeat }) {
-  return <animate attributeName="d" dur={LOOP} repeatCount={repeat} values={frames.join(';')} />
+function Morph({ frames, repeat, keyTimes }: { frames: string[]; repeat: Repeat; keyTimes?: string }) {
+  return <animate attributeName="d" dur={keyTimes ? GREETING_LOOP : LOOP} keyTimes={keyTimes} repeatCount={repeat} values={frames.join(';')} />
 }
 
 /** `repeat` null: it does not move. */
-export function Tentacle({ frames, fill, repeat }: { frames: ArmFrames; fill: string; repeat: Repeat | null }) {
+export function Tentacle({ frames, fill, repeat }: { frames: ArmFrames & { keyTimes?: string }; fill: string; repeat: Repeat | null }) {
   return (
     <>
-      <path d={frames.outline[0]} fill={fill} className="pulpo-outline">{repeat && <Morph frames={frames.outline} repeat={repeat} />}</path>
+      <path d={frames.outline[0]} fill={fill} className="pulpo-outline">{repeat && <Morph frames={frames.outline} repeat={repeat} keyTimes={frames.keyTimes} />}</path>
       {/* A dotted line: each dot is a sucker, and they all follow the arm. */}
-      <path d={frames.suckers[0]} className="pulpo-suckers">{repeat && <Morph frames={frames.suckers} repeat={repeat} />}</path>
-      <path d={frames.shine[0]} className="pulpo-shine">{repeat && <Morph frames={frames.shine} repeat={repeat} />}</path>
+      <path d={frames.suckers[0]} className="pulpo-suckers">{repeat && <Morph frames={frames.suckers} repeat={repeat} keyTimes={frames.keyTimes} />}</path>
+      <path d={frames.shine[0]} className="pulpo-shine">{repeat && <Morph frames={frames.shine} repeat={repeat} keyTimes={frames.keyTimes} />}</path>
     </>
   )
 }
@@ -68,6 +76,11 @@ function Eye({ x, gaze }: { x: number; gaze?: Point }) {
       </g>
     </g>
   )
+}
+
+/** Swaps the open eyes for the closed ones, in time with the arm. */
+function Blink({ values, repeat }: { values: string; repeat: Repeat }) {
+  return <animate attributeName="opacity" calcMode="discrete" dur={GREETING_LOOP} repeatCount={repeat} keyTimes={`0;${GREETING.up + 0.04};${GREETING.down + 0.04}`} values={values} />
 }
 
 const HEAD = 'M120 30C82 30 62 58 66 90C68 106 78 114 82 123C90 138 150 138 158 123C162 114 172 106 174 90C178 58 158 30 120 30Z'
@@ -152,8 +165,8 @@ export function PulpoDefs() {
   )
 }
 
-/** `gaze`: where the eyes look, instead of wandering on their own. */
-export function PulpoHead({ happy = false, gaze }: { happy?: boolean; gaze?: Point }) {
+/** `gaze`: where the eyes look, instead of wandering on their own. `greets`: they close happily while the arm waves. */
+export function PulpoHead({ happy = false, gaze, greets = null }: { happy?: boolean; gaze?: Point; greets?: Repeat | null }) {
   return (
     <g className="pulpo-head">
       <path d={HEAD} fill="url(#pulpo-skin)" />
@@ -170,12 +183,18 @@ export function PulpoHead({ happy = false, gaze }: { happy?: boolean; gaze?: Poi
         <circle cx="80" cy="84" r="3.4" fill="#fff" opacity="0.6" />
       </g>
       <path d={HEAD} className="pulpo-outline" />
-      {happy ? (
-        <path d="M88 103Q99 86 110 103M130 103Q141 86 152 103" stroke="#0f2027" strokeWidth="6" strokeLinecap="round" />
-      ) : (
-        <g className="pulpo-eyes">
-          <Eye x={99} gaze={gaze} />
-          <Eye x={141} gaze={gaze} />
+      {(happy || greets) && (
+        <path d="M88 103Q99 86 110 103M130 103Q141 86 152 103" stroke="#0f2027" strokeWidth="6" strokeLinecap="round" opacity={happy ? 1 : 0}>
+          {greets && <Blink values="0;1;0" repeat={greets} />}
+        </path>
+      )}
+      {!happy && (
+        <g>
+          {greets && <Blink values="1;0;1" repeat={greets} />}
+          <g className="pulpo-eyes">
+            <Eye x={99} gaze={gaze} />
+            <Eye x={141} gaze={gaze} />
+          </g>
         </g>
       )}
       <ellipse cx="87" cy="115" rx="5.5" ry="3.6" fill="#ff9d7a" opacity="0.8" />
@@ -187,9 +206,10 @@ export function PulpoHead({ happy = false, gaze }: { happy?: boolean; gaze?: Poi
 }
 
 // The mascot. Always decorative: the text beside it says what is going on.
-export function Pulpo({ className = '', mood = 'normal', scene = true, loops }: Props) {
+export function Pulpo({ className = '', mood = 'normal', check = mood === 'party', scene = true, loops }: Props) {
   const party = mood === 'party'
-  const left = party ? cheerLeft : waving
+  const greets = mood === 'greeting'
+  const left = party ? cheerLeft : greets ? greeting : waving
   const right = party ? cheerRight : holding
   // The arms move with SVG's own animation, which index.css cannot switch off.
   const repeat = prefersReducedMotion() ? null : (loops ?? 'indefinite')
@@ -213,7 +233,7 @@ export function Pulpo({ className = '', mood = 'normal', scene = true, loops }: 
         {/* The pin follows the tip of the arm, which curls in front of it. */}
         <g transform={`translate(${right.tip[0].join(' ')})`}>
           {repeat && <animateTransform attributeName="transform" type="translate" dur={LOOP} repeatCount={repeat} values={right.tip.map((p) => p.join(' ')).join(';')} />}
-          <Pin check={party} />
+          <Pin check={check} />
         </g>
         <Tentacle frames={right} fill="url(#pulpo-arm)" repeat={repeat} />
       </g>
@@ -221,7 +241,7 @@ export function Pulpo({ className = '', mood = 'normal', scene = true, loops }: 
       {front.map((frames, i) => <Tentacle key={i} frames={frames} fill="url(#pulpo-arm)" repeat={repeat} />)}
 
       <g className="pulpo-body">
-        <PulpoHead happy={party} />
+        <PulpoHead happy={party} greets={greets ? repeat : null} />
       </g>
     </svg>
   )

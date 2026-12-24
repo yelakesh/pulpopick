@@ -8,6 +8,7 @@ import { BrandMark } from '../components/BrandMark'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Delayed } from '../components/Delayed'
 import { Icon } from '../components/Icon'
+import { Pulpo } from '../components/Pulpo'
 import { PulpoLoader } from '../components/PulpoLoader'
 import { AvisoButton } from '../avisos/AvisoButton'
 import { hasPendingAvisos } from '../avisos/avisos'
@@ -209,8 +210,8 @@ export function RutasPage() {
           <div className="flex flex-col items-center gap-md text-center py-lg">
             <div className="relative">
               <div className="absolute inset-0 rounded-full bg-primary/15 blur-3xl" aria-hidden="true" />
-              <div className="relative">
-                <PulpoLoader message={null} size={220} />
+              <div className="relative w-[220px] my-lg">
+                <Pulpo mood="greeting" />
               </div>
             </div>
             <h2 className="text-title-lg">Aún no hay rutas</h2>
