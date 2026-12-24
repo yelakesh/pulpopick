@@ -2,6 +2,11 @@
 
 La versión más reciente va arriba. El número que muestra la app sale de `package.json`, y la pantalla de novedades, de este archivo: solo entiende líneas `##`, `###` y `-`, con negritas.
 
+## 1.6.1 (24 de diciembre de 2026)
+
+### Cambios
+- Las indicaciones de voz se leen con una voz grabada en lugar de la del móvil. Los nombres de las paradas siguen leyéndolos el móvil.
+
 ## 1.6.0 (23 de diciembre de 2026)
 
 ### Nuevo
