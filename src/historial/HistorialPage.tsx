@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '../auth/authContext'
 import { useProfile } from '../auth/useProfile'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { EmptyState } from '../components/EmptyState'
 import { Icon } from '../components/Icon'
 import { PageHeader } from '../components/PageHeader'
 import { useOnline } from '../components/useOnline'
@@ -98,16 +99,15 @@ export function HistorialPage() {
           </div>
         )}
 
-        {!failed && jornadas.length === 0 && (
+        {!failed && jornadas.length === 0 &&
           // An empty copy on the phone is not proof that there are none.
-          <p role="status" className="text-body-md text-on-surface-variant">
-            {loaded && !loaded.fromCache
-              ? 'Aún no hay nada. Cada ruta se apunta aquí al completarla, o al pulsar “Terminar jornada”.'
-              : online
-                ? 'Cargando historial…'
-                : 'Sin conexión: el historial se verá cuando haya cobertura.'}
-          </p>
-        )}
+          (loaded && !loaded.fromCache ? (
+            <EmptyState title="Aún no hay nada" text="Cada ruta se apunta aquí al completarla, o al pulsar “Terminar jornada”." />
+          ) : (
+            <p role="status" className="text-body-md text-on-surface-variant">
+              {online ? 'Cargando historial…' : 'Sin conexión: el historial se verá cuando haya cobertura.'}
+            </p>
+          ))}
 
         {days.map(({ day, items }) => (
           <section key={day} className="flex flex-col gap-sm">

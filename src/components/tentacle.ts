@@ -2,7 +2,7 @@
 // and really ripple: each arm is a curve with a wave running along it, computed for a few moments of the
 // loop, and the SVG morphs from one to the next.
 
-type Point = readonly [number, number]
+export type Point = readonly [number, number]
 
 export interface Arm {
   /** The centre line, from the body to the tip. */

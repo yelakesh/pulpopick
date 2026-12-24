@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useAuth } from '../auth/authContext'
 import { useProfile } from '../auth/useProfile'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { EmptyState } from '../components/EmptyState'
 import { Icon } from '../components/Icon'
 import { PageHeader } from '../components/PageHeader'
 import { useOnline } from '../components/useOnline'
@@ -115,16 +116,15 @@ export function IncidenciasPage() {
           </div>
         )}
 
-        {!failed && incidencias.length === 0 && (
+        {!failed && incidencias.length === 0 &&
           // An empty copy on the phone is not proof that there are none.
-          <p role="status" className="text-body-md text-on-surface-variant">
-            {loaded && !loaded.fromCache
-              ? 'No hay ninguna incidencia. Se apuntan durante la ruta, con el botón “Incidencia” que hay junto a la siguiente parada.'
-              : online
-                ? 'Cargando incidencias…'
-                : 'Sin conexión: las incidencias se verán cuando haya cobertura.'}
-          </p>
-        )}
+          (loaded && !loaded.fromCache ? (
+            <EmptyState goodNews title="No hay ninguna incidencia" text="Se apuntan durante la ruta, con el botón “Incidencia” que hay junto a la siguiente parada." />
+          ) : (
+            <p role="status" className="text-body-md text-on-surface-variant">
+              {online ? 'Cargando incidencias…' : 'Sin conexión: las incidencias se verán cuando haya cobertura.'}
+            </p>
+          ))}
 
         {days.map(({ day, items }) => (
           <section key={day} className="flex flex-col gap-sm">

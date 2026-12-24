@@ -1,5 +1,5 @@
 import { prefersReducedMotion } from './motion'
-import { armFrames, type Arm, type ArmFrames } from './tentacle'
+import { armFrames, type Arm, type ArmFrames, type Point } from './tentacle'
 import './Pulpo.css'
 
 interface Props {
@@ -39,14 +39,14 @@ const holding = armFrames(HOLDING)
 const cheerLeft = armFrames(CHEER_LEFT)
 const cheerRight = armFrames(CHEER_RIGHT)
 
-type Repeat = number | 'indefinite'
+export type Repeat = number | 'indefinite'
 
 function Morph({ frames, repeat }: { frames: string[]; repeat: Repeat }) {
   return <animate attributeName="d" dur={LOOP} repeatCount={repeat} values={frames.join(';')} />
 }
 
 /** `repeat` null: it does not move. */
-function Tentacle({ frames, fill, repeat }: { frames: ArmFrames; fill: string; repeat: Repeat | null }) {
+export function Tentacle({ frames, fill, repeat }: { frames: ArmFrames; fill: string; repeat: Repeat | null }) {
   return (
     <>
       <path d={frames.outline[0]} fill={fill} className="pulpo-outline">{repeat && <Morph frames={frames.outline} repeat={repeat} />}</path>
@@ -57,11 +57,11 @@ function Tentacle({ frames, fill, repeat }: { frames: ArmFrames; fill: string; r
   )
 }
 
-function Eye({ x }: { x: number }) {
+function Eye({ x, gaze }: { x: number; gaze?: Point }) {
   return (
     <g transform={`translate(${x} 99)`}>
       <ellipse rx="11" ry="13" fill="#0f2027" />
-      <g className="pulpo-gaze">
+      <g className="pulpo-gaze" style={gaze && { animation: 'none', transform: `translate(${gaze[0]}px, ${gaze[1]}px)` }}>
         <ellipse cy="5" rx="7" ry="5.5" fill="url(#pulpo-iris)" />
         <circle cx="-3" cy="-5" r="4.2" fill="#fff" />
         <circle cx="4" cy="3.5" r="1.8" fill="#fff" opacity="0.9" />
@@ -113,6 +113,79 @@ export function PulpoRoad() {
   )
 }
 
+/** Colours shared by everything that draws the octopus. */
+export function PulpoDefs() {
+  return (
+    <defs>
+      <radialGradient id="pulpo-skin" cx="36%" cy="24%" r="82%">
+        <stop offset="0%" stopColor="#d8ff7a" />
+        <stop offset="38%" stopColor="#9cf032" />
+        <stop offset="74%" stopColor="#58bd1a" />
+        <stop offset="100%" stopColor="#2b7f1c" />
+      </radialGradient>
+      <linearGradient id="pulpo-arm" gradientUnits="userSpaceOnUse" x1="0" y1="50" x2="0" y2="190">
+        <stop offset="0%" stopColor="#b4f84c" />
+        <stop offset="45%" stopColor="#6fcf1f" />
+        <stop offset="55%" stopColor="#58b81a" />
+        <stop offset="100%" stopColor="#8fe32c" />
+      </linearGradient>
+      <linearGradient id="pulpo-arm-back" gradientUnits="userSpaceOnUse" x1="0" y1="118" x2="0" y2="190">
+        <stop offset="0%" stopColor="#1f6417" />
+        <stop offset="100%" stopColor="#4aa31a" />
+      </linearGradient>
+      <linearGradient id="pulpo-pin" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stopColor="#ffffff" />
+        <stop offset="100%" stopColor="#cfe6d8" />
+      </linearGradient>
+      <radialGradient id="pulpo-iris" cx="50%" cy="100%" r="100%">
+        <stop offset="0%" stopColor="#9cf032" />
+        <stop offset="100%" stopColor="#9cf032" stopOpacity="0" />
+      </radialGradient>
+      <radialGradient id="pulpo-glow">
+        <stop offset="0%" stopColor="#9cf032" stopOpacity="0.34" />
+        <stop offset="100%" stopColor="#9cf032" stopOpacity="0" />
+      </radialGradient>
+      <clipPath id="pulpo-head-clip">
+        <path d={HEAD} />
+      </clipPath>
+    </defs>
+  )
+}
+
+/** `gaze`: where the eyes look, instead of wandering on their own. */
+export function PulpoHead({ happy = false, gaze }: { happy?: boolean; gaze?: Point }) {
+  return (
+    <g className="pulpo-head">
+      <path d={HEAD} fill="url(#pulpo-skin)" />
+      <g clipPath="url(#pulpo-head-clip)">
+        {/* Light bouncing back from the right, and shade under the chin. */}
+        <path d="M146 41C166 54 172 82 163 108" stroke="#e4ffb0" strokeWidth="5" strokeLinecap="round" opacity="0.5" />
+        <path d="M66 112C92 132 148 132 174 112V145H66Z" fill="#17530f" opacity="0.35" />
+        <g fill="#2b7f1c" opacity="0.4">
+          <circle cx="146" cy="52" r="5.5" />
+          <circle cx="157" cy="66" r="3.5" />
+          <circle cx="141" cy="66" r="2.6" />
+        </g>
+        <path d="M78 70C80 52 94 40 110 39C115 39 116 44 111 46C99 50 91 58 87 71C85 77 78 76 78 70Z" fill="#fff" opacity="0.72" />
+        <circle cx="80" cy="84" r="3.4" fill="#fff" opacity="0.6" />
+      </g>
+      <path d={HEAD} className="pulpo-outline" />
+      {happy ? (
+        <path d="M88 103Q99 86 110 103M130 103Q141 86 152 103" stroke="#0f2027" strokeWidth="6" strokeLinecap="round" />
+      ) : (
+        <g className="pulpo-eyes">
+          <Eye x={99} gaze={gaze} />
+          <Eye x={141} gaze={gaze} />
+        </g>
+      )}
+      <ellipse cx="87" cy="115" rx="5.5" ry="3.6" fill="#ff9d7a" opacity="0.8" />
+      <ellipse cx="153" cy="115" rx="5.5" ry="3.6" fill="#ff9d7a" opacity="0.8" />
+      <path d="M111 111Q120 114 129 111Q128 123 120 123Q112 123 111 111Z" fill="#0f2027" stroke="#0f2027" strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M115 119.5Q120 116 125 119.5Q123 122.5 120 122.5Q117 122.5 115 119.5Z" fill="#ff8b85" />
+    </g>
+  )
+}
+
 // The mascot. Always decorative: the text beside it says what is going on.
 export function Pulpo({ className = '', mood = 'normal', scene = true, loops }: Props) {
   const party = mood === 'party'
@@ -122,39 +195,7 @@ export function Pulpo({ className = '', mood = 'normal', scene = true, loops }: 
   const repeat = prefersReducedMotion() ? null : (loops ?? 'indefinite')
   return (
     <svg className={`pulpo-svg ${className}`} viewBox="0 0 240 240" fill="none" aria-hidden="true">
-      <defs>
-        <radialGradient id="pulpo-skin" cx="36%" cy="24%" r="82%">
-          <stop offset="0%" stopColor="#d8ff7a" />
-          <stop offset="38%" stopColor="#9cf032" />
-          <stop offset="74%" stopColor="#58bd1a" />
-          <stop offset="100%" stopColor="#2b7f1c" />
-        </radialGradient>
-        <linearGradient id="pulpo-arm" gradientUnits="userSpaceOnUse" x1="0" y1="50" x2="0" y2="190">
-          <stop offset="0%" stopColor="#b4f84c" />
-          <stop offset="45%" stopColor="#6fcf1f" />
-          <stop offset="55%" stopColor="#58b81a" />
-          <stop offset="100%" stopColor="#8fe32c" />
-        </linearGradient>
-        <linearGradient id="pulpo-arm-back" gradientUnits="userSpaceOnUse" x1="0" y1="118" x2="0" y2="190">
-          <stop offset="0%" stopColor="#1f6417" />
-          <stop offset="100%" stopColor="#4aa31a" />
-        </linearGradient>
-        <linearGradient id="pulpo-pin" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#ffffff" />
-          <stop offset="100%" stopColor="#cfe6d8" />
-        </linearGradient>
-        <radialGradient id="pulpo-iris" cx="50%" cy="100%" r="100%">
-          <stop offset="0%" stopColor="#9cf032" />
-          <stop offset="100%" stopColor="#9cf032" stopOpacity="0" />
-        </radialGradient>
-        <radialGradient id="pulpo-glow">
-          <stop offset="0%" stopColor="#9cf032" stopOpacity="0.34" />
-          <stop offset="100%" stopColor="#9cf032" stopOpacity="0" />
-        </radialGradient>
-        <clipPath id="pulpo-head-clip">
-          <path d={HEAD} />
-        </clipPath>
-      </defs>
+      <PulpoDefs />
 
       {scene && (
         <>
@@ -180,34 +221,7 @@ export function Pulpo({ className = '', mood = 'normal', scene = true, loops }: 
       {front.map((frames, i) => <Tentacle key={i} frames={frames} fill="url(#pulpo-arm)" repeat={repeat} />)}
 
       <g className="pulpo-body">
-        <g className="pulpo-head">
-          <path d={HEAD} fill="url(#pulpo-skin)" />
-          <g clipPath="url(#pulpo-head-clip)">
-            {/* Light bouncing back from the right, and shade under the chin. */}
-            <path d="M146 41C166 54 172 82 163 108" stroke="#e4ffb0" strokeWidth="5" strokeLinecap="round" opacity="0.5" />
-            <path d="M66 112C92 132 148 132 174 112V145H66Z" fill="#17530f" opacity="0.35" />
-            <g fill="#2b7f1c" opacity="0.4">
-              <circle cx="146" cy="52" r="5.5" />
-              <circle cx="157" cy="66" r="3.5" />
-              <circle cx="141" cy="66" r="2.6" />
-            </g>
-            <path d="M78 70C80 52 94 40 110 39C115 39 116 44 111 46C99 50 91 58 87 71C85 77 78 76 78 70Z" fill="#fff" opacity="0.72" />
-            <circle cx="80" cy="84" r="3.4" fill="#fff" opacity="0.6" />
-          </g>
-          <path d={HEAD} className="pulpo-outline" />
-          {party ? (
-            <path d="M88 103Q99 86 110 103M130 103Q141 86 152 103" stroke="#0f2027" strokeWidth="6" strokeLinecap="round" />
-          ) : (
-            <g className="pulpo-eyes">
-              <Eye x={99} />
-              <Eye x={141} />
-            </g>
-          )}
-          <ellipse cx="87" cy="115" rx="5.5" ry="3.6" fill="#ff9d7a" opacity="0.8" />
-          <ellipse cx="153" cy="115" rx="5.5" ry="3.6" fill="#ff9d7a" opacity="0.8" />
-          <path d="M111 111Q120 114 129 111Q128 123 120 123Q112 123 111 111Z" fill="#0f2027" stroke="#0f2027" strokeWidth="2.5" strokeLinejoin="round" />
-          <path d="M115 119.5Q120 116 125 119.5Q123 122.5 120 122.5Q117 122.5 115 119.5Z" fill="#ff8b85" />
-        </g>
+        <PulpoHead happy={party} />
       </g>
     </svg>
   )

@@ -8,6 +8,7 @@ import heroPhoto from '../assets/photo-cubo.webp'
 import { AppVersion } from '../components/AppVersion'
 import { Icon } from '../components/Icon'
 import { useScreen } from '../components/useScreen'
+import { PulpoPeek } from './PulpoPeek'
 
 export function LoginPage() {
   const { user, signIn } = useAuth()
@@ -19,6 +20,7 @@ export function LoginPage() {
   const emailInput = useRef<HTMLInputElement>(null)
   const passwordInput = useRef<HTMLInputElement>(null)
   const heading = useScreen('Iniciar sesión')
+  const [field, setField] = useState<'email' | 'password' | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
   if (user) return <Navigate to="/" replace />
@@ -53,22 +55,25 @@ export function LoginPage() {
       </div>
 
       <main className="relative flex-1 flex flex-col px-xl pt-[max(env(safe-area-inset-top),40px)] pb-lg gap-2xl">
+        {/* Only the lettering of the logo: the octopus of the emblem is the one leaning over the form, and the
+            margin is the room it needs on small phones. */}
         <img
           src={logoFull}
           alt="PulpoPick: grabación de rutas"
-          width={230}
-          height={268}
-          className="mx-auto w-[230px] h-auto drop-shadow-[0_14px_30px_rgba(0,0,0,0.6)]"
+          width={250}
+          height={72}
+          className="mx-auto mb-[84px] w-[250px] h-[72px] object-cover object-bottom"
         />
 
-        <section className="mt-auto w-full rounded-lg p-xl flex flex-col gap-lg bg-surface-container-low/95 border border-white/8 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.7)]">
+        <section className="relative mt-auto w-full rounded-lg p-xl flex flex-col gap-lg bg-surface-container-low/95 border border-white/8 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.7)]">
+          <PulpoPeek field={field} emailLength={email.length} passwordShown={showPassword} />
           <div className="flex flex-col gap-xs">
             <h1 ref={heading} tabIndex={-1} className="text-headline-md">Iniciar sesión</h1>
             <p className="text-body-md text-on-surface-variant">Entra con la cuenta que te ha dado el administrador.</p>
           </div>
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-lg" noValidate>
-            <div className="flex flex-col gap-xs">
+            <div className="flex flex-col gap-xs" onFocus={() => setField('email')} onBlur={() => setField(null)}>
               <label htmlFor="email" className="text-label-lg">Correo electrónico</label>
               <div className="relative flex items-center">
                 <Icon name="mail" className="text-[20px] text-on-surface-variant absolute left-md pointer-events-none" />
@@ -88,7 +93,7 @@ export function LoginPage() {
               {missing.email && <p id="email-error" className="text-label-sm text-error">Escribe tu correo.</p>}
             </div>
 
-            <div className="flex flex-col gap-xs">
+            <div className="flex flex-col gap-xs" onFocus={() => setField('password')} onBlur={() => setField(null)}>
               <label htmlFor="password" className="text-label-lg">Contraseña</label>
               <div className="relative flex items-center">
                 <Icon name="key" className="text-[20px] text-on-surface-variant absolute left-md pointer-events-none" />
@@ -106,7 +111,11 @@ export function LoginPage() {
                 />
                 <button
                   type="button"
-                  onClick={() => setShowPassword((v) => !v)}
+                  onClick={() => {
+                    setShowPassword((v) => !v)
+                    // Said here too: on the iPhone, buttons do not take the focus.
+                    setField('password')
+                  }}
                   aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                   className="absolute right-xs w-12 h-12 rounded-full inline-flex items-center justify-center text-on-surface-variant"
                 >

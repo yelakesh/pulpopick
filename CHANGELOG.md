@@ -7,6 +7,8 @@ La versión más reciente va arriba. El número que muestra la app sale de `pack
 ### Nuevo
 - **Animación de inicio:** el pulpo sube a la carretera y lanza el pin, en lugar del vídeo del planeta. Se salta con un toque.
 - **Ruta completada:** el pulpo lo celebra con confeti.
+- **Inicio de sesión:** el pulpo se asoma al formulario y se tapa los ojos al escribir la contraseña.
+- El pulpo aparece también en Historial e Incidencias cuando están vacíos.
 
 ## 1.6.3 (24 de diciembre de 2026)
 
