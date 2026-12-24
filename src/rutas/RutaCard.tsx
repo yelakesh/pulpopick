@@ -3,8 +3,6 @@ import type { Ruta } from '../types'
 import { Icon } from '../components/Icon'
 import { clearProgress, loadRun } from '../modo-ruta/useRouteProgress'
 
-const dateFormat = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
-
 interface Props {
   ruta: Ruta
   /** Who created it, when it is not the user's own: those cannot be deleted. */
@@ -17,7 +15,6 @@ export function RutaCard({ ruta, owner, onDelete, onRestart }: Props) {
   const total = ruta.paradas.length
   const { done, skipped, halfDone, finished, unsavedTrail } = loadRun(ruta)
   const hasGuide = (ruta.rastro?.length ?? 0) >= 2
-  const updated = ruta.actualizadaEn ? dateFormat.format(ruta.actualizadaEn.toDate()) : 'Guardando…'
 
   return (
     <article className="w-full bg-surface-container-low rounded-lg p-lg border border-outline-variant flex flex-col gap-md" aria-label={ruta.nombre}>
@@ -25,9 +22,11 @@ export function RutaCard({ ruta, owner, onDelete, onRestart }: Props) {
         <h2 className="font-title text-title-lg uppercase break-words">{ruta.nombre}</h2>
         {owner && <p className="text-label-lg text-secondary">De {owner}</p>}
         <p className="text-body-md tabular-nums">
-          {total} {total === 1 ? 'parada' : 'paradas'}, {hasGuide ? 'con guía por voz' : 'sin guía por voz'}
+          {total} {total === 1 ? 'parada' : 'paradas'}
+          {/* Having it is the normal thing: only the lack of it is worth saying. */}
+          {!hasGuide && ', sin guía por voz'}
         </p>
-        <p className="text-label-sm font-normal text-on-surface-variant tabular-nums">{ruta.sinSubir ? 'Guardada en este móvil, pendiente de subir' : `Actualizada ${updated}`}</p>
+        {ruta.sinSubir && <p className="text-label-sm font-normal text-on-surface-variant">Guardada en este móvil, pendiente de subir</p>}
       </div>
 
       {halfDone && (

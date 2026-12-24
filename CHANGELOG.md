@@ -2,6 +2,11 @@
 
 La versión más reciente va arriba. El número que muestra la app sale de `package.json`, y la pantalla de novedades, de este archivo: solo entiende líneas `##`, `###` y `-`, con negritas.
 
+## 1.7.1 (24 de diciembre de 2026)
+
+### Cambios
+- **Pantallas más limpias:** menos textos y botones repetidos en la lista de rutas, el editor y el modo ruta. Para avisar de un fallo o idea está el icono de arriba, y Novedades sigue en el menú de usuario.
+
 ## 1.7.0 (24 de diciembre de 2026)
 
 ### Nuevo

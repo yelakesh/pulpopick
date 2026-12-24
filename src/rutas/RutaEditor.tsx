@@ -439,25 +439,24 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
         {nameOpen && (
           <form onSubmit={keepName} className="flex flex-col gap-sm">
             <label htmlFor="route-name" className="text-label-lg">Nombre de la ruta</label>
-            <input
-              ref={nameInput}
-              id="route-name"
-              type="text"
-              value={nombre}
-              onChange={(e) => {
-                setNombre(e.target.value)
-                setNameError(null)
-              }}
-              placeholder="Ej. Ruta 5"
-              maxLength={60}
-              autoComplete="off"
-              enterKeyHint="done"
-              aria-invalid={nameError !== null}
-              aria-describedby={nameError ? 'route-name-error' : undefined}
-              className={`field scroll-mt-20 ${nameError ? 'border-error' : ''}`}
-            />
-            {nameError && <p id="route-name-error" role="alert" className="text-label-sm text-error">{nameError}</p>}
-            <div className="flex gap-sm">
+            <div className="flex items-center gap-sm">
+              <input
+                ref={nameInput}
+                id="route-name"
+                type="text"
+                value={nombre}
+                onChange={(e) => {
+                  setNombre(e.target.value)
+                  setNameError(null)
+                }}
+                placeholder="Ej. Ruta 5"
+                maxLength={60}
+                autoComplete="off"
+                enterKeyHint="done"
+                aria-invalid={nameError !== null}
+                aria-describedby={nameError ? 'route-name-error' : undefined}
+                className={`field flex-1 min-w-0 scroll-mt-20 ${nameError ? 'border-error' : ''}`}
+              />
               {nameBefore && (
                 <button
                   type="button"
@@ -465,29 +464,28 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
                     setNombre(nameBefore)
                     closeName()
                   }}
-                  className="btn-secondary flex-1 px-sm"
+                  aria-label="Cancelar"
+                  className="inline-flex items-center justify-center w-12 h-12 rounded-full shrink-0 border border-outline"
                 >
-                  Cancelar
+                  <Icon name="close" className="text-[24px]" />
                 </button>
               )}
-              <button type="submit" className="btn-secondary flex-1 px-sm">
-                <Icon name="check" className="text-[22px] shrink-0" />
-                Guardar nombre
+              <button type="submit" aria-label="Guardar nombre" className="inline-flex items-center justify-center w-12 h-12 rounded-full shrink-0 bg-surface-container-high border border-outline text-primary">
+                <Icon name="check" className="text-[24px]" />
               </button>
             </div>
+            {nameError && <p id="route-name-error" role="alert" className="text-label-sm text-error">{nameError}</p>}
           </form>
         )}
 
         <section className="flex flex-col gap-sm">
-          <div className="flex items-center justify-between gap-sm">
-            <h2 className="font-body text-label-lg">Paradas (la última, arriba)</h2>
-          </div>
+          <h2 className="font-body text-label-lg">Paradas</h2>
 
           {paradas.length === 0 && (
             <p className="text-body-md text-on-surface-variant">
               {isEditing || hasTrack || recording
                 ? 'Aún no hay paradas. Pulsa “Marcar parada” al llegar a cada cubo o mantén el dedo en el mapa.'
-                : 'Pulsa “Empezar a grabar” al salir y “Marcar parada” en cada cubo. El recorrido grabado te guiará otro día. También puedes añadir paradas manteniendo el dedo en el mapa.'}
+                : 'Pulsa “Empezar a grabar” al salir y “Marcar parada” en cada cubo. También puedes mantener el dedo en el mapa.'}
             </p>
           )}
 

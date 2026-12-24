@@ -4,6 +4,7 @@ import { useAuth } from '../auth/authContext'
 import { useProfile } from '../auth/useProfile'
 import { firestoreErrorMessage } from '../firebase/errors'
 import headerPhoto from '../assets/photo-prohibido.webp'
+import { AppVersion } from '../components/AppVersion'
 import { BrandMark } from '../components/BrandMark'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Delayed } from '../components/Delayed'
@@ -96,7 +97,6 @@ export function RutasPage() {
   const unknown = rutas === null || (rutas.length === 0 && fromCache)
   // What the driver was doing comes first.
   const sorted = rutas && [...rutas].sort((a, b) => Number(loadRun(b).halfDone) - Number(loadRun(a).halfDone))
-  const totalStops = rutas?.reduce((sum, r) => sum + r.paradas.length, 0) ?? 0
 
   return (
     <div className="min-h-dvh w-full max-w-[430px] mx-auto flex flex-col">
@@ -127,15 +127,7 @@ export function RutasPage() {
               </button>
             </div>
           </div>
-          <div className="flex flex-col gap-xs">
-            <h1 ref={heading} tabIndex={-1} className="text-[30px] leading-[36px] tracking-tight text-balance">Rutas guardadas</h1>
-            {rutas && rutas.length > 0 && (
-              <p className="text-body-md text-on-surface-variant tabular-nums">
-                {userName && (othersUids.length > 0 ? 'Hay ' : 'Tienes ')}
-                {rutas.length} {rutas.length === 1 ? 'ruta' : 'rutas'} y {totalStops} {totalStops === 1 ? 'parada' : 'paradas'} en total
-              </p>
-            )}
-          </div>
+          <h1 ref={heading} tabIndex={-1} className="text-[30px] leading-[36px] tracking-tight text-balance">Rutas guardadas</h1>
         </div>
       </header>
 
@@ -176,7 +168,7 @@ export function RutasPage() {
         {/* Only the administrator, whose copy has everyone's routes. */}
         {profile?.isAdmin && copyIsOld && rutas && rutas.length > 0 && (
           <Link to="/copia" className="min-h-12 inline-flex items-center text-body-md text-on-surface-variant underline underline-offset-4">
-            Conviene hacer una copia de seguridad: no hay ninguna de los últimos {COPY_REMINDER_DAYS} días en este móvil.
+            Conviene hacer una copia de seguridad
           </Link>
         )}
 
@@ -221,10 +213,8 @@ export function RutasPage() {
           </div>
         )}
 
-        <AvisoButton screen="Lista de rutas" withText className="mt-auto" />
-        <Link to="/novedades" className="self-center min-h-12 px-lg inline-flex items-center text-label-sm text-on-surface-variant underline underline-offset-4">
-          Versión {__APP_VERSION__}: ver novedades
-        </Link>
+        {/* The what's new screen is in the user menu. */}
+        <AppVersion className="mt-auto pt-md" />
       </main>
 
       <div className="fixed bottom-0 inset-x-0 z-20 max-w-[430px] mx-auto bg-surface/85 backdrop-blur-lg border-t border-white/5 px-lg pt-md pb-[max(12px,env(safe-area-inset-bottom))]">

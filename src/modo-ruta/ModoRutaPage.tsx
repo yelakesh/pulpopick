@@ -506,25 +506,28 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
               ) : (
                 <Link to="/" className="btn-primary">Volver a las rutas</Link>
               )}
-              <button
-                type="button"
-                onClick={() => {
-                  recorder.clear()
-                  nav.restart()
-                  reset()
-                  setHistoryFailed(false)
-                }}
-                className="btn-secondary w-full"
-              >
-                <Icon name="replay" className="text-[20px]" />
-                Repetir ruta
-              </button>
-              {lastDone && !skipped[lastDone.id] && (
-                <button type="button" onClick={() => openIncident()} className="btn-secondary w-full">
-                  <Icon name="report" className="text-[20px]" />
-                  Incidencia en la última parada
+              <div className="flex gap-sm">
+                <button
+                  type="button"
+                  onClick={() => {
+                    recorder.clear()
+                    nav.restart()
+                    reset()
+                    setHistoryFailed(false)
+                  }}
+                  className="btn-secondary flex-1 px-sm"
+                >
+                  <Icon name="replay" className="text-[20px]" />
+                  Repetir ruta
                 </button>
-              )}
+                {lastDone && !skipped[lastDone.id] && (
+                  <button type="button" onClick={() => openIncident()} className="btn-secondary flex-1 px-sm">
+                    <Icon name="report" className="text-[20px]" />
+                    Incidencia
+                    <span className="sr-only"> en la última parada</span>
+                  </button>
+                )}
+              </div>
             </>
           )}
 
@@ -601,8 +604,9 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
           )}
 
           {!completed && validDone.length > 0 && (
-            <button type="button" onClick={() => setEnding(true)} className="btn-secondary w-full">
-              <Icon name="flag" className="text-[22px]" />
+            // Quieter than the other two: it is used once a day at most.
+            <button type="button" onClick={() => setEnding(true)} className="self-center min-h-12 px-lg inline-flex items-center gap-sm text-label-lg text-on-surface-variant">
+              <Icon name="flag" className="text-[20px]" />
               Terminar jornada
             </button>
           )}
