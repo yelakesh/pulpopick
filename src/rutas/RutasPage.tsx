@@ -210,7 +210,7 @@ export function RutasPage() {
             <div className="relative">
               <div className="absolute inset-0 rounded-full bg-primary/15 blur-3xl" aria-hidden="true" />
               <div className="relative">
-                <PulpoLoader message={null} size={180} />
+                <PulpoLoader message={null} size={220} />
               </div>
             </div>
             <h2 className="text-title-lg">Aún no hay rutas</h2>

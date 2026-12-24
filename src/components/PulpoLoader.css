@@ -5,119 +5,66 @@
   justify-content: center;
   gap: 0.75rem;
   padding: 1.5rem;
-  background: transparent;
 }
 
-.pulpo-wrapper {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
+.pulpo-svg { overflow: visible; }
 
-.pulpo-svg {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  filter: drop-shadow(0 6px 14px rgba(126, 217, 33, 0.22));
-}
+/* Thick dark line of the logos. */
+.pulpo-outline { stroke: #0f2027; stroke-width: 5; stroke-linejoin: round; paint-order: stroke; }
+.pulpo-suckers { stroke: #e4ffb0; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 0 8.5; opacity: 0.85; }
+.pulpo-shine { stroke: #f2ffd6; stroke-width: 2.4; stroke-linecap: round; opacity: 0.5; }
 
-/* Flotación suave del cuerpo */
-.pulpo-body-group {
-  animation: pulpo-float 2.4s ease-in-out infinite;
-  transform-origin: 110px 105px;
-}
+/* Weight: it sinks and widens, then springs up, while the arms stay on the road. */
+.pulpo-body { animation: pulpo-bob 1.6s ease-in-out infinite; }
+.pulpo-head { transform-origin: 120px 130px; animation: pulpo-squash 1.6s ease-in-out infinite; }
+.pulpo-shadow { transform-origin: 120px 187px; animation: pulpo-shadow 1.6s ease-in-out infinite; }
+.pulpo-glow { transform-origin: 120px 112px; animation: pulpo-glow 3.2s ease-in-out infinite; }
 
-/* Parpadeo natural */
-.pulpo-eyes {
-  animation: pulpo-blink 4.2s infinite;
-  transform-origin: 110px 96px;
-}
+.pulpo-eyes { transform-origin: 120px 99px; animation: pulpo-blink 4.8s infinite; }
+/* Now and then it looks up at the pin. */
+.pulpo-gaze { animation: pulpo-gaze 6.4s ease-in-out infinite; }
 
-/* Pivotes de los tentáculos */
-.tentacle {
-  transform-box: fill-box;
-}
-
-.t-wave-left {
-  transform-origin: right bottom;
-  animation: wave-left 1.7s ease-in-out infinite;
-}
-
-.t-wave-right {
-  transform-origin: left bottom;
-  animation: wave-right 1.7s ease-in-out infinite 0.15s;
-}
-
-.t-back-left {
-  transform-origin: right top;
-  animation: wiggle-soft 2s ease-in-out infinite 0.2s;
-}
-
-.t-back-right {
-  transform-origin: left top;
-  animation: wiggle-soft-rev 2s ease-in-out infinite 0.3s;
-}
-
-.t-front-left {
-  transform-origin: right top;
-  animation: wiggle-soft 1.8s ease-in-out infinite;
-}
-
-.t-front-right {
-  transform-origin: left top;
-  animation: wiggle-soft-rev 1.8s ease-in-out infinite 0.1s;
-}
-
-/* Línea de la carretera avanzando */
-.pulpo-route-dash {
-  animation: road-dash 1.2s linear infinite;
-}
+.pulpo-ping { transform-box: fill-box; transform-origin: center; stroke: #9cf032; stroke-width: 3; animation: pulpo-ping 1.6s ease-out infinite; }
+.pulpo-road-dash { animation: pulpo-road 0.8s linear infinite; }
 
 .pulpo-loader-text {
-  color: #9cf032;
-  font-family: system-ui, -apple-system, sans-serif;
-  font-size: 0.92rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
   margin: 0;
-  animation: text-pulse 2s ease-in-out infinite;
+  color: #9cf032;
+  font-family: var(--font-brand);
+  font-size: 18px;
+  letter-spacing: 0.01em;
+  text-align: center;
 }
 
-@keyframes pulpo-float {
-  0%, 100% { transform: translateY(0px) rotate(0deg); }
-  50% { transform: translateY(-9px) rotate(1deg); }
+@keyframes pulpo-bob {
+  0%, 100% { transform: translateY(2px); }
+  50% { transform: translateY(-6px); }
 }
-
+@keyframes pulpo-squash {
+  0%, 100% { transform: scale(1.035, 0.965); }
+  50% { transform: scale(0.985, 1.02); }
+}
+@keyframes pulpo-shadow {
+  0%, 100% { transform: scaleX(1); }
+  50% { transform: scaleX(0.86); }
+}
+@keyframes pulpo-glow {
+  0%, 100% { opacity: 0.75; }
+  50% { opacity: 1; }
+}
 @keyframes pulpo-blink {
-  0%, 91%, 100% { transform: scaleY(1); }
-  95% { transform: scaleY(0.12); }
+  0%, 93%, 100% { transform: scaleY(1); }
+  96.5% { transform: scaleY(0.08); }
 }
-
-@keyframes wave-left {
-  0%, 100% { transform: rotate(0deg); }
-  50% { transform: rotate(9deg); }
+@keyframes pulpo-gaze {
+  0%, 48%, 92%, 100% { transform: translate(0, 0); }
+  56%, 84% { transform: translate(2.6px, -2.4px); }
 }
-
-@keyframes wave-right {
-  0%, 100% { transform: rotate(0deg); }
-  50% { transform: rotate(-9deg); }
+@keyframes pulpo-ping {
+  from { transform: scale(1); opacity: 0.8; }
+  to { transform: scale(2); opacity: 0; }
 }
-
-@keyframes wiggle-soft {
-  0%, 100% { transform: rotate(0deg); }
-  50% { transform: rotate(-7deg); }
-}
-
-@keyframes wiggle-soft-rev {
-  0%, 100% { transform: rotate(0deg); }
-  50% { transform: rotate(7deg); }
-}
-
-@keyframes road-dash {
-  to { stroke-dashoffset: -44; }
-}
-
-@keyframes text-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.55; }
+/* One dash and one gap: 16 + 12. */
+@keyframes pulpo-road {
+  to { stroke-dashoffset: 28; }
 }

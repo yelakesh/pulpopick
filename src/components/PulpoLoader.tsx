@@ -1,3 +1,5 @@
+import { prefersReducedMotion } from './motion'
+import { armFrames, type Arm, type ArmFrames } from './tentacle'
 import './PulpoLoader.css'
 
 interface Props {
@@ -6,217 +8,163 @@ interface Props {
   size?: number
 }
 
-export function PulpoLoader({
-  message = 'Grabando y trazando ruta...',
-  size = 160,
-}: Props) {
+const LOOP = '3.2s'
+
+// Eight arms, as it should be: four behind and two in front on the road, one waving and one with the pin.
+const BACK: Arm[] = [
+  { spine: [[94, 118], [68, 128], [48, 146], [38, 168], [24, 172], [17, 161], [25, 154]], from: 10, to: 3, sway: 4, phase: 0.1, suckers: -1 },
+  { spine: [[146, 118], [172, 128], [192, 146], [202, 168], [216, 172], [223, 161], [215, 154]], from: 10, to: 3, sway: 4, phase: 0.6, suckers: 1 },
+  { spine: [[112, 124], [108, 146], [112, 166], [104, 184], [91, 188], [85, 179]], from: 10, to: 3, sway: 3, phase: 0.45, suckers: -1 },
+  { spine: [[128, 124], [132, 146], [128, 166], [136, 184], [149, 188], [155, 179]], from: 10, to: 3, sway: 3, phase: 0.95, suckers: 1 },
+]
+const FRONT: Arm[] = [
+  { spine: [[102, 122], [88, 142], [80, 164], [66, 181], [49, 182], [43, 169], [54, 164]], from: 11.5, to: 3.2, sway: 4, phase: 0.3, suckers: -1 },
+  { spine: [[138, 122], [152, 142], [160, 164], [174, 181], [191, 182], [197, 169], [186, 164]], from: 11.5, to: 3.2, sway: 4, phase: 0.8, suckers: 1 },
+]
+const WAVING: Arm = { spine: [[92, 112], [64, 116], [38, 104], [24, 80], [30, 56], [46, 52], [51, 65], [41, 70]], from: 11.5, to: 3.2, sway: 9, phase: 0, suckers: 1 }
+const HOLDING: Arm = { spine: [[148, 112], [176, 116], [200, 108], [214, 92], [210, 77], [198, 74], [193, 82], [200, 86]], from: 11.5, to: 3.2, sway: 4, phase: 0.5, suckers: -1 }
+
+const back = BACK.map(armFrames)
+const front = FRONT.map(armFrames)
+const waving = armFrames(WAVING)
+const holding = armFrames(HOLDING)
+
+function Morph({ frames }: { frames: string[] }) {
+  return <animate attributeName="d" dur={LOOP} repeatCount="indefinite" values={frames.join(';')} />
+}
+
+function Tentacle({ frames, fill, still }: { frames: ArmFrames; fill: string; still: boolean }) {
+  return (
+    <>
+      <path d={frames.outline[0]} fill={fill} className="pulpo-outline">{!still && <Morph frames={frames.outline} />}</path>
+      {/* A dotted line: each dot is a sucker, and they all follow the arm. */}
+      <path d={frames.suckers[0]} className="pulpo-suckers">{!still && <Morph frames={frames.suckers} />}</path>
+      <path d={frames.shine[0]} className="pulpo-shine">{!still && <Morph frames={frames.shine} />}</path>
+    </>
+  )
+}
+
+function Eye({ x }: { x: number }) {
+  return (
+    <g transform={`translate(${x} 99)`}>
+      <ellipse rx="11" ry="13" fill="#0f2027" />
+      <g className="pulpo-gaze">
+        <ellipse cy="5" rx="7" ry="5.5" fill="url(#pulpo-iris)" />
+        <circle cx="-3" cy="-5" r="4.2" fill="#fff" />
+        <circle cx="4" cy="3.5" r="1.8" fill="#fff" opacity="0.9" />
+      </g>
+    </g>
+  )
+}
+
+const HEAD = 'M120 30C82 30 62 58 66 90C68 106 78 114 82 123C90 138 150 138 158 123C162 114 172 106 174 90C178 58 158 30 120 30Z'
+const ROAD = 'M4 211A330 330 0 0 1 236 211'
+
+export function PulpoLoader({ message = 'Grabando y trazando ruta...', size = 160 }: Props) {
+  // The arms move with SVG's own animation, which index.css cannot switch off.
+  const still = prefersReducedMotion()
   return (
     <div className="pulpo-loader-container" role={message ? 'status' : undefined}>
-      <div className="pulpo-wrapper" style={{ width: size, height: size }}>
-        <svg
-          className="pulpo-svg"
-          viewBox="0 0 220 210"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          aria-hidden="true"
-        >
-          <defs>
-            {/* Degradado principal del cuerpo (fiel al logo) */}
-            <radialGradient id="pulpo-head-grad" cx="38%" cy="28%" r="70%">
-              <stop offset="0%" stopColor="#c4ff57" />
-              <stop offset="55%" stopColor="#7ed921" />
-              <stop offset="100%" stopColor="#3c9914" />
-            </radialGradient>
+      <svg className="pulpo-svg" width={size} height={size} viewBox="0 0 240 240" fill="none" aria-hidden="true">
+        <defs>
+          <radialGradient id="pulpo-skin" cx="36%" cy="24%" r="82%">
+            <stop offset="0%" stopColor="#d8ff7a" />
+            <stop offset="38%" stopColor="#9cf032" />
+            <stop offset="74%" stopColor="#58bd1a" />
+            <stop offset="100%" stopColor="#2b7f1c" />
+          </radialGradient>
+          <linearGradient id="pulpo-arm" gradientUnits="userSpaceOnUse" x1="0" y1="50" x2="0" y2="190">
+            <stop offset="0%" stopColor="#b4f84c" />
+            <stop offset="45%" stopColor="#6fcf1f" />
+            <stop offset="55%" stopColor="#58b81a" />
+            <stop offset="100%" stopColor="#8fe32c" />
+          </linearGradient>
+          <linearGradient id="pulpo-arm-back" gradientUnits="userSpaceOnUse" x1="0" y1="118" x2="0" y2="190">
+            <stop offset="0%" stopColor="#1f6417" />
+            <stop offset="100%" stopColor="#4aa31a" />
+          </linearGradient>
+          <linearGradient id="pulpo-pin" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#ffffff" />
+            <stop offset="100%" stopColor="#cfe6d8" />
+          </linearGradient>
+          <radialGradient id="pulpo-iris" cx="50%" cy="100%" r="100%">
+            <stop offset="0%" stopColor="#9cf032" />
+            <stop offset="100%" stopColor="#9cf032" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id="pulpo-glow">
+            <stop offset="0%" stopColor="#9cf032" stopOpacity="0.34" />
+            <stop offset="100%" stopColor="#9cf032" stopOpacity="0" />
+          </radialGradient>
+          <linearGradient id="pulpo-fade">
+            <stop offset="0%" stopColor="#000" />
+            <stop offset="22%" stopColor="#fff" />
+            <stop offset="78%" stopColor="#fff" />
+            <stop offset="100%" stopColor="#000" />
+          </linearGradient>
+          <mask id="pulpo-road-ends" maskUnits="userSpaceOnUse" x="0" y="150" width="240" height="90">
+            <rect y="150" width="240" height="90" fill="url(#pulpo-fade)" />
+          </mask>
+          <clipPath id="pulpo-head-clip">
+            <path d={HEAD} />
+          </clipPath>
+        </defs>
 
-            {/* Degradado más oscuro para tentáculos traseros */}
-            <linearGradient id="pulpo-tentacle-back" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="#5cb818" />
-              <stop offset="100%" stopColor="#2f7d10" />
-            </linearGradient>
+        <ellipse cx="120" cy="112" rx="118" ry="108" fill="url(#pulpo-glow)" className="pulpo-glow" />
 
-            {/* Degradado para tentáculos delanteros */}
-            <linearGradient id="pulpo-tentacle-front" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#9cf032" />
-              <stop offset="100%" stopColor="#48a815" />
-            </linearGradient>
-          </defs>
+        {/* The road of the logos, over the curve of the planet, running under the octopus. */}
+        <g mask="url(#pulpo-road-ends)">
+          <path d={ROAD} stroke="#7d95a3" strokeWidth="36" />
+          <path d={ROAD} stroke="#1b2c37" strokeWidth="32" />
+          <path d={ROAD} stroke="#9cf032" strokeWidth="4" strokeDasharray="16 12" className="pulpo-road-dash" />
+        </g>
+        <ellipse cx="120" cy="187" rx="78" ry="7" fill="#050b10" opacity="0.5" className="pulpo-shadow" />
 
-          {/* Carretera discontinua debajo del pulpo */}
-          <g className="pulpo-road">
-            <path
-              d="M 18 178 Q 110 162, 202 178"
-              stroke="#132329"
-              strokeWidth="18"
-              strokeLinecap="round"
-            />
-            <path
-              className="pulpo-route-dash"
-              d="M 28 178 Q 110 163, 192 178"
-              stroke="#9cf032"
-              strokeWidth="4"
-              strokeLinecap="round"
-              strokeDasharray="12 10"
-            />
+        {back.map((frames, i) => <Tentacle key={i} frames={frames} fill="url(#pulpo-arm-back)" still={still} />)}
+
+        <g className="pulpo-body">
+          <Tentacle frames={waving} fill="url(#pulpo-arm)" still={still} />
+
+          {/* The pin follows the tip of the arm, which curls in front of it. */}
+          <g transform={`translate(${holding.tip[0].join(' ')})`}>
+            {!still && <animateTransform attributeName="transform" type="translate" dur={LOOP} repeatCount="indefinite" values={holding.tip.map((p) => p.join(' ')).join(';')} />}
+            <g transform="translate(-1 -5)">
+              <circle cy="-44" r="15" className="pulpo-ping" />
+              <path d="M0 0C-3-13-18-25-18-43A18 18 0 1 1 18-43C18-25 3-13 0 0Z" fill="url(#pulpo-pin)" className="pulpo-outline" />
+              <circle cy="-43" r="7.5" fill="#58bd1a" stroke="#0f2027" strokeWidth="3.5" />
+            </g>
           </g>
+          <Tentacle frames={holding} fill="url(#pulpo-arm)" still={still} />
+        </g>
 
-          {/* Cuerpo animado */}
-          <g className="pulpo-body-group">
-            {/* Tentáculo trasero izquierdo */}
-            <g className="tentacle t-back-left">
-              <path
-                d="M 78 122 C 56 120, 42 136, 48 152 C 52 162, 66 158, 63 148"
-                stroke="#0f2027"
-                strokeWidth="19"
-                strokeLinecap="round"
-              />
-              <path
-                d="M 78 122 C 56 120, 42 136, 48 152 C 52 162, 66 158, 63 148"
-                stroke="url(#pulpo-tentacle-back)"
-                strokeWidth="10"
-                strokeLinecap="round"
-              />
+        {front.map((frames, i) => <Tentacle key={i} frames={frames} fill="url(#pulpo-arm)" still={still} />)}
+
+        <g className="pulpo-body">
+          <g className="pulpo-head">
+            <path d={HEAD} fill="url(#pulpo-skin)" />
+            <g clipPath="url(#pulpo-head-clip)">
+              {/* Light bouncing back from the right, and shade under the chin. */}
+              <path d="M146 41C166 54 172 82 163 108" stroke="#e4ffb0" strokeWidth="5" strokeLinecap="round" opacity="0.5" />
+              <path d="M66 112C92 132 148 132 174 112V145H66Z" fill="#17530f" opacity="0.35" />
+              <g fill="#2b7f1c" opacity="0.4">
+                <circle cx="146" cy="52" r="5.5" />
+                <circle cx="157" cy="66" r="3.5" />
+                <circle cx="141" cy="66" r="2.6" />
+              </g>
+              <path d="M78 70C80 52 94 40 110 39C115 39 116 44 111 46C99 50 91 58 87 71C85 77 78 76 78 70Z" fill="#fff" opacity="0.72" />
+              <circle cx="80" cy="84" r="3.4" fill="#fff" opacity="0.6" />
             </g>
-
-            {/* Tentáculo trasero derecho */}
-            <g className="tentacle t-back-right">
-              <path
-                d="M 142 122 C 164 120, 178 136, 172 152 C 168 162, 154 158, 157 148"
-                stroke="#0f2027"
-                strokeWidth="19"
-                strokeLinecap="round"
-              />
-              <path
-                d="M 142 122 C 164 120, 178 136, 172 152 C 168 162, 154 158, 157 148"
-                stroke="url(#pulpo-tentacle-back)"
-                strokeWidth="10"
-                strokeLinecap="round"
-              />
-            </g>
-
-            {/* Tentáculo izquierdo saludando / enroscado (estilo logo) */}
-            <g className="tentacle t-wave-left">
-              <path
-                d="M 76 116 C 50 112, 30 96, 36 78 C 40 67, 54 68, 52 80 C 51 86, 45 87, 44 82"
-                stroke="#0f2027"
-                strokeWidth="22"
-                strokeLinecap="round"
-              />
-              <path
-                d="M 76 116 C 50 112, 30 96, 36 78 C 40 67, 54 68, 52 80 C 51 86, 45 87, 44 82"
-                stroke="url(#pulpo-tentacle-front)"
-                strokeWidth="13"
-                strokeLinecap="round"
-              />
-              {/* Ventosas */}
-              <circle cx="54" cy="112" r="2.6" fill="#d9ff9e" opacity="0.85" />
-              <circle cx="44" cy="103" r="2.3" fill="#d9ff9e" opacity="0.85" />
-              <circle cx="38" cy="91" r="2" fill="#d9ff9e" opacity="0.85" />
-            </g>
-
-            {/* Tentáculo derecho saludando / enroscado */}
-            <g className="tentacle t-wave-right">
-              <path
-                d="M 144 116 C 170 112, 190 96, 184 78 C 180 67, 166 68, 168 80 C 169 86, 175 87, 176 82"
-                stroke="#0f2027"
-                strokeWidth="22"
-                strokeLinecap="round"
-              />
-              <path
-                d="M 144 116 C 170 112, 190 96, 184 78 C 180 67, 166 68, 168 80 C 169 86, 175 87, 176 82"
-                stroke="url(#pulpo-tentacle-front)"
-                strokeWidth="13"
-                strokeLinecap="round"
-              />
-              {/* Ventosas */}
-              <circle cx="166" cy="112" r="2.6" fill="#d9ff9e" opacity="0.85" />
-              <circle cx="176" cy="103" r="2.3" fill="#d9ff9e" opacity="0.85" />
-              <circle cx="182" cy="91" r="2" fill="#d9ff9e" opacity="0.85" />
-            </g>
-
-            {/* Tentáculos frontales inferiores */}
-            <g className="tentacle t-front-left">
-              <path
-                d="M 92 128 C 88 148, 76 156, 68 152"
-                stroke="#0f2027"
-                strokeWidth="20"
-                strokeLinecap="round"
-              />
-              <path
-                d="M 92 128 C 88 148, 76 156, 68 152"
-                stroke="url(#pulpo-tentacle-front)"
-                strokeWidth="11"
-                strokeLinecap="round"
-              />
-            </g>
-
-            <g className="tentacle t-front-right">
-              <path
-                d="M 128 128 C 132 148, 144 156, 152 152"
-                stroke="#0f2027"
-                strokeWidth="20"
-                strokeLinecap="round"
-              />
-              <path
-                d="M 128 128 C 132 148, 144 156, 152 152"
-                stroke="url(#pulpo-tentacle-front)"
-                strokeWidth="11"
-                strokeLinecap="round"
-              />
-            </g>
-
-            {/* Cabeza redondeada con trazo grueso */}
-            <path
-              d="M 110 38 C 72 38, 56 68, 62 100 C 66 122, 84 134, 110 134 C 136 134, 154 122, 158 100 C 164 68, 148 38, 110 38 Z"
-              fill="url(#pulpo-head-grad)"
-              stroke="#0f2027"
-              strokeWidth="5"
-              strokeLinejoin="round"
-            />
-
-            {/* Brillos tipo cartoon en la frente */}
-            <ellipse
-              cx="88"
-              cy="60"
-              rx="14"
-              ry="7"
-              transform="rotate(-24 88 60)"
-              fill="#e9ffbd"
-              opacity="0.72"
-            />
-            <circle cx="109" cy="52" r="3.5" fill="#e9ffbd" opacity="0.65" />
-
-            {/* Pequeñas manchas sutiles en la cabeza */}
-            <circle cx="136" cy="64" r="4" fill="#3c9914" opacity="0.4" />
-            <circle cx="144" cy="75" r="2.8" fill="#3c9914" opacity="0.35" />
-
-            {/* Ojos con parpadeo */}
+            <path d={HEAD} className="pulpo-outline" />
             <g className="pulpo-eyes">
-              {/* Ojo izquierdo */}
-              <ellipse cx="94" cy="96" rx="7.5" ry="9" fill="#0f2027" />
-              <circle cx="91.5" cy="92.5" r="3" fill="#ffffff" />
-              <circle cx="96.5" cy="99" r="1.4" fill="#ffffff" opacity="0.85" />
-
-              {/* Ojo derecho */}
-              <ellipse cx="126" cy="96" rx="7.5" ry="9" fill="#0f2027" />
-              <circle cx="123.5" cy="92.5" r="3" fill="#ffffff" />
-              <circle cx="128.5" cy="99" r="1.4" fill="#ffffff" opacity="0.85" />
+              <Eye x={99} />
+              <Eye x={141} />
             </g>
-
-            {/* Sonrisa simpática */}
-            <path
-              d="M 103 108 Q 110 115, 117 108"
-              stroke="#0f2027"
-              strokeWidth="4"
-              strokeLinecap="round"
-              fill="none"
-            />
-
-            {/* Mofletes sutiles */}
-            <ellipse cx="81" cy="107" rx="5.5" ry="3" fill="#a8ff3e" opacity="0.55" />
-            <ellipse cx="139" cy="107" rx="5.5" ry="3" fill="#a8ff3e" opacity="0.55" />
+            <ellipse cx="87" cy="115" rx="5.5" ry="3.6" fill="#ff9d7a" opacity="0.8" />
+            <ellipse cx="153" cy="115" rx="5.5" ry="3.6" fill="#ff9d7a" opacity="0.8" />
+            <path d="M111 111Q120 114 129 111Q128 123 120 123Q112 123 111 111Z" fill="#0f2027" stroke="#0f2027" strokeWidth="2.5" strokeLinejoin="round" />
+            <path d="M115 119.5Q120 116 125 119.5Q123 122.5 120 122.5Q117 122.5 115 119.5Z" fill="#ff8b85" />
           </g>
-        </svg>
-      </div>
+        </g>
+      </svg>
 
       {message && <p className="pulpo-loader-text">{message}</p>}
     </div>
