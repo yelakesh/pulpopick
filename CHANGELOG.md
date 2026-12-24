@@ -2,6 +2,12 @@
 
 La versión más reciente va arriba. El número que muestra la app sale de `package.json`, y la pantalla de novedades, de este archivo: solo entiende líneas `##`, `###` y `-`, con negritas.
 
+## 1.7.0 (24 de diciembre de 2026)
+
+### Nuevo
+- **Animación de inicio:** el pulpo sube a la carretera y lanza el pin, en lugar del vídeo del planeta. Se salta con un toque.
+- **Ruta completada:** el pulpo lo celebra con confeti.
+
 ## 1.6.3 (24 de diciembre de 2026)
 
 ### Cambios

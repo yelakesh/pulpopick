@@ -1,17 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
-import logoMin from '../assets/logo-min.webp'
-import splashVideo from '../assets/splash.mp4'
+import { useEffect, useState } from 'react'
 import { AppVersion } from './AppVersion'
+import { prefersReducedMotion } from './motion'
+import { Pulpo, PulpoRoad } from './Pulpo'
+import './SplashScreen.css'
 
-type Phase = 'video' | 'logo' | 'leaving' | 'done'
+type Phase = 'playing' | 'leaving' | 'done'
 
 const SEEN_KEY = 'splash-seen'
-// Timeline (ms): planet video, then the logo, then a quick fade out. About 3.3 s in total.
-const VIDEO_MS = 2000
-const LOGO_MS = 1300
-const LEAVE_MS = 500
-// If the video has not started by then (slow network, autoplay blocked), go straight to the logo.
-const VIDEO_START_TIMEOUT_MS = 900
+// The animation itself is in SplashScreen.css. About 2.7 s in total.
+const HOLD_MS = 2400
+const LEAVE_MS = 300
 
 function shouldShow(): boolean {
   try {
@@ -19,80 +17,54 @@ function shouldShow(): boolean {
   } catch {
     // Storage blocked: show it anyway.
   }
-  return !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  return !prefersReducedMotion()
 }
 
-// Short launch screen, once per app launch: a paper planet rolls over the recycling symbol,
-// then the logo appears. Tapping skips it.
+// Short launch screen, once per app launch. Tapping skips it.
 export function SplashScreen() {
-  const [phase, setPhase] = useState<Phase>(() => (shouldShow() ? 'video' : 'done'))
-  const videoStarted = useRef(false)
+  const [phase, setPhase] = useState<Phase>(() => (shouldShow() ? 'playing' : 'done'))
 
   useEffect(() => {
     if (phase === 'done') return
-    const delay = phase === 'video' ? VIDEO_MS : phase === 'logo' ? LOGO_MS : LEAVE_MS
-    const next: Phase = phase === 'video' ? 'logo' : phase === 'logo' ? 'leaving' : 'done'
-    const timer = setTimeout(() => {
-      if (next === 'done') {
+    const timer = setTimeout(
+      () => {
+        if (phase === 'playing') {
+          setPhase('leaving')
+          return
+        }
         try {
           sessionStorage.setItem(SEEN_KEY, '1')
         } catch {
           // Not essential.
         }
-      }
-      setPhase(next)
-    }, delay)
+        setPhase('done')
+      },
+      phase === 'playing' ? HOLD_MS : LEAVE_MS,
+    )
     return () => clearTimeout(timer)
-  }, [phase])
-
-  useEffect(() => {
-    if (phase !== 'video') return
-    const failsafe = setTimeout(() => {
-      if (!videoStarted.current) setPhase('logo')
-    }, VIDEO_START_TIMEOUT_MS)
-    return () => clearTimeout(failsafe)
   }, [phase])
 
   if (phase === 'done') return null
 
-  const showLogo = phase === 'logo' || phase === 'leaving'
   return (
     <div
       aria-hidden="true"
       onClick={() => setPhase('leaving')}
-      className={`fixed inset-0 z-[5000] bg-surface flex items-center justify-center transition-opacity duration-500 ease-out ${
+      className={`fixed inset-0 z-[5000] overflow-hidden bg-surface flex flex-col items-center justify-center gap-xl transition-opacity duration-300 ease-out ${
         phase === 'leaving' ? 'opacity-0' : 'opacity-100'
       }`}
     >
-      <div className="relative w-[min(100vw,430px)] aspect-square">
-        <video
-          src={splashVideo}
-          autoPlay
-          muted
-          playsInline
-          preload="auto"
-          onPlaying={() => {
-            videoStarted.current = true
-          }}
-          onLoadedMetadata={(e) => {
-            e.currentTarget.playbackRate = 1.2
-          }}
-          onError={() => setPhase('logo')}
-          // Feathered edges: the video background is the page colour, this hides any tiny mismatch.
-          className={`absolute inset-0 w-full h-full object-cover [mask-image:radial-gradient(circle,black_58%,transparent_74%)] transition-opacity duration-500 ${
-            showLogo ? 'opacity-0' : 'opacity-100'
-          }`}
-        />
-        <img
-          src={logoMin}
-          alt=""
-          width={220}
-          height={220}
-          className={`absolute left-1/2 top-1/2 w-[220px] h-auto -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_14px_30px_rgba(0,0,0,0.6)] transition-all duration-700 ease-out ${
-            showLogo ? 'opacity-100 scale-100' : 'opacity-0 scale-90'
-          }`}
-        />
+      <div className="splash-scene">
+        <svg viewBox="0 0 240 240" fill="none" className="splash-road">
+          <PulpoRoad />
+        </svg>
+        <div className="splash-window">
+          <div className="splash-pulpo">
+            <Pulpo scene={false} />
+          </div>
+        </div>
       </div>
+      <p className="splash-name">PulpoPick</p>
       <AppVersion className="absolute inset-x-0 bottom-[max(24px,env(safe-area-inset-bottom))]" />
     </div>
   )

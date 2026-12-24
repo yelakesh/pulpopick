@@ -7,7 +7,7 @@
   padding: 1.5rem;
 }
 
-.pulpo-svg { overflow: visible; }
+.pulpo-svg { display: block; width: 100%; aspect-ratio: 1; overflow: visible; }
 
 /* Thick dark line of the logos. */
 .pulpo-outline { stroke: #0f2027; stroke-width: 5; stroke-linejoin: round; paint-order: stroke; }
@@ -67,4 +67,23 @@
 /* One dash and one gap: 16 + 12. */
 @keyframes pulpo-road {
   to { stroke-dashoffset: 28; }
+}
+
+/* Finished route: it hops with its arms up, and rests after a while to save battery. */
+.pulpo-party { position: relative; }
+.pulpo-party .pulpo-svg * { animation-iteration-count: 8; }
+.pulpo-party .pulpo-body { animation-name: pulpo-hop; animation-duration: 0.8s; animation-iteration-count: 16; }
+.pulpo-confetti { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.pulpo-confetti rect { opacity: 0; transform-box: fill-box; transform-origin: center; animation: pulpo-confetti 2.4s var(--delay) 3 both; }
+
+@keyframes pulpo-hop {
+  0%, 100% { transform: translateY(3px); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+  50% { transform: translateY(-13px); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.3); }
+}
+@keyframes pulpo-confetti {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0) scale(0.3); animation-timing-function: cubic-bezier(0.1, 0.8, 0.4, 1); }
+  8% { opacity: 1; }
+  30% { opacity: 1; transform: translate(var(--x), var(--y)) rotate(200deg) scale(1); animation-timing-function: ease-in; }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(var(--x) * 1.2), 100px) rotate(640deg) scale(1); }
 }

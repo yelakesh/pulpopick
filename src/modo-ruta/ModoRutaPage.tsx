@@ -8,6 +8,7 @@ import { Delayed } from '../components/Delayed'
 import { Icon } from '../components/Icon'
 import { LoadingOverlay } from '../components/LoadingOverlay'
 import { PulpoLoader } from '../components/PulpoLoader'
+import { PulpoParty } from '../components/PulpoParty'
 import { saveErrorMessage } from '../firebase/errors'
 import { buildJornada } from '../historial/jornada'
 import { createJornada, deleteJornada, newJornadaId } from '../historial/jornadasService'
@@ -490,9 +491,7 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
             <>
               {doneRow}
               <div className="flex flex-col items-center text-center gap-sm">
-                <div className="w-14 h-14 rounded-full bg-secondary text-[#05291d] flex items-center justify-center">
-                  <Icon name="task_alt" className="text-[32px]" />
-                </div>
+                <PulpoParty className="w-[132px] short:w-[92px]" />
                 <h2 className="text-headline-lg-mobile">Ruta completada</h2>
                 <p className="text-body-md text-on-surface-variant">{skippedIds.length === 0 ? `Has recogido las ${total} paradas de ${ruta.nombre}.` : `Has recogido ${collected} de las ${total} paradas de ${ruta.nombre}. Lo que ha quedado sin recoger está en Incidencias.`}</p>
               </div>
