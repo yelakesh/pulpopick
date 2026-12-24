@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { Delayed } from '../components/Delayed'
 import { Icon } from '../components/Icon'
+import { PulpoLoader } from '../components/PulpoLoader'
 import { RutaEditor } from './RutaEditor'
 import type { Ruta } from '../types'
 import { clearDraft, loadDraft } from './draft'
@@ -88,7 +90,15 @@ export function RutaEditorPage() {
       </div>
     )
   }
-  if (!ruta) return <p className="p-xl text-on-surface-variant" role="status">Cargando ruta…</p>
+  if (!ruta) {
+    return (
+      <div className="min-h-dvh flex items-center justify-center">
+        <Delayed>
+          <PulpoLoader message="Cargando ruta…" />
+        </Delayed>
+      </div>
+    )
+  }
 
   return <ExistingRoute key={ruta.id} ruta={ruta} />
 }

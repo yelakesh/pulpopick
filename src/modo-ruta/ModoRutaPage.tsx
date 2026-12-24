@@ -4,7 +4,10 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/authContext'
 import { AvisoButton } from '../avisos/AvisoButton'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { Delayed } from '../components/Delayed'
 import { Icon } from '../components/Icon'
+import { LoadingOverlay } from '../components/LoadingOverlay'
+import { PulpoLoader } from '../components/PulpoLoader'
 import { saveErrorMessage } from '../firebase/errors'
 import { buildJornada } from '../historial/jornada'
 import { createJornada, deleteJornada, newJornadaId } from '../historial/jornadasService'
@@ -52,7 +55,15 @@ export function ModoRutaPage() {
       </div>
     )
   }
-  if (!ruta) return <p className="p-xl text-on-surface-variant" role="status">Cargando ruta…</p>
+  if (!ruta) {
+    return (
+      <div className="min-h-dvh flex items-center justify-center">
+        <Delayed>
+          <PulpoLoader message="Cargando ruta…" />
+        </Delayed>
+      </div>
+    )
+  }
   return <RouteStart key={ruta.id} ruta={ruta} />
 }
 
@@ -615,6 +626,7 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
           onCancel={() => setEnding(false)}
         />
       )}
+      {(saving || closing) && <LoadingOverlay message={closing ? 'Guardando jornada…' : 'Guardando recorrido…'} />}
       {guard.asking && !completed && (
         <ConfirmDialog
           tone="primary"

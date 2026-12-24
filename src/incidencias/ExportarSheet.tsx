@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react'
 import { canShareFile, downloadFile, mustShare, shareFile } from '../components/files'
+import { Delayed } from '../components/Delayed'
 import { Icon } from '../components/Icon'
+import { PulpoLoader } from '../components/PulpoLoader'
 import { Sheet } from '../components/Sheet'
 import type { Incidencia } from '../types'
 import { buildParte, MAX_OBSERVACIONES_LENGTH } from './parte'
@@ -71,6 +73,11 @@ export function ExportarSheet({ incidencias, authorName, onClose }: Props) {
           <Icon name={message.ok ? 'check_circle' : 'error'} className={`text-[22px] shrink-0 ${message.ok ? 'text-primary' : ''}`} />
           {message.text}
         </p>
+      )}
+      {busy && (
+        <Delayed>
+          <PulpoLoader message="Creando el PDF…" size={110} />
+        </Delayed>
       )}
       <div className="flex flex-col gap-sm">
         {!file && (

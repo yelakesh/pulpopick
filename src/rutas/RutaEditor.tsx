@@ -6,6 +6,7 @@ import { saveErrorMessage } from '../firebase/errors'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { useLeaveGuard } from '../components/useLeaveGuard'
 import { Icon } from '../components/Icon'
+import { LoadingOverlay } from '../components/LoadingOverlay'
 import { prefersReducedMotion } from '../components/motion'
 import { useScreen } from '../components/useScreen'
 import { formatDistance, trailLength } from '../mapa/geo'
@@ -693,6 +694,7 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
           onCancel={() => setConfirmFinish(false)}
         />
       )}
+      {saving && <LoadingOverlay message="Guardando ruta…" />}
       {confirmNoTrack && (
         <ConfirmDialog
           tone="primary"

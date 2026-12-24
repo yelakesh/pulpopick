@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import { useAuth } from '../auth/authContext'
 import { useProfile } from '../auth/useProfile'
 import { Icon } from '../components/Icon'
+import { LoadingOverlay } from '../components/LoadingOverlay'
 import { PageHeader } from '../components/PageHeader'
 import { db } from '../firebase/config'
 import { createRuta, fetchRutas, isIdTaken, newRutaRef } from '../rutas/rutasService'
@@ -101,6 +102,7 @@ export function CopiaPage() {
   return (
     <div className="min-h-dvh w-full max-w-[430px] mx-auto flex flex-col">
       <PageHeader title="Copia de seguridad" />
+      {(busy === 'save' || busy === 'restore') && <LoadingOverlay message={busy === 'save' ? 'Preparando la copia…' : 'Recuperando rutas…'} />}
       <main className="flex-1 px-lg py-lg flex flex-col gap-2xl">
         {message && (
           <div role={message.ok ? 'status' : 'alert'} className={message.ok ? 'flex items-center gap-sm text-label-lg text-primary' : 'alert'}>

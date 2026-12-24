@@ -2,6 +2,11 @@
 
 La versión más reciente va arriba. El número que muestra la app sale de `package.json`, y la pantalla de novedades, de este archivo: solo entiende líneas `##`, `###` y `-`, con negritas.
 
+## 1.6.3 (24 de diciembre de 2026)
+
+### Cambios
+- Un **pulpo animado** acompaña las esperas: al cargar o guardar una ruta, al crear el PDF y al preparar o recuperar la copia. También saluda en la lista cuando aún no hay rutas.
+
 ## 1.6.2 (24 de diciembre de 2026)
 
 ### Arreglado

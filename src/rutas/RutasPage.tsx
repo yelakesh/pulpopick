@@ -3,11 +3,12 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/authContext'
 import { useProfile } from '../auth/useProfile'
 import { firestoreErrorMessage } from '../firebase/errors'
-import logoMin from '../assets/logo-min.webp'
 import headerPhoto from '../assets/photo-prohibido.webp'
 import { BrandMark } from '../components/BrandMark'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { Delayed } from '../components/Delayed'
 import { Icon } from '../components/Icon'
+import { PulpoLoader } from '../components/PulpoLoader'
 import { AvisoButton } from '../avisos/AvisoButton'
 import { hasPendingAvisos } from '../avisos/avisos'
 import { isUnread, useIncidencias } from '../incidencias/useIncidencias'
@@ -179,7 +180,13 @@ export function RutasPage() {
         )}
 
         {unknown && !error && (
-          <p className="text-on-surface-variant" role="status">{online ? 'Cargando rutas…' : 'Las rutas se verán cuando haya cobertura.'}</p>
+          online ? (
+            <Delayed>
+              <PulpoLoader message="Cargando rutas…" />
+            </Delayed>
+          ) : (
+            <p className="text-on-surface-variant" role="status">Las rutas se verán cuando haya cobertura.</p>
+          )
         )}
 
         {sorted && sorted.length > 0 && (
@@ -199,10 +206,12 @@ export function RutasPage() {
         )}
 
         {!unknown && rutas.length === 0 && !error && (
-          <div className="flex flex-col items-center gap-md text-center py-2xl">
+          <div className="flex flex-col items-center gap-md text-center py-lg">
             <div className="relative">
               <div className="absolute inset-0 rounded-full bg-primary/15 blur-3xl" aria-hidden="true" />
-              <img src={logoMin} alt="" className="relative w-[150px] h-auto drop-shadow-[0_12px_28px_rgba(0,0,0,0.55)]" />
+              <div className="relative">
+                <PulpoLoader message={null} size={180} />
+              </div>
             </div>
             <h2 className="text-title-lg">Aún no hay rutas</h2>
             <p className="text-body-md text-on-surface-variant max-w-[280px]">
