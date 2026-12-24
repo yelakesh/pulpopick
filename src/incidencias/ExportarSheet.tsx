@@ -47,7 +47,7 @@ export function ExportarSheet({ incidencias, authorName, onClose }: Props) {
 
   const total = `${chosen.length} ${chosen.length === 1 ? 'incidencia' : 'incidencias'}`
   return (
-    <Sheet labelledBy="export-title" initialFocus={heading} busy={busy} keepOnBackdrop={file !== null || observaciones.trim() !== ''} onCancel={onClose}>
+    <Sheet labelledBy="export-title" initialFocus={heading} keepOnBackdrop={file !== null || observaciones.trim() !== ''} onCancel={onClose}>
       <h2 ref={heading} id="export-title" tabIndex={-1} className="text-title-lg">{file ? 'Parte listo' : `Parte de ${total}`}</h2>
       {file ? (
         <p className="text-body-md">{total} en PDF. Lleva nombres, rutas y paradas: compártelo solo con quien deba verlo.</p>
@@ -98,7 +98,8 @@ export function ExportarSheet({ incidencias, authorName, onClose }: Props) {
             Descargar
           </button>
         )}
-        <button type="button" onClick={onClose} disabled={busy} className="btn-secondary w-full">{file ? 'Cerrar' : 'Cancelar'}</button>
+        {/* Never disabled: loading the PDF code can stall on a bad network, and this is the way out. */}
+        <button type="button" onClick={onClose} className="btn-secondary w-full">{file ? 'Cerrar' : 'Cancelar'}</button>
       </div>
     </Sheet>
   )
