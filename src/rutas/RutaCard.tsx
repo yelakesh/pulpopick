@@ -5,13 +5,12 @@ import { clearProgress, loadRun } from '../modo-ruta/useRouteProgress'
 
 interface Props {
   ruta: Ruta
-  /** Who created it, when it is not the user's own: those cannot be deleted. */
+  /** Who created it, when it is not the user's own. */
   owner: string | null
-  onDelete: (ruta: Ruta) => void
   onRestart: (ruta: Ruta) => void
 }
 
-export function RutaCard({ ruta, owner, onDelete, onRestart }: Props) {
+export function RutaCard({ ruta, owner, onRestart }: Props) {
   const total = ruta.paradas.length
   const { done, skipped, halfDone, finished, unsavedTrail } = loadRun(ruta)
   const hasGuide = (ruta.rastro?.length ?? 0) >= 2
@@ -56,25 +55,13 @@ export function RutaCard({ ruta, owner, onDelete, onRestart }: Props) {
             {halfDone ? 'Continuar ruta' : finished && unsavedTrail ? 'Guardar recorrido' : 'Iniciar ruta'}
           </Link>
         )}
-        <div className="flex items-center gap-sm">
-          <Link
-            to={`/ruta/${ruta.id}/editar`}
-            aria-label={`Editar ${ruta.nombre}`}
-            className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-surface-container-high"
-          >
-            <Icon name="edit" className="text-[24px]" />
-          </Link>
-          {!owner && (
-            <button
-              type="button"
-              onClick={() => onDelete(ruta)}
-              aria-label={`Borrar ${ruta.nombre}`}
-              className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-surface-container-high text-error"
-            >
-              <Icon name="delete" className="text-[20px]" />
-            </button>
-          )}
-        </div>
+        <Link
+          to={`/ruta/${ruta.id}/editar`}
+          aria-label={`Editar ${ruta.nombre}`}
+          className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-surface-container-high shrink-0"
+        >
+          <Icon name="edit" className="text-[24px]" />
+        </Link>
       </footer>
     </article>
   )

@@ -5,7 +5,7 @@ La versión más reciente va arriba. El número que muestra la app sale de `pack
 ## 1.7.1 (24 de diciembre de 2026)
 
 ### Cambios
-- **Pantallas más limpias:** menos textos y botones repetidos en la lista de rutas, el editor y el modo ruta. Para avisar de un fallo o idea está el icono de arriba, y Novedades sigue en el menú de usuario.
+- **Borrar una ruta** está ahora al final de la pantalla de editarla.
 
 ## 1.7.0 (24 de diciembre de 2026)
 

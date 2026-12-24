@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useAuth } from '../auth/authContext'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Delayed } from '../components/Delayed'
 import { Icon } from '../components/Icon'
@@ -44,7 +45,8 @@ function ExistingRoute({ ruta }: { ruta: Ruta }) {
   const base = ruta.actualizadaEn?.toMillis() ?? null
   const [draft] = useState(() => loadDraft(ruta.id))
   const [choice, setChoice] = useState<'recover' | 'discard' | null>(null)
-  const saved = { rutaId: ruta.id, base }
+  const uid = useAuth().user?.uid
+  const saved = { rutaId: ruta.id, base, canDelete: ruta.propietarioUid === uid }
 
   if (!draft || choice === 'discard') return <RutaEditor {...saved} initialNombre={ruta.nombre} initialParadas={ruta.paradas} initialRastro={ruta.rastro} />
   if (choice === 'recover') {

@@ -24,8 +24,7 @@ import { RutaCard } from './RutaCard'
 import { SubidasFallidas } from './SubidasFallidas'
 import { UserMenu } from './UserMenu'
 import { clearDeviceData } from './deviceData'
-import { clearDraft } from './draft'
-import { deleteRuta, subscribeToRutas } from './rutasService'
+import { subscribeToRutas } from './rutasService'
 import { useOwnerNames } from './useOwnerNames'
 
 const COPY_REMINDER_DAYS = 30
@@ -53,8 +52,6 @@ export function RutasPage() {
   const [fromCache, setFromCache] = useState(true)
   const [copyIsOld] = useState(needsCopy)
   const [error, setError] = useState<string | null>(null)
-  const [toDelete, setToDelete] = useState<Ruta | null>(null)
-  const [deleting, setDeleting] = useState(false)
 
   useEffect(() => {
     if (ownerFilter === undefined) return
@@ -72,23 +69,6 @@ export function RutasPage() {
       },
     )
   }, [ownerFilter])
-
-  async function confirmDelete() {
-    if (!toDelete) return
-    setDeleting(true)
-    try {
-      await deleteRuta(toDelete.id)
-      // Places visited must not stay on the phone without their route.
-      clearProgress(toDelete.id)
-      clearDraft(toDelete.id)
-      setToDelete(null)
-    } catch (err) {
-      setError(firestoreErrorMessage(err))
-      setToDelete(null)
-    } finally {
-      setDeleting(false)
-    }
-  }
 
   const othersUids = rutas?.filter((r) => r.propietarioUid !== uid).map((r) => r.propietarioUid) ?? []
   const ownerNames = useOwnerNames(othersUids)
@@ -190,7 +170,6 @@ export function RutasPage() {
                   key={ruta.id}
                   ruta={ruta}
                   owner={ruta.propietarioUid === uid ? null : (ownerNames[ruta.propietarioUid] ?? 'otro conductor')}
-                  onDelete={setToDelete}
                   onRestart={setToRestart}
                 />
               ))}
@@ -262,17 +241,6 @@ export function RutasPage() {
             navigate(`/ruta/${toRestart.id}`)
           }}
           onCancel={() => setToRestart(null)}
-        />
-      )}
-      {toDelete && (
-        <ConfirmDialog
-          title={`¿Borrar ${toDelete.nombre}?`}
-          message={`Se eliminará la ruta y todas sus paradas. No se puede deshacer.`}
-          confirmLabel="Borrar ruta"
-          busy={deleting}
-          busyLabel="Borrando…"
-          onConfirm={confirmDelete}
-          onCancel={() => setToDelete(null)}
         />
       )}
     </div>

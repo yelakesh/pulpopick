@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/authContext'
 import { AvisoButton } from '../avisos/AvisoButton'
-import { saveErrorMessage } from '../firebase/errors'
+import { firestoreErrorMessage, saveErrorMessage } from '../firebase/errors'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { useLeaveGuard } from '../components/useLeaveGuard'
 import { Icon } from '../components/Icon'
@@ -17,12 +17,13 @@ import { TrackLine } from '../mapa/TrackLine'
 import { useGeolocation } from '../mapa/useGeolocation'
 import { MAX_TRACK_POINTS, useTrackRecorder } from '../mapa/useTrackRecorder'
 import { insertionIndex } from '../modo-ruta/guidance'
+import { clearProgress } from '../modo-ruta/useRouteProgress'
 import { useWakeLock } from '../modo-ruta/useWakeLock'
 import type { Parada, PuntoRastro } from '../types'
 import { clearDraft, saveDraft } from './draft'
 import { ParadaSheet } from './ParadaSheet'
 import { cleanParadas, createParada, renumber } from './paradasUtils'
-import { createRuta, newRutaRef, updateRuta } from './rutasService'
+import { createRuta, deleteRuta, newRutaRef, updateRuta } from './rutasService'
 
 // Above this GPS accuracy radius (metres) the driver is warned before marking a stop.
 const MAX_GOOD_ACCURACY = 30
@@ -45,14 +46,18 @@ interface Props {
   recovered?: boolean
   /** The trail too was recorded in that draft. */
   recoveredTrack?: boolean
+  /** Only its owner can delete a route, not even the administrator. */
+  canDelete?: boolean
 }
 
-export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], initialRastro = NO_TRACK, base = null, recovered = false, recoveredTrack = false }: Props) {
+export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], initialRastro = NO_TRACK, base = null, recovered = false, recoveredTrack = false, canDelete = false }: Props) {
   const navigate = useNavigate()
   const { user } = useAuth()
   // Generated once, so a retried save rewrites the same document.
   const [newRef] = useState(newRutaRef)
   const [saving, setSaving] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [nameError, setNameError] = useState<string | null>(null)
   const nameInput = useRef<HTMLInputElement>(null)
@@ -326,6 +331,24 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
     }
   }
 
+  async function remove(id: string) {
+    setDeleting(true)
+    setSaveError(null)
+    try {
+      await deleteRuta(id)
+      // Places visited must not stay on the phone without their route.
+      clearProgress(id)
+      clearDraft(id)
+      guard.allow()
+      navigate('/', { replace: true })
+    } catch (err) {
+      setSaveError(firestoreErrorMessage(err))
+    } finally {
+      setDeleting(false)
+      setConfirmDelete(false)
+    }
+  }
+
   const markButton = (className: string) => (
     <button type="button" onClick={markCurrentPosition} className={className}>
       <Icon name="add_location_alt" className="text-[24px] shrink-0" />
@@ -548,6 +571,13 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
             })}
           </ol>
         </section>
+
+        {canDelete && !recording && (
+          <button type="button" onClick={() => setConfirmDelete(true)} className="self-center min-h-12 px-lg inline-flex items-center gap-sm text-label-lg text-error">
+            <Icon name="delete" className="text-[20px]" />
+            Borrar ruta
+          </button>
+        )}
       </main>
 
       {/* Sticky rather than fixed: it takes its own space, so it never covers the end of the list. */}
@@ -690,6 +720,17 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
           cancelLabel="Seguir grabando"
           onConfirm={() => save(true)}
           onCancel={() => setConfirmFinish(false)}
+        />
+      )}
+      {confirmDelete && rutaId && (
+        <ConfirmDialog
+          title={`¿Borrar ${initialNombre}?`}
+          message="Se eliminará la ruta y todas sus paradas. No se puede deshacer."
+          confirmLabel="Borrar ruta"
+          busy={deleting}
+          busyLabel="Borrando…"
+          onConfirm={() => void remove(rutaId)}
+          onCancel={() => setConfirmDelete(false)}
         />
       )}
       {saving && <LoadingOverlay message="Guardando ruta…" />}
