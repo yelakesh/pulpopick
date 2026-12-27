@@ -8,6 +8,8 @@ La versión más reciente va arriba. El número que muestra la app sale de `pack
 - **El calendario es ahora la pantalla principal**, por semanas o por meses, con las rutas de cada día dibujadas y el botón para empezarlas.
 - **Las rutas se apuntan solas**: si haces una que no habías planificado, aparece en ese día al marcar la primera parada.
 - **Resumen de la semana**: cuántas rutas llevas completadas.
+- **Últimas rutas**: bajando por la pantalla principal, cuánto duró cada una, las paradas recogidas y las veces que la has hecho esta semana.
+- **Ver ruta**: el mapa y las paradas de una ruta, sin riesgo de cambiar nada. Editar es otro botón.
 
 ### Cambios
 - **Rutas guardadas** está en el menú de usuario. Incidencias queda abajo, a mano.

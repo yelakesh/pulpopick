@@ -38,7 +38,8 @@ Aplicación web instalable (PWA) para que un conductor de camión de recogida de
 - Incidencias durante la ruta (tipo, nota y si la parada queda sin recoger), con su historial en `/incidencias`. El botón de la pantalla principal muestra en rojo cuántas hay sin leer; se marcan como leídas una a una, varias o todas, y cada persona tiene su propia marca.
 - Menú de usuario en la pantalla principal: Rutas guardadas, Historial, Copia de seguridad, Novedades y Cerrar sesión. Incidencias queda fuera, con su aviso.
 - Historial en `/historial`: cada ruta completada se apunta sola; "Terminar jornada" apunta como incompleta una que queda a medias. Cada uno borra solo las suyas.
-- La pantalla principal (`/`) es el calendario, en vista de semana o de mes. La lista de rutas está en `/rutas`.
+- La pantalla principal (`/`) es el calendario, en vista de semana o de mes. La lista de rutas está en `/rutas`. Debajo del calendario va el resumen de las últimas rutas hechas (tiempo entre la primera y la última parada, paradas y veces en la semana).
+- Ver ruta en `/ruta/:id/ver`: mapa y lista de paradas sin poder cambiar nada; editar es un botón aparte.
 - Calendario: cada conductor apunta qué rutas suyas va a hacer cada día. El estado (pendiente, completada, incompleta o no hecha) sale del historial, no se marca a mano. Cada ruta hecha tiene su PDF del día. Una ruta sin planificar se apunta sola al marcar su primera parada. Sin repetición semanal.
 - Exportar las incidencias elegidas a un PDF, para compartirlo o descargarlo, con la plantilla de `design/imagenes`.
 - Uso sin cobertura: las rutas se abren desde la copia del móvil y lo guardado se sube después.

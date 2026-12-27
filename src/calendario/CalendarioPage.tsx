@@ -24,6 +24,7 @@ import { addDays, dayKey, entradasPorDia, fromDayKey, weekOf } from './calendari
 import { DayPicker, type Vista } from './DayPicker'
 import { createPlan, deletePlan, planId, subscribeToPlanificadas } from './planificadasService'
 import { RutaDiaCard } from './RutaDiaCard'
+import { UltimasRutas } from './UltimasRutas'
 
 const monthFormat = new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric' })
 const dayFormat = new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })
@@ -105,7 +106,7 @@ export function CalendarioPage() {
   const days = entradasPorDia(planes ?? [], jornadas, today)
   // One's own first: it is what there is to do.
   const entries = [...(days.get(selected) ?? [])].sort((a, b) => Number(b.autorUid === uid) - Number(a.autorUid === uid))
-  const names = useOwnerNames(entries.filter((e) => e.autorUid !== uid).map((e) => e.autorUid))
+  const names = useOwnerNames([...entries, ...jornadas].filter((e) => e.autorUid !== uid).map((e) => e.autorUid))
   const authorName = (author: string) => (author === uid ? (profile?.name ?? 'Conductor') : (names[author] ?? 'Otro conductor'))
   const planned = new Set((planes ?? []).map((p) => p.id))
   const exporting = entries.find((e) => e.key === exportKey)
@@ -282,6 +283,12 @@ export function CalendarioPage() {
                       {enCurso ? 'Continuar ruta' : 'Iniciar ruta'}
                     </Link>
                   )}
+                  {ruta && (
+                    <Link to={`/ruta/${ruta.id}/ver`} aria-label={`Ver ${ruta.nombre}`} className="btn-secondary w-full">
+                      <Icon name="map" className="text-[22px]" />
+                      Ver ruta
+                    </Link>
+                  )}
                   {e.jornada && (
                     <button type="button" onClick={() => setExportKey(e.key)} disabled={!incidents} className="btn-secondary w-full disabled:opacity-60">
                       <Icon name="picture_as_pdf" className="text-[22px]" />
@@ -293,6 +300,8 @@ export function CalendarioPage() {
             })}
           </ul>
         </section>
+
+        <UltimasRutas jornadas={jornadas} today={today} rutas={allRutas} otherName={(author) => (author === uid ? null : authorName(author))} />
 
         {/* The what's new screen is in the user menu. */}
         <AppVersion className="mt-auto pt-md" />

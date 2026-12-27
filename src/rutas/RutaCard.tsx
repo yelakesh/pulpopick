@@ -35,9 +35,9 @@ export function RutaCard({ ruta, owner, onRestart }: Props) {
         </div>
       )}
 
-      <footer className="flex items-center justify-between gap-sm">
+      <footer className="flex flex-col gap-sm">
         {total === 0 ? (
-          <Link to={`/ruta/${ruta.id}/editar`} className="btn-primary flex-1 px-md">
+          <Link to={`/ruta/${ruta.id}/editar`} className="btn-primary w-full px-md">
             <Icon name="add_location_alt" className="text-[20px] shrink-0" />
             Añadir paradas
           </Link>
@@ -49,19 +49,22 @@ export function RutaCard({ ruta, owner, onRestart }: Props) {
             onClick={() => {
               if (finished && !unsavedTrail) clearProgress(ruta.id)
             }}
-            className="btn-primary flex-1 px-md"
+            className="btn-primary w-full px-md"
           >
             <Icon name={finished && unsavedTrail ? 'save' : 'navigation'} className="text-[20px] shrink-0" />
             {halfDone ? 'Continuar ruta' : finished && unsavedTrail ? 'Guardar recorrido' : 'Iniciar ruta'}
           </Link>
         )}
-        <Link
-          to={`/ruta/${ruta.id}/editar`}
-          aria-label={`Editar ${ruta.nombre}`}
-          className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-surface-container-high shrink-0"
-        >
-          <Icon name="edit" className="text-[24px]" />
-        </Link>
+        <div className="grid grid-cols-2 gap-sm">
+          <Link to={`/ruta/${ruta.id}/ver`} aria-label={`Ver ${ruta.nombre}`} className="btn-secondary">
+            <Icon name="map" className="text-[22px] shrink-0" />
+            Ver ruta
+          </Link>
+          <Link to={`/ruta/${ruta.id}/editar`} aria-label={`Editar ${ruta.nombre}`} className="btn-secondary">
+            <Icon name="edit" className="text-[22px] shrink-0" />
+            Editar
+          </Link>
+        </div>
       </footer>
     </article>
   )

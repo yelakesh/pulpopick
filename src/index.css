@@ -209,3 +209,14 @@ h1, h2, h3 { font-family: var(--font-headline); font-weight: 700; text-wrap: bal
 .week-completa { background: var(--color-primary); }
 .week-pendiente { border: 1px solid var(--color-outline); }
 .week-incompleta, .week-no-hecha { background: repeating-linear-gradient(135deg, var(--color-error) 0 4px, var(--color-error-container) 4px 8px); }
+/* Road between two summaries, with a figure that rides along it while scrolling. */
+.separador {
+  position: relative; height: 44px; overflow: hidden;
+  background: repeating-linear-gradient(90deg, var(--color-outline-variant) 0 14px, transparent 14px 24px) bottom / 100% 3px no-repeat;
+}
+.separador-figure { position: absolute; bottom: 4px; left: 45%; line-height: 0; }
+/* Where the browser cannot tie it to the scroll, it simply stays in the middle. */
+@supports (animation-timeline: view()) {
+  .separador-figure { animation: separador-ride linear both; animation-timeline: view(); }
+}
+@keyframes separador-ride { from { left: 2%; } to { left: 82%; } }

@@ -10,6 +10,7 @@ import { HistorialPage } from './historial/HistorialPage'
 import { IncidenciasPage } from './incidencias/IncidenciasPage'
 import { NovedadesPage } from './novedades/NovedadesPage'
 import { RutaEditorPage } from './rutas/RutaEditorPage'
+import { RutaVerPage } from './rutas/RutaVerPage'
 import { RutasPage } from './rutas/RutasPage'
 
 // Hash routes: the shared host has no rewrite rules, so path-based ones would 404 on reload.
@@ -27,6 +28,7 @@ const router = createHashRouter([
       { path: '/copia', element: <CopiaPage /> },
       { path: '/ruta/nueva', element: <RutaEditorPage /> },
       { path: '/ruta/:id', element: <ModoRutaPage /> },
+      { path: '/ruta/:id/ver', element: <RutaVerPage /> },
       { path: '/ruta/:id/editar', element: <RutaEditorPage /> },
     ],
   },
