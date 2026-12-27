@@ -1,4 +1,7 @@
 @import 'tailwindcss';
+/* Agent skills are not part of the app: their examples must not end up in its styles. */
+@source not "../.claude";
+@source not "../.agents";
 @import '@fontsource/archivo/700.css';
 @import '@fontsource/fredoka/latin-600.css';
 @import '@fontsource/plus-jakarta-sans/400.css';
