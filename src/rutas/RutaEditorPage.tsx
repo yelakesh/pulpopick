@@ -34,7 +34,7 @@ function NewRoute() {
       }}
       cancelLabel="Volver a las rutas"
       onConfirm={() => setChoice('recover')}
-      onCancel={() => navigate('/')}
+      onCancel={() => navigate('/rutas')}
     />
   )
 }
@@ -69,7 +69,7 @@ function ExistingRoute({ ruta }: { ruta: Ruta }) {
       }}
       cancelLabel="Volver a las rutas"
       onConfirm={() => setChoice('recover')}
-      onCancel={() => navigate('/')}
+      onCancel={() => navigate('/rutas')}
     />
   )
 }
@@ -88,7 +88,7 @@ export function RutaEditorPage() {
           <Icon name="error" className="text-[18px] shrink-0" />
           <span>{error}</span>
         </div>
-        <Link to="/" className="btn-secondary">Volver a las rutas</Link>
+        <Link to="/rutas" className="btn-secondary">Volver a las rutas</Link>
       </div>
     )
   }

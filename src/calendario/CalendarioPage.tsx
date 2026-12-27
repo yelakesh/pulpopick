@@ -2,55 +2,79 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/authContext'
 import { useProfile } from '../auth/useProfile'
+import { AvisoButton } from '../avisos/AvisoButton'
+import { AppVersion } from '../components/AppVersion'
+import { BrandMark } from '../components/BrandMark'
 import { Icon } from '../components/Icon'
-import { PageHeader } from '../components/PageHeader'
+import { Pulpo } from '../components/Pulpo'
 import { Sheet } from '../components/Sheet'
-import { subscribeToJornadas } from '../historial/jornadasService'
+import { useOnline } from '../components/useOnline'
+import { useScreen } from '../components/useScreen'
 import { recogidas } from '../historial/jornada'
+import { subscribeToJornadas } from '../historial/jornadasService'
 import { ExportarSheet } from '../incidencias/ExportarSheet'
-import { useIncidencias } from '../incidencias/useIncidencias'
+import { isUnread, useIncidencias } from '../incidencias/useIncidencias'
 import { clearProgress, loadRun } from '../modo-ruta/useRouteProgress'
+import { AccountButton } from '../rutas/AccountButton'
+import { SubidasFallidas } from '../rutas/SubidasFallidas'
 import { subscribeToRutas } from '../rutas/rutasService'
 import { useOwnerNames } from '../rutas/useOwnerNames'
 import type { Jornada, Planificada, Ruta } from '../types'
-import { dayKey, entradasPorDia, fromDayKey, monthGrid, type Entrada, type Estado } from './calendario'
+import { addDays, dayKey, entradasPorDia, fromDayKey, weekOf } from './calendario'
+import { DayPicker, type Vista } from './DayPicker'
 import { createPlan, deletePlan, planId, subscribeToPlanificadas } from './planificadasService'
+import { RutaDiaCard } from './RutaDiaCard'
 
 const monthFormat = new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric' })
 const dayFormat = new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })
-const WEEKDAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
+const monthOnly = new Intl.DateTimeFormat('es-ES', { month: 'long' })
+const VIEW_KEY = 'vista-calendario'
 
-const ESTADOS: Record<Estado, { label: string; icon: string; color: string }> = {
-  completa: { label: 'Completada', icon: 'task_alt', color: 'text-primary' },
-  incompleta: { label: 'Incompleta', icon: 'pending', color: 'text-error' },
-  pendiente: { label: 'Pendiente', icon: 'schedule', color: 'text-on-surface-variant' },
-  'no-hecha': { label: 'No hecha', icon: 'event_busy', color: 'text-error' },
+function savedView(): Vista {
+  try {
+    return localStorage.getItem(VIEW_KEY) === 'mes' ? 'mes' : 'semana'
+  } catch {
+    return 'semana'
+  }
 }
 
-/** The mark under a day, the worst news first. */
-function dayMark(entries: Entrada[]) {
-  for (const estado of ['no-hecha', 'incompleta', 'pendiente', 'completa'] as const) {
-    if (entries.some((e) => e.estado === estado)) return ESTADOS[estado]
-  }
-  return null
+/** Today by the phone's clock. The home screen stays open overnight in an installed app. */
+function useToday() {
+  const [today, setToday] = useState(() => dayKey(new Date()))
+  useEffect(() => {
+    const check = () => setToday(dayKey(new Date()))
+    document.addEventListener('visibilitychange', check)
+    const timer = setInterval(check, 60_000)
+    return () => {
+      document.removeEventListener('visibilitychange', check)
+      clearInterval(timer)
+    }
+  }, [])
+  return today
 }
 
 export function CalendarioPage() {
   const uid = useAuth().user?.uid
   const profile = useProfile()
   const authorFilter = profile === null ? undefined : profile.isAdmin ? null : uid
+  const heading = useScreen('Calendario')
+  const online = useOnline()
   const [planes, setPlanes] = useState<Planificada[] | null>(null)
   const [jornadas, setJornadas] = useState<Jornada[]>([])
-  const [rutas, setRutas] = useState<Ruta[] | null>(null)
+  const [allRutas, setRutas] = useState<Ruta[] | null>(null)
+  const [fromCache, setFromCache] = useState(true)
   const [failed, setFailed] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  // Fixed on opening: the screen is not left open from one day to the next.
-  const [today] = useState(() => dayKey(new Date()))
-  const [selected, setSelected] = useState(today)
-  const [month, setMonth] = useState(() => fromDayKey(today))
+  const today = useToday()
+  // Null follows today, also when the date changes with the app open.
+  const [picked, setPicked] = useState<string | null>(null)
+  const selected = picked ?? today
+  const select = (key: string) => setPicked(key === today ? null : key)
+  const [vista, setVista] = useState(savedView)
   const [adding, setAdding] = useState(false)
   const [exportKey, setExportKey] = useState<string | null>(null)
   const { loaded: incidents } = useIncidencias(profile)
+  const unread = incidents?.incidencias.filter((i) => isUnread(i, uid)).length ?? 0
   const addHeading = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
@@ -58,29 +82,51 @@ export function CalendarioPage() {
     const fail = () => setFailed(true)
     const stopPlans = subscribeToPlanificadas(authorFilter, setPlanes, fail)
     const stopRuns = subscribeToJornadas(authorFilter, setJornadas, fail)
+    const stopRoutes = subscribeToRutas(
+      authorFilter,
+      (data, cached) => {
+        setRutas(data)
+        setFromCache(cached)
+      },
+      fail,
+    )
     return () => {
       stopPlans()
       stopRuns()
+      stopRoutes()
     }
   }, [authorFilter])
 
-  // Only their own routes: each driver plans their own.
-  useEffect(() => {
-    if (!uid) return
-    return subscribeToRutas(uid, setRutas, () => setFailed(true))
-  }, [uid])
+  // Only their own can be planned and started: each driver plans their own.
+  const rutas = allRutas?.filter((r) => r.propietarioUid === uid) ?? null
+  // An empty copy on the phone is not proof that there are no routes.
+  const noRoutes = rutas !== null && rutas.length === 0 && !fromCache
 
   const days = entradasPorDia(planes ?? [], jornadas, today)
-  const entries = days.get(selected) ?? []
+  // One's own first: it is what there is to do.
+  const entries = [...(days.get(selected) ?? [])].sort((a, b) => Number(b.autorUid === uid) - Number(a.autorUid === uid))
   const names = useOwnerNames(entries.filter((e) => e.autorUid !== uid).map((e) => e.autorUid))
   const authorName = (author: string) => (author === uid ? (profile?.name ?? 'Conductor') : (names[author] ?? 'Otro conductor'))
   const planned = new Set((planes ?? []).map((p) => p.id))
   const exporting = entries.find((e) => e.key === exportKey)
+  const week = weekOf(selected)
+  const weekEntries = week.flatMap((d) => days.get(d) ?? []).filter((e) => e.autorUid === uid)
+  const weekDone = weekEntries.filter((e) => e.estado === 'completa').length
 
-  const moveMonth = (step: number) => {
-    const next = new Date(month.getFullYear(), month.getMonth() + step, 1)
-    setMonth(next)
-    setSelected(dayKey(next).slice(0, 7) === today.slice(0, 7) ? today : dayKey(next))
+  function step(by: -1 | 1) {
+    if (vista === 'semana') return select(addDays(selected, by * 7))
+    const from = fromDayKey(selected)
+    const next = dayKey(new Date(from.getFullYear(), from.getMonth() + by, 1))
+    select(next.slice(0, 7) === today.slice(0, 7) ? today : next)
+  }
+
+  function changeView(next: Vista) {
+    setVista(next)
+    try {
+      localStorage.setItem(VIEW_KEY, next)
+    } catch {
+      // Storage blocked: it opens on the week next time.
+    }
   }
 
   async function run(action: () => Promise<unknown>, message: string) {
@@ -93,11 +139,23 @@ export function CalendarioPage() {
   }
 
   const arrow = 'w-12 h-12 rounded-full bg-surface-container-low border border-outline inline-flex items-center justify-center shrink-0'
+  const unit = vista === 'semana' ? 'Semana' : 'Mes'
 
   return (
     <div className="min-h-dvh w-full max-w-[430px] mx-auto flex flex-col">
-      <PageHeader title="Calendario" />
-      <main className="flex-1 px-lg narrow:px-sm py-lg flex flex-col gap-lg">
+      <header className="px-lg narrow:px-sm pt-lg flex items-center justify-between gap-sm">
+        <div className="flex items-end gap-md narrow:gap-sm min-w-0">
+          <BrandMark className="h-12 narrow:h-10" />
+          {/* Bottom-aligned with the logo: the greeting sits on the same baseline as the roads. */}
+          <p className="font-brand text-[26px] narrow:text-[20px] leading-[30px] pb-[2px] break-words min-w-0">{profile?.name ? `Hola ${profile.name}` : 'PulpoPick'}</p>
+        </div>
+        <div className="flex items-center gap-sm shrink-0">
+          <AvisoButton screen="Calendario" />
+          <AccountButton name={profile?.name} />
+        </div>
+      </header>
+
+      <main className="flex-1 px-lg narrow:px-sm pt-md pb-[112px] flex flex-col gap-md">
         {failed && (
           <div role="alert" className="alert">
             <Icon name="error" className="text-[20px] shrink-0" />
@@ -110,95 +168,118 @@ export function CalendarioPage() {
             <span>{error}</span>
           </div>
         )}
+        <SubidasFallidas />
+        {!online && (
+          <div role="status" className="rounded-md px-md py-sm border border-outline-variant bg-surface-container flex items-center gap-sm text-body-md">
+            <Icon name="cloud_off" className="text-[22px] text-primary shrink-0" />
+            <span>Sin conexión. Puedes seguir: lo que guardes se subirá después.</span>
+          </div>
+        )}
 
         {/* Wider than the rest: seven days of at least 48 px each. */}
-        <section aria-label="Mes" className="-mx-sm narrow:mx-0 flex flex-col gap-sm">
-          <div className="flex items-center justify-between gap-sm">
-            <button type="button" onClick={() => moveMonth(-1)} aria-label="Mes anterior" className={arrow}>
+        <section aria-label="Calendario" className="-mx-sm flex flex-col gap-sm">
+          <div className="flex items-center justify-between gap-sm px-sm">
+            <h1 ref={heading} tabIndex={-1} className="text-[28px] narrow:text-[22px] leading-[34px] tracking-tight first-letter:uppercase min-w-0" aria-live="polite">
+              {(selected.slice(0, 4) === today.slice(0, 4) ? monthOnly : monthFormat).format(fromDayKey(selected))}
+            </h1>
+            <div role="group" aria-label="Vista" className="flex rounded-full bg-surface-container-low border border-outline p-[2px] shrink-0">
+              {(['semana', 'mes'] as const).map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  onClick={() => changeView(v)}
+                  aria-pressed={vista === v}
+                  className={`min-h-12 min-w-12 px-md narrow:px-sm rounded-full text-label-lg capitalize ${vista === v ? 'bg-surface-container-highest' : 'text-on-surface-variant'}`}
+                >
+                  {v}
+                </button>
+              ))}
+            </div>
+          </div>
+          <DayPicker vista={vista} selected={selected} today={today} days={days} onSelect={select} onStep={step} />
+          {/* The arrows frame the summary of the week, so neither takes a row of its own. */}
+          <div className="flex items-center justify-between gap-md narrow:gap-sm">
+            <button type="button" onClick={() => step(-1)} aria-label={`${unit} anterior`} className={arrow}>
               <Icon name="chevron_left" className="text-[24px]" />
             </button>
-            <h2 className="font-title text-title-md first-letter:uppercase" aria-live="polite">{monthFormat.format(month)}</h2>
-            <button type="button" onClick={() => moveMonth(1)} aria-label="Mes siguiente" className={arrow}>
+            <div className="flex-1 min-w-0 flex flex-col gap-xs text-center">
+              <p className="text-label-sm text-on-surface-variant tabular-nums">
+                {weekEntries.length === 0
+                  ? `Sin rutas ${week.includes(today) ? 'esta' : 'esa'} semana`
+                  : `${weekDone} de ${weekEntries.length} ${weekEntries.length === 1 ? 'completada' : 'completadas'} ${week.includes(today) ? 'esta' : 'esa'} semana`}
+              </p>
+              {/* One piece per route: filled when done, striped when it went wrong, hollow while pending. */}
+              <div className="flex gap-xs h-2" aria-hidden="true">
+                {weekEntries.map((e) => (
+                  <span key={e.key} className={`flex-1 rounded-full week-${e.estado}`} />
+                ))}
+              </div>
+            </div>
+            <button type="button" onClick={() => step(1)} aria-label={`${unit} siguiente`} className={arrow}>
               <Icon name="chevron_right" className="text-[24px]" />
             </button>
           </div>
-          <div className="grid grid-cols-7 gap-[2px] text-center">
-            {WEEKDAYS.map((d) => (
-              <span key={d} aria-hidden="true" className="text-label-sm text-on-surface-variant py-xs">{d}</span>
-            ))}
-            {monthGrid(month.getFullYear(), month.getMonth()).map((key, i) => {
-              if (!key) return <span key={`gap-${i}`} />
-              const found = days.get(key) ?? []
-              const mark = dayMark(found)
-              const isSelected = key === selected
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setSelected(key)}
-                  aria-pressed={isSelected}
-                  aria-current={key === today ? 'date' : undefined}
-                  aria-label={`${dayFormat.format(fromDayKey(key))}${mark ? `: ${found.length} ${found.length === 1 ? 'ruta' : 'rutas'}, ${mark.label.toLowerCase()}` : ''}`}
-                  className={`h-14 rounded-sm flex flex-col items-center justify-center text-label-lg tabular-nums border ${
-                    isSelected ? 'bg-primary text-on-primary border-primary' : key === today ? 'border-primary' : 'border-transparent bg-surface-container-low'
-                  }`}
-                >
-                  {Number(key.slice(8))}
-                  {/* A different shape for each state, so it does not depend on the colour. */}
-                  <span className="h-[18px] leading-none">{mark && <Icon name={mark.icon} className={`text-[18px] ${isSelected ? '' : mark.color}`} />}</span>
-                </button>
-              )
-            })}
-          </div>
         </section>
 
-        <section className="flex flex-col gap-sm">
-          <h2 className="font-title text-title-md first-letter:uppercase">{dayFormat.format(fromDayKey(selected))}</h2>
+        <section className="flex flex-col gap-md">
+          <div className="flex items-center justify-between gap-sm min-h-12">
+            <h2 className="text-title-lg first-letter:uppercase min-w-0">
+              {selected === today ? `Hoy, ${dayFormat.format(fromDayKey(selected))}` : dayFormat.format(fromDayKey(selected))}
+            </h2>
+            {picked && (
+              <button type="button" onClick={() => setPicked(null)} className="min-h-12 px-lg rounded-full border border-primary text-label-lg text-primary shrink-0">
+                Ir a hoy
+              </button>
+            )}
+          </div>
           {planes === null && !failed && <p role="status" className="text-body-md text-on-surface-variant">Cargando…</p>}
           {planes !== null && entries.length === 0 && (
-            <p className="text-body-md text-on-surface-variant">{selected < today ? 'No hubo ninguna ruta.' : 'Ninguna ruta planificada.'}</p>
+            selected < today ? (
+              <p className="text-body-md text-on-surface-variant">No hubo ninguna ruta.</p>
+            ) : (
+              <div className="flex flex-col items-center text-center gap-sm rounded-lg border border-dashed border-outline-variant p-lg">
+                <div className="w-[150px] short:w-[110px]">
+                  <Pulpo mood="greeting" />
+                </div>
+                <p className="text-title-md font-title">{noRoutes ? 'Aún no tienes rutas' : 'Ninguna ruta este día'}</p>
+                <p className="text-body-md text-on-surface-variant max-w-[260px]">
+                  {noRoutes ? 'Crea la primera y marca las paradas con el GPS mientras conduces.' : 'Añade la que vayas a hacer. Si haces otra, se apunta sola.'}
+                </p>
+              </div>
+            )
           )}
-          <ul className="flex flex-col gap-sm">
+          <ul className="flex flex-col gap-md">
             {entries.map((e) => {
               const own = e.autorUid === uid
-              const ruta = own ? rutas?.find((r) => r.id === e.rutaId) : undefined
-              const state = ESTADOS[e.estado]
+              const ruta = allRutas?.find((r) => r.id === e.rutaId)
+              // Only one's own can be driven from here.
+              const progress = own && ruta && selected === today && e.estado !== 'completa' ? loadRun(ruta) : null
+              const enCurso = !!progress?.halfDone && !progress.stale
               return (
-                <li key={e.key} className="rounded-md p-md border border-outline-variant bg-surface-container-low flex flex-col gap-sm break-words">
-                  <div className="flex items-start gap-sm">
-                    <div className="flex-1 min-w-0 flex flex-col gap-xs">
-                      <h3 className="font-title text-title-md uppercase">{e.rutaNombre}</h3>
-                      <p className="flex items-center gap-sm text-label-lg">
-                        <Icon name={state.icon} className={`text-[22px] shrink-0 ${state.color}`} />
-                        {state.label}
-                      </p>
-                      {e.jornada && <p className="text-body-md tabular-nums">{recogidas(e.jornada)} de {e.jornada.total} recogidas</p>}
-                      {!own && <p className="text-label-sm text-secondary">De {authorName(e.autorUid)}</p>}
-                      {e.plan?.sinSubir && <p className="text-label-sm text-primary">Pendiente de subir</p>}
-                    </div>
-                    {own && e.plan && (
-                      <button
-                        type="button"
-                        onClick={() => void run(() => deletePlan(e.plan!.id), 'No se ha podido quitar del calendario. Inténtalo de nuevo.')}
-                        aria-label={`Quitar ${e.rutaNombre} de este día`}
-                        className="w-12 h-12 rounded-full bg-surface-container-high inline-flex items-center justify-center shrink-0"
-                      >
-                        <Icon name="close" className="text-[22px]" />
-                      </button>
-                    )}
-                  </div>
-                  {ruta && selected === today && e.estado !== 'completa' && ruta.paradas.length > 0 && (
+                <RutaDiaCard
+                  key={e.key}
+                  nombre={e.rutaNombre}
+                  estado={e.estado}
+                  enCurso={enCurso}
+                  ruta={ruta}
+                  onRemove={
+                    own && e.plan ? () => void run(() => deletePlan(e.plan!.id), 'No se ha podido quitar del calendario. Inténtalo de nuevo.') : undefined
+                  }
+                >
+                  {e.jornada && <p className="text-body-md tabular-nums">{recogidas(e.jornada)} de {e.jornada.total} recogidas</p>}
+                  {!own && <p className="text-label-sm text-secondary">De {authorName(e.autorUid)}</p>}
+                  {e.plan?.sinSubir && <p className="text-label-sm text-primary">Pendiente de subir</p>}
+                  {ruta && progress && ruta.paradas.length > 0 && (
                     <Link
                       to={`/ruta/${ruta.id}`}
                       // A finished run starts again, unless the trail it recorded is still to be saved.
                       onClick={() => {
-                        const { finished, unsavedTrail } = loadRun(ruta)
-                        if (finished && !unsavedTrail) clearProgress(ruta.id)
+                        if (progress.finished && !progress.unsavedTrail) clearProgress(ruta.id)
                       }}
-                      className="btn-primary"
+                      className="btn-primary min-h-14"
                     >
-                      <Icon name="navigation" className="text-[20px]" />
-                      Iniciar ruta
+                      <Icon name="navigation" className="text-[22px]" />
+                      {enCurso ? 'Continuar ruta' : 'Iniciar ruta'}
                     </Link>
                   )}
                   {e.jornada && (
@@ -207,23 +288,55 @@ export function CalendarioPage() {
                       PDF del día
                     </button>
                   )}
-                </li>
+                </RutaDiaCard>
               )
             })}
           </ul>
-          {selected >= today && (
-            <button type="button" onClick={() => setAdding(true)} className="btn-secondary w-full">
-              <Icon name="add" className="text-[22px]" />
-              Añadir ruta
-            </button>
-          )}
         </section>
+
+        {/* The what's new screen is in the user menu. */}
+        <AppVersion className="mt-auto pt-md" />
       </main>
+
+      {/* Thumb zone: the incidents, with what is unread, and the main action of the day shown. */}
+      <div className="fixed bottom-0 inset-x-0 z-20 max-w-[430px] mx-auto bg-surface/85 backdrop-blur-lg border-t border-white/5 px-lg narrow:px-sm pt-md pb-[max(12px,env(safe-area-inset-bottom))] flex gap-sm">
+        <Link to="/incidencias" className={`btn-secondary relative shrink-0 ${unread > 0 ? 'border-error' : ''}`}>
+          <Icon name="report" className={`text-[22px] shrink-0 narrow:hidden ${unread > 0 ? 'text-error' : ''}`} />
+          Incidencias
+          {unread > 0 && (
+            <>
+              <span aria-hidden="true" className="absolute -top-2 -right-1 min-w-7 h-7 px-xs rounded-full bg-error text-[#3b0608] border-2 border-surface inline-flex items-center justify-center text-[14px] leading-none font-bold tabular-nums">
+                {unread > 9 ? '9+' : unread}
+              </span>
+              <span className="sr-only">, {unread} sin leer</span>
+            </>
+          )}
+        </Link>
+        {noRoutes ? (
+          <Link to="/ruta/nueva" className="btn-primary flex-1">
+            <Icon name="add_location_alt" className="text-[22px]" />
+            Crear ruta
+          </Link>
+        ) : (
+          // Nothing can be planned in the past: the button then adds to today.
+          <button
+            type="button"
+            onClick={() => {
+              if (selected < today) setPicked(null)
+              setAdding(true)
+            }}
+            className="btn-primary flex-1"
+          >
+            <Icon name="add" className="text-[22px]" />
+            Añadir ruta
+          </button>
+        )}
+      </div>
 
       {adding && uid && (
         <Sheet labelledBy="add-plan-title" initialFocus={addHeading} onCancel={() => setAdding(false)}>
           <h2 ref={addHeading} id="add-plan-title" tabIndex={-1} className="text-title-lg">Añadir al {dayFormat.format(fromDayKey(selected))}</h2>
-          {rutas?.length === 0 && <p className="text-body-md">Todavía no tienes rutas. Crea una desde la pantalla principal.</p>}
+          {rutas?.length === 0 && <p className="text-body-md">Todavía no tienes rutas.</p>}
           <ul className="flex flex-col gap-sm">
             {rutas?.map((r) => {
               const data = { rutaId: r.id, rutaNombre: r.nombre, autorUid: uid, fecha: selected }
@@ -247,6 +360,10 @@ export function CalendarioPage() {
               )
             })}
           </ul>
+          <Link to="/ruta/nueva" className="btn-secondary w-full">
+            <Icon name="add_location_alt" className="text-[22px]" />
+            Crear una ruta nueva
+          </Link>
           <button type="button" onClick={() => setAdding(false)} className="btn-secondary w-full">Cancelar</button>
         </Sheet>
       )}

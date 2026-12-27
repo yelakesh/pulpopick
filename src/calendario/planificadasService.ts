@@ -19,11 +19,14 @@ export async function deletePlan(id: string): Promise<void> {
 }
 
 // Those of `autorUid`, or everyone's when null (administrator only).
-export function subscribeToPlanificadas(autorUid: string | null, onData: (planes: Planificada[]) => void, onError: (error: unknown) => void): Unsubscribe {
+export function subscribeToPlanificadas(autorUid: string | null, onData: (planes: Planificada[], fromCache: boolean) => void, onError: (error: unknown) => void): Unsubscribe {
   return onSnapshot(
     autorUid ? query(planificadasCollection, where('autorUid', '==', autorUid)) : planificadasCollection,
     { includeMetadataChanges: true },
-    (snapshot) => onData(snapshot.docs.map((d) => ({ ...(d.data() as Omit<Planificada, 'id'>), id: d.id, sinSubir: d.metadata.hasPendingWrites }))),
+    (snapshot) => {
+      const planes = snapshot.docs.map((d) => ({ ...(d.data() as Omit<Planificada, 'id'>), id: d.id, sinSubir: d.metadata.hasPendingWrites }))
+      onData(planes, snapshot.metadata.fromCache)
+    },
     onError,
   )
 }

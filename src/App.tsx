@@ -19,8 +19,8 @@ const router = createHashRouter([
   {
     element: <ProtectedRoute />,
     children: [
-      { path: '/', element: <RutasPage /> },
-      { path: '/calendario', element: <CalendarioPage /> },
+      { path: '/', element: <CalendarioPage /> },
+      { path: '/rutas', element: <RutasPage /> },
       { path: '/historial', element: <HistorialPage /> },
       { path: '/incidencias', element: <IncidenciasPage /> },
       { path: '/novedades', element: <NovedadesPage /> },

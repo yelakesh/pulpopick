@@ -2,6 +2,16 @@
 
 La versión más reciente va arriba. El número que muestra la app sale de `package.json`, y la pantalla de novedades, de este archivo: solo entiende líneas `##`, `###` y `-`, con negritas.
 
+## 1.9.0 (28 de diciembre de 2026)
+
+### Nuevo
+- **El calendario es ahora la pantalla principal**, por semanas o por meses, con las rutas de cada día dibujadas y el botón para empezarlas.
+- **Las rutas se apuntan solas**: si haces una que no habías planificado, aparece en ese día al marcar la primera parada.
+- **Resumen de la semana**: cuántas rutas llevas completadas.
+
+### Cambios
+- **Rutas guardadas** está en el menú de usuario. Incidencias queda abajo, a mano.
+
 ## 1.8.0 (28 de diciembre de 2026)
 
 ### Nuevo

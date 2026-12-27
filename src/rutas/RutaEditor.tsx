@@ -321,7 +321,7 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
       else await createRuta(newRef, cleanName, user.uid, cleanParadas(paradas), recorder.points)
       clearDraft(rutaId)
       guard.allow()
-      navigate('/', { replace: true })
+      navigate('/rutas', { replace: true })
     } catch (err) {
       // Stops stay in memory so nothing is lost; the driver can retry.
       setSaveError(saveErrorMessage(err))
@@ -340,7 +340,7 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
       clearProgress(id)
       clearDraft(id)
       guard.allow()
-      navigate('/', { replace: true })
+      navigate('/rutas', { replace: true })
     } catch (err) {
       setSaveError(firestoreErrorMessage(err))
     } finally {
@@ -368,7 +368,7 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
         <div className="flex items-center gap-sm min-w-0">
           <button
             type="button"
-            onClick={() => navigate('/')}
+            onClick={() => navigate('/rutas')}
             aria-label="Volver a las rutas"
             className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-surface-container-low border border-outline shrink-0"
           >

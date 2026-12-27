@@ -35,10 +35,11 @@ Aplicación web instalable (PWA) para que un conductor de camión de recogida de
 - Avisar de un fallo o idea desde cualquier pantalla (menos el login), en un panel que no corta la guía ni la grabación.
 - Dibujar el rastro grabado como línea continua, diferenciada de las marcas de parada.
 - Nota por parada (máximo 200 caracteres): se ve en modo ruta y la voz la lee al llegar.
-- Incidencias durante la ruta (tipo, nota y si la parada queda sin recoger), con su historial en `/incidencias`. El botón de la lista de rutas muestra en rojo cuántas hay sin leer; se marcan como leídas una a una, varias o todas, y cada persona tiene su propia marca.
-- Menú de usuario en la lista de rutas: Calendario, Historial, Copia de seguridad, Novedades y Cerrar sesión. Incidencias queda fuera, con su aviso.
+- Incidencias durante la ruta (tipo, nota y si la parada queda sin recoger), con su historial en `/incidencias`. El botón de la pantalla principal muestra en rojo cuántas hay sin leer; se marcan como leídas una a una, varias o todas, y cada persona tiene su propia marca.
+- Menú de usuario en la pantalla principal: Rutas guardadas, Historial, Copia de seguridad, Novedades y Cerrar sesión. Incidencias queda fuera, con su aviso.
 - Historial en `/historial`: cada ruta completada se apunta sola; "Terminar jornada" apunta como incompleta una que queda a medias. Cada uno borra solo las suyas.
-- Calendario en `/calendario`: cada conductor apunta qué rutas suyas va a hacer cada día. El estado (pendiente, completada, incompleta o no hecha) sale del historial, no se marca a mano. Cada ruta hecha tiene su PDF del día. Sin repetición semanal.
+- La pantalla principal (`/`) es el calendario, en vista de semana o de mes. La lista de rutas está en `/rutas`.
+- Calendario: cada conductor apunta qué rutas suyas va a hacer cada día. El estado (pendiente, completada, incompleta o no hecha) sale del historial, no se marca a mano. Cada ruta hecha tiene su PDF del día. Una ruta sin planificar se apunta sola al marcar su primera parada. Sin repetición semanal.
 - Exportar las incidencias elegidas a un PDF, para compartirlo o descargarlo, con la plantilla de `design/imagenes`.
 - Uso sin cobertura: las rutas se abren desde la copia del móvil y lo guardado se sube después.
 - Copia de seguridad manual de las rutas en un archivo, y recuperación desde él, en `/copia`.
@@ -192,7 +193,7 @@ service cloud.firestore {
 - Voz: cada frase usa `src/assets/voz/<id>.mp3` si existe y, si no, la voz del móvil. Los nombres de las paradas los lee siempre la voz del móvil.
 - Sin conexión: la app carga su interfaz (service worker) y las rutas ya vistas en ese móvil (caché de Firestore); el fondo del mapa necesita red. Lo guardado queda marcado como pendiente y se sube con la app abierta y cobertura. Si el servidor lo rechaza después, se avisa en la lista y se puede reintentar (`src/firebase/pendingWrites.ts`).
 - Historial: la jornada se apunta al completar la ruta, una sola vez aunque se recargue. Deshacer la borra y al completar de nuevo se vuelve a apuntar. Una ruta a medias que se reinicia sin "Terminar jornada" no queda apuntada. No entra en la copia de seguridad.
-- Calendario: una ruta hecha sin apuntarla también sale en su día. Borrar su jornada del historial le quita la marca de completada. El día es el del reloj del móvil. No entra en la copia de seguridad.
+- Calendario: una ruta hecha sin apuntarla se apunta sola ese día (`src/calendario/useAutoPlan.ts`); también sale por su jornada. Borrar su jornada del historial le quita la marca de completada. El día es el del reloj del móvil. No entra en la copia de seguridad.
 - Incidencias: entrar en la pantalla o exportarlas no las marca como leídas; solo el botón.
 - Avisos de fallos: sin cobertura quedan en el móvil y se envían al volver la conexión o abrir la app. Google no deja leer su respuesta, así que la app solo sabe que el aviso salió. No recrear las preguntas del formulario: cambiarían sus identificadores y los avisos dejarían de llegar sin error.
 - Errores de red o de Firestore: mensaje visible, nunca fallo silencioso. No perder las paradas ya marcadas en memoria si falla un guardado.
@@ -209,7 +210,7 @@ src/
   mapa/          componentes Leaflet, marcadores, posición en vivo
   incidencias/   registro durante la ruta e historial
   historial/     jornadas: rutas hechas cada día
-  calendario/    rutas planificadas por día y PDF del día
+  calendario/    pantalla principal: rutas por día y PDF del día
   avisos/        avisar de un fallo o idea desde la app
   novedades/     pantalla con el contenido de CHANGELOG.md
   copia/         copia de seguridad y recuperación

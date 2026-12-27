@@ -10,6 +10,7 @@ import { LoadingOverlay } from '../components/LoadingOverlay'
 import { PulpoLoader } from '../components/PulpoLoader'
 import { PulpoParty } from '../components/PulpoParty'
 import { saveErrorMessage } from '../firebase/errors'
+import { useAutoPlan } from '../calendario/useAutoPlan'
 import { buildJornada } from '../historial/jornada'
 import { createJornada, deleteJornada, newJornadaId } from '../historial/jornadasService'
 import { IncidenciaSheet, type IncidenciaForm } from '../incidencias/IncidenciaSheet'
@@ -52,7 +53,7 @@ export function ModoRutaPage() {
           <Icon name="error" className="text-[18px] shrink-0" />
           <span>{error}</span>
         </div>
-        <Link to="/" className="btn-secondary">Volver a las rutas</Link>
+        <Link to="/" className="btn-secondary">Volver al calendario</Link>
       </div>
     )
   }
@@ -89,7 +90,7 @@ function RouteStart({ ruta }: { ruta: Ruta }) {
         touchProgress(ruta.id)
         setDecided(true)
       }}
-      cancelLabel="Volver a las rutas"
+      cancelLabel="Volver al calendario"
       onConfirm={() => {
         clearProgress(ruta.id)
         setDecided(true)
@@ -191,6 +192,7 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
       return false
     }
   }
+  useAutoPlan(ruta, uid, validDone.length > 0 ? (getHours()?.fin ?? null) : null)
   async function record() {
     const ok = await recordJornada()
     setHistoryFailed(!ok)
@@ -343,7 +345,7 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
               <button
                 type="button"
                 onClick={() => navigate('/')}
-                aria-label="Volver a las rutas"
+                aria-label="Volver al calendario"
                 className="w-12 h-12 rounded-full bg-surface-container-low border border-outline inline-flex items-center justify-center shrink-0"
               >
                 <Icon name="arrow_back" className="text-[20px]" />
@@ -505,7 +507,7 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
                   <button type="button" onClick={leaveWithoutSaving} disabled={saving} className="btn-secondary w-full">Volver sin guardar el recorrido</button>
                 </>
               ) : (
-                <Link to="/" className="btn-primary">Volver a las rutas</Link>
+                <Link to="/" className="btn-primary">Volver al calendario</Link>
               )}
               <div className="flex gap-sm">
                 <button

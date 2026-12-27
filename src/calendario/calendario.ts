@@ -58,3 +58,16 @@ export function entradasPorDia(planes: Planificada[], jornadas: Jornada[], today
   }
   return days
 }
+
+export function addDays(key: string, days: number): string {
+  const date = fromDayKey(key)
+  // By calendar day, not by 24 hours: a clock change must not skip or repeat one.
+  date.setDate(date.getDate() + days)
+  return dayKey(date)
+}
+
+/** The Monday to Sunday week that contains the day. */
+export function weekOf(key: string): string[] {
+  const monday = addDays(key, -((fromDayKey(key).getDay() + 6) % 7))
+  return Array.from({ length: 7 }, (_, i) => addDays(monday, i))
+}

@@ -4,26 +4,19 @@ import { useAuth } from '../auth/authContext'
 import { useProfile } from '../auth/useProfile'
 import { firestoreErrorMessage } from '../firebase/errors'
 import headerPhoto from '../assets/photo-prohibido.webp'
-import { AppVersion } from '../components/AppVersion'
-import { BrandMark } from '../components/BrandMark'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Delayed } from '../components/Delayed'
 import { Icon } from '../components/Icon'
 import { Pulpo } from '../components/Pulpo'
 import { PulpoLoader } from '../components/PulpoLoader'
 import { AvisoButton } from '../avisos/AvisoButton'
-import { hasPendingAvisos } from '../avisos/avisos'
-import { isUnread, useIncidencias } from '../incidencias/useIncidencias'
 import { useOnline } from '../components/useOnline'
 import { useScreen } from '../components/useScreen'
 import { lastCopia } from '../copia/copia'
-import { hasUnsentData } from '../firebase/pendingWrites'
 import { clearProgress, loadRun } from '../modo-ruta/useRouteProgress'
 import type { Ruta } from '../types'
 import { RutaCard } from './RutaCard'
 import { SubidasFallidas } from './SubidasFallidas'
-import { UserMenu } from './UserMenu'
-import { clearDeviceData } from './deviceData'
 import { subscribeToRutas } from './rutasService'
 import { useOwnerNames } from './useOwnerNames'
 
@@ -35,19 +28,15 @@ function needsCopy(): boolean {
 }
 
 export function RutasPage() {
-  const { user, logOut } = useAuth()
+  const { user } = useAuth()
   const navigate = useNavigate()
   const profile = useProfile()
-  const userName = profile?.name
   const uid = user?.uid
   // Which routes to ask for depends on the profile, so the list waits for it.
   const ownerFilter = profile === null ? undefined : profile.isAdmin ? null : uid
   const heading = useScreen('Rutas guardadas')
-  const unread = useIncidencias(profile).loaded?.incidencias.filter((i) => isUnread(i, uid)).length ?? 0
   const [toRestart, setToRestart] = useState<Ruta | null>(null)
   const online = useOnline()
-  const [menuOpen, setMenuOpen] = useState(false)
-  const [confirmLogOut, setConfirmLogOut] = useState<{ unsent: boolean } | null>(null)
   const [rutas, setRutas] = useState<Ruta[] | null>(null)
   const [fromCache, setFromCache] = useState(true)
   const [copyIsOld] = useState(needsCopy)
@@ -86,26 +75,12 @@ export function RutasPage() {
         <div className="absolute inset-0 bg-linear-to-r from-surface from-25% via-surface/80 via-55% to-surface/5" />
         <div className="absolute inset-0 bg-linear-to-t from-surface via-surface/30 via-40% to-surface/50" />
 
-        <div className="relative min-h-[210px] px-lg pt-lg pb-xl flex flex-col justify-between gap-2xl">
+        <div className="relative min-h-[190px] px-lg pt-lg pb-xl flex flex-col justify-between gap-2xl">
           <div className="flex items-center justify-between gap-sm">
-            <div className="flex items-end gap-md min-w-0">
-              <BrandMark className="h-12" />
-              {/* Bottom-aligned with the logo: the greeting sits on the same baseline as the roads. */}
-              <p className="font-brand text-[26px] narrow:text-[22px] leading-[30px] pb-[2px] break-words min-w-0">{userName ? `Hola ${userName}` : 'PulpoPick'}</p>
-            </div>
-            <div className="flex items-center gap-sm shrink-0">
-              <AvisoButton screen="Lista de rutas" />
-              <button
-                type="button"
-                onClick={() => setMenuOpen(true)}
-                aria-label="Menú de usuario"
-                aria-haspopup="dialog"
-                title="Menú de usuario"
-                className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-surface/80 border border-outline"
-              >
-                <Icon name="person" className="text-[24px]" />
-              </button>
-            </div>
+            <Link to="/" aria-label="Volver al calendario" className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-surface/80 border border-outline">
+              <Icon name="arrow_back" className="text-[24px]" />
+            </Link>
+            <AvisoButton screen="Lista de rutas" />
           </div>
           <h1 ref={heading} tabIndex={-1} className="text-[30px] leading-[36px] tracking-tight text-balance">Rutas guardadas</h1>
         </div>
@@ -133,18 +108,6 @@ export function RutasPage() {
           </div>
         )}
 
-        <Link to="/incidencias" className={`btn-secondary relative w-full ${unread > 0 ? 'border-error' : ''}`}>
-          <Icon name="report" className={`text-[20px] shrink-0 ${unread > 0 ? 'text-error' : ''}`} />
-          Incidencias
-          {unread > 0 && (
-            <>
-              <span aria-hidden="true" className="absolute -top-2 -right-1 min-w-7 h-7 px-xs rounded-full bg-error text-[#3b0608] border-2 border-surface inline-flex items-center justify-center text-[14px] leading-none font-bold tabular-nums">
-                {unread > 9 ? '9+' : unread}
-              </span>
-              <span className="sr-only">, {unread} sin leer</span>
-            </>
-          )}
-        </Link>
         {/* Only the administrator, whose copy has everyone's routes. */}
         {profile?.isAdmin && copyIsOld && rutas && rutas.length > 0 && (
           <Link to="/copia" className="min-h-12 inline-flex items-center text-body-md text-on-surface-variant underline underline-offset-4">
@@ -192,8 +155,6 @@ export function RutasPage() {
           </div>
         )}
 
-        {/* The what's new screen is in the user menu. */}
-        <AppVersion className="mt-auto pt-md" />
       </main>
 
       <div className="fixed bottom-0 inset-x-0 z-20 max-w-[430px] mx-auto bg-surface/85 backdrop-blur-lg border-t border-white/5 px-lg pt-md pb-[max(12px,env(safe-area-inset-bottom))]">
@@ -203,34 +164,6 @@ export function RutasPage() {
         </Link>
       </div>
 
-      {menuOpen && (
-        <UserMenu
-          name={userName}
-          onClose={() => setMenuOpen(false)}
-          onLogOut={async () => {
-            const unsent = (await hasUnsentData()) || hasPendingAvisos()
-            // The menu goes first: two dialogs on top of each other would fight for the focus.
-            setMenuOpen(false)
-            setConfirmLogOut({ unsent })
-          }}
-        />
-      )}
-      {confirmLogOut && (
-        <ConfirmDialog
-          title="¿Cerrar sesión?"
-          message={
-            confirmLogOut.unsent
-              ? 'Hay cambios que aún no se han subido y se perderán. Para conservarlos, espera a tener cobertura con la app abierta.'
-              : 'Se borrarán de este móvil el progreso y las rutas sin guardar. Las rutas guardadas no se tocan.'
-          }
-          confirmLabel={confirmLogOut.unsent ? 'Cerrar sesión y perderlos' : 'Cerrar sesión'}
-          onConfirm={() => {
-            clearDeviceData()
-            void logOut()
-          }}
-          onCancel={() => setConfirmLogOut(null)}
-        />
-      )}
       {toRestart && (
         <ConfirmDialog
           title={`¿Empezar ${toRestart.nombre} de cero?`}
