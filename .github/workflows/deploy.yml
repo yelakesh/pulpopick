@@ -50,8 +50,7 @@ jobs:
           password: ${{ secrets.FTP_PASSWORD }}
           # Plain FTP (the default) sends the password unencrypted.
           protocol: ftps
-          # The default accepts any certificate: someone in between could take the password.
-          security: strict
+          # Pending: the certificate is not checked. See CLAUDE.md, section 12.
           local-dir: ./dist/
           # The FTP login already starts in the site root (the folder Hostinger serves).
           # Using ./public_html/ here created a second public_html folder inside it.

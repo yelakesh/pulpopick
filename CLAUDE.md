@@ -250,3 +250,4 @@ Ideas anotadas, no aprobadas: no implementar sin que el usuario las pida. Antes,
 - Girar el mapa según el sentido de la marcha. Leaflet no lo trae: haría falta otra dependencia.
 - Recuperar la contraseña desde el login ("¿Has olvidado la contraseña?"), con el correo de Firebase.
 - Reducir la fuente de iconos (unos 760 KB) a los iconos que se usan, para que la primera carga sea más rápida.
+- **Pendiente de seguridad (27/12/2026):** la subida por FTPS no comprueba el certificado del servidor, así que alguien en medio podría capturar la contraseña de FTP. Para arreglarlo: cambiar el secreto `FTP_SERVER` de la IP al nombre del servidor terminado en `.hstgr.io` (está en hPanel) y añadir `security: strict` en `deploy.yml`. Con la IP la publicación falla (`ERR_TLS_CERT_ALTNAME_INVALID`).
