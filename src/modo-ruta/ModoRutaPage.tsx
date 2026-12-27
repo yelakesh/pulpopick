@@ -456,7 +456,8 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
             </div>
           )}
           {wakeLock === 'failed' && !completed && (
-            <div role="alert" className="alert">
+            // On a short phone it goes to the end: above, it pushed "Parada hecha" off the screen.
+            <div role="alert" className="alert short:order-last">
               <Icon name="screen_lock_portrait" className="text-[20px] shrink-0" />
               <span>El móvil puede apagar la pantalla y cortar la guía. Alarga el tiempo de pantalla en los ajustes.</span>
             </div>

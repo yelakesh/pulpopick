@@ -91,7 +91,7 @@ export function RutasPage() {
             <div className="flex items-end gap-md min-w-0">
               <BrandMark className="h-12" />
               {/* Bottom-aligned with the logo: the greeting sits on the same baseline as the roads. */}
-              <p className="font-brand text-[26px] leading-[30px] pb-[2px] break-words min-w-0">{userName ? `Hola ${userName}` : 'PulpoPick'}</p>
+              <p className="font-brand text-[26px] narrow:text-[22px] leading-[30px] pb-[2px] break-words min-w-0">{userName ? `Hola ${userName}` : 'PulpoPick'}</p>
             </div>
             <div className="flex items-center gap-sm shrink-0">
               <AvisoButton screen="Lista de rutas" />

@@ -2,6 +2,11 @@
 
 La versión más reciente va arriba. El número que muestra la app sale de `package.json`, y la pantalla de novedades, de este archivo: solo entiende líneas `##`, `###` y `-`, con negritas.
 
+## 1.7.2 (28 de diciembre de 2026)
+
+### Arreglos
+- **En móviles pequeños** ya se ve el botón "Entrar", no se parten palabras ni títulos y "Parada hecha" no queda fuera de la pantalla.
+
 ## 1.7.1 (24 de diciembre de 2026)
 
 ### Cambios

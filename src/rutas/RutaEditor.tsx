@@ -364,7 +364,7 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
 
   return (
     <div className="min-h-dvh w-full max-w-[430px] mx-auto flex flex-col">
-      <header className="sticky top-0 z-[1100] bg-surface border-b border-outline-variant px-lg py-sm flex items-center justify-between gap-sm">
+      <header className="sticky top-0 z-[1100] bg-surface border-b border-outline-variant px-lg narrow:px-md py-sm flex items-center justify-between gap-sm">
         <div className="flex items-center gap-sm min-w-0">
           <button
             type="button"
@@ -374,10 +374,10 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
           >
             <Icon name="arrow_back" className="text-[24px]" />
           </button>
-          <h1 ref={heading} tabIndex={-1} className="font-title text-title-md">{isEditing ? 'Editar ruta' : 'Nueva ruta'}</h1>
+          <h1 ref={heading} tabIndex={-1} className="font-title text-title-md whitespace-nowrap">{isEditing ? 'Editar ruta' : 'Nueva ruta'}</h1>
         </div>
         <div className="flex items-center gap-sm shrink-0">
-          <span className="text-label-lg tabular-nums">
+          <span className="text-label-lg narrow:text-label-sm tabular-nums whitespace-nowrap">
             {paradas.length} {paradas.length === 1 ? 'parada' : 'paradas'}
           </span>
           <AvisoButton screen={recording ? 'Grabando una ruta' : isEditing ? 'Editando una ruta' : 'Creando una ruta'} />

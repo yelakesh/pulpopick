@@ -54,7 +54,7 @@ export function LoginPage() {
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_70%_45%_at_50%_34%,rgba(10,17,24,0.85),transparent_75%)]" />
       </div>
 
-      <main className="relative flex-1 flex flex-col px-xl pt-[max(env(safe-area-inset-top),40px)] pb-lg gap-2xl">
+      <main className="relative flex-1 flex flex-col px-xl pt-[max(env(safe-area-inset-top),40px)] short:pt-[max(env(safe-area-inset-top),8px)] pb-lg short:pb-xs gap-2xl short:gap-md">
         {/* Only the lettering of the logo: the octopus of the emblem is the one leaning over the form, and the
             margin is the room it needs on small phones. */}
         <img
@@ -62,17 +62,17 @@ export function LoginPage() {
           alt="PulpoPick: grabación de rutas"
           width={250}
           height={72}
-          className="mx-auto mb-[84px] w-[250px] h-[72px] object-cover object-bottom"
+          className="mx-auto mb-[84px] short:mb-[104px] short:shrink-0 w-[250px] h-[72px] object-cover object-bottom"
         />
 
-        <section className="relative mt-auto w-full rounded-lg p-xl flex flex-col gap-lg bg-surface-container-low/95 border border-white/8 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.7)]">
+        <section className="relative mt-auto w-full rounded-lg p-xl short:p-lg short:pt-[32px] flex flex-col gap-lg short:gap-sm bg-surface-container-low/95 border border-white/8 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.7)]">
           <PulpoPeek field={field} emailLength={email.length} passwordShown={showPassword} />
           <div className="flex flex-col gap-xs">
             <h1 ref={heading} tabIndex={-1} className="text-headline-md">Iniciar sesión</h1>
-            <p className="text-body-md text-on-surface-variant">Entra con la cuenta que te ha dado el administrador.</p>
+            <p className="text-body-md text-on-surface-variant short:hidden">Entra con la cuenta que te ha dado el administrador.</p>
           </div>
 
-          <form onSubmit={handleSubmit} className="flex flex-col gap-lg" noValidate>
+          <form onSubmit={handleSubmit} className="flex flex-col gap-lg short:gap-sm" noValidate>
             <div className="flex flex-col gap-xs" onFocus={() => setField('email')} onBlur={() => setField(null)}>
               <label htmlFor="email" className="text-label-lg">Correo electrónico</label>
               <div className="relative flex items-center">

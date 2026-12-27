@@ -14,6 +14,8 @@
 /* Small phones, or any phone with the display zoom turned up. */
 @custom-variant short (@media (max-height: 640px));
 @custom-variant tiny (@media (max-height: 480px));
+/* The narrowest phones (320 px), or a bigger one with the display zoom turned up. */
+@custom-variant narrow (@media (max-width: 359px));
 
 /* Palette taken from the logo: the lime green of the truck and wordmark for primary actions,
    over the near-black navy of the road. Single dark theme: it reads better in a truck cab and
@@ -88,13 +90,17 @@
 html, body, #root { min-height: 100dvh; }
 /* Keeps a focused field clear of the sticky header and the bottom bar. */
 html { scroll-padding: 80px 0 260px; }
+/* The browser's own pieces (scrollbars, caret, selected text) follow the dark theme. */
+:root { color-scheme: dark; accent-color: var(--color-primary); caret-color: var(--color-primary); }
+::selection { background: var(--color-primary); color: var(--color-on-primary); }
+textarea { resize: none; }
 body {
   background: var(--color-background);
   color: var(--color-on-surface);
   font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
 }
-h1, h2, h3 { font-family: var(--font-headline); font-weight: 700; }
+h1, h2, h3 { font-family: var(--font-headline); font-weight: 700; text-wrap: balance; }
 .font-headline { font-family: var(--font-headline); font-weight: 700; }
 .font-title { font-family: var(--font-title); font-weight: 600; }
 .font-mono { font-weight: 700; }
@@ -137,7 +143,11 @@ h1, h2, h3 { font-family: var(--font-headline); font-weight: 700; }
   .btn-primary, .btn-secondary, .btn-danger {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
     min-height: 52px; padding: 12px 24px; border-radius: 9999px;
-    font-size: 16px; font-weight: 600; transition: transform 100ms ease-out;
+    font-size: 16px; font-weight: 600; line-height: 20px; text-align: center; transition: transform 100ms ease-out;
+  }
+  /* Two buttons side by side on a narrow phone: the room goes to the words. */
+  @media (max-width: 359px) {
+    .btn-primary, .btn-secondary, .btn-danger { gap: 6px; padding-inline: 12px; }
   }
   .btn-primary:active, .btn-secondary:active, .btn-danger:active { transform: scale(0.98); }
   .btn-primary {

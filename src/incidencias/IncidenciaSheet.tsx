@@ -21,7 +21,7 @@ interface Props {
   onCancel: () => void
 }
 
-const CHOICE = 'min-h-14 px-md py-sm rounded-md border border-outline bg-surface-container flex items-center gap-md text-label-lg cursor-pointer has-checked:border-primary has-checked:bg-surface-container-highest has-focus-visible:outline-3 has-focus-visible:outline-primary'
+const CHOICE = 'min-h-14 px-md py-sm rounded-md border border-outline bg-surface-container flex items-center gap-md text-label-lg cursor-pointer has-checked:border-primary has-checked:bg-surface-container-highest has-focus-visible:outline-3 has-focus-visible:outline-primary narrow:gap-xs narrow:px-sm'
 
 export function IncidenciaSheet({ paradas, onSave, onCancel }: Props) {
   // Generated once, so a retried save rewrites the same incident.
