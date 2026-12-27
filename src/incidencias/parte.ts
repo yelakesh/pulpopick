@@ -20,6 +20,17 @@ export interface Parte {
   ruta: string
   filas: FilaParte[]
   observaciones: string
+  /** Only in the report of one route on one day. */
+  jornada?: { fecha: string; recogidas: string }
+}
+
+/** The route and day a report is about, when it is made from the calendar: it may have no incidents. */
+export interface RutaDelDia {
+  nombre: string
+  autorUid: string
+  dia: Date
+  /** "10 de 12". */
+  recogidas: string
 }
 
 export const MAX_OBSERVACIONES_LENGTH = 600
@@ -43,15 +54,16 @@ export function printable(text: string): string {
 
 const unique = (items: string[]) => [...new Set(items)]
 
-export function buildParte(incidencias: Incidencia[], authorName: (uid: string) => string, observaciones: string, now = new Date()): Parte {
+export function buildParte(incidencias: Incidencia[], authorName: (uid: string) => string, observaciones: string, now = new Date(), about?: RutaDelDia): Parte {
   const pad = (n: number) => String(n).padStart(2, '0')
   // By id: two drivers may each have their own "Ruta 5".
   const rutas = new Map(incidencias.map((i) => [i.rutaId, i.rutaNombre]))
   return {
     ref: `INC-${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}`,
     fecha: dateFormat.format(now),
-    autores: printable(unique(incidencias.map((i) => authorName(i.autorUid))).join(', ')),
-    ruta: rutas.size === 1 ? printable([...rutas.values()][0]) : `Varias (${rutas.size})`,
+    autores: printable(about ? authorName(about.autorUid) : unique(incidencias.map((i) => authorName(i.autorUid))).join(', ')),
+    ruta: about ? printable(about.nombre) : rutas.size === 1 ? printable([...rutas.values()][0]) : `Varias (${rutas.size})`,
+    ...(about && { jornada: { fecha: dateFormat.format(about.dia), recogidas: about.recogidas } }),
     filas: [...incidencias]
       .sort((a, b) => a.ocurridaEn.toMillis() - b.ocurridaEn.toMillis())
       .map((i) => {

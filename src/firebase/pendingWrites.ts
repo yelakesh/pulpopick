@@ -1,5 +1,5 @@
 import { doc, getDocFromServer, waitForPendingWrites } from 'firebase/firestore'
-import type { NuevaIncidencia, NuevaJornada, Parada, PuntoRastro } from '../types'
+import type { NuevaIncidencia, NuevaJornada, NuevaPlanificada, Parada, PuntoRastro } from '../types'
 import { db } from './config'
 
 // Without network Firestore keeps each write on the phone and sends it later, but if the server then
@@ -21,8 +21,9 @@ export type PendingCopy =
     }
   | { kind: 'incidencia'; id: string; base: null; data: NuevaIncidencia }
   | { kind: 'jornada'; id: string; base: null; data: NuevaJornada }
+  | { kind: 'plan'; id: string; base: null; data: NuevaPlanificada }
 
-const COLLECTION = { ruta: 'rutas', incidencia: 'incidencias', jornada: 'jornadas' } as const
+const COLLECTION = { ruta: 'rutas', incidencia: 'incidencias', jornada: 'jornadas', plan: 'planificadas' } as const
 
 const keyOf = (kind: PendingCopy['kind'], id: string) => `${PREFIX}${kind}:${id}`
 

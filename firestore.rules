@@ -96,6 +96,24 @@ service cloud.firestore {
       // Deleting one that never arrived is not an error.
       allow delete: if autorizado() && (resource == null || resource.data.autorUid == request.auth.uid);
     }
+    // The calendar: which routes a driver intends to do each day. The author adds and removes theirs;
+    // the administrator only looks. The id keeps one per driver, day and route.
+    function planValido(p, id) {
+      return p.keys().hasOnly(['rutaId', 'rutaNombre', 'autorUid', 'fecha', 'creadaEn'])
+        && p.autorUid == request.auth.uid
+        && p.rutaId is string && p.rutaId.size() <= 100
+        && p.rutaNombre is string && p.rutaNombre.size() <= 60
+        && p.fecha is string && p.fecha.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && id == p.autorUid + '_' + p.fecha + '_' + p.rutaId
+        && p.creadaEn == request.time;
+    }
+    match /planificadas/{planId} {
+      allow get: if autorizado() && (resource == null || resource.data.autorUid == request.auth.uid || admin());
+      allow list: if autorizado() && (resource.data.autorUid == request.auth.uid || admin());
+      allow create: if autorizado() && planValido(request.resource.data, planId);
+      // Removing one that never arrived is not an error.
+      allow delete: if autorizado() && (resource == null || resource.data.autorUid == request.auth.uid);
+    }
     // Each user reads their own document (greeting and role); the administrator also the others, to show
     // whose each route is. Who is allowed is still decided by hand in the console.
     match /usuariosPermitidos/{uid} {

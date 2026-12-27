@@ -36,8 +36,9 @@ Aplicación web instalable (PWA) para que un conductor de camión de recogida de
 - Dibujar el rastro grabado como línea continua, diferenciada de las marcas de parada.
 - Nota por parada (máximo 200 caracteres): se ve en modo ruta y la voz la lee al llegar.
 - Incidencias durante la ruta (tipo, nota y si la parada queda sin recoger), con su historial en `/incidencias`. El botón de la lista de rutas muestra en rojo cuántas hay sin leer; se marcan como leídas una a una, varias o todas, y cada persona tiene su propia marca.
-- Menú de usuario en la lista de rutas: Historial, Copia de seguridad, Novedades y Cerrar sesión. Incidencias queda fuera, con su aviso.
+- Menú de usuario en la lista de rutas: Calendario, Historial, Copia de seguridad, Novedades y Cerrar sesión. Incidencias queda fuera, con su aviso.
 - Historial en `/historial`: cada ruta completada se apunta sola; "Terminar jornada" apunta como incompleta una que queda a medias. Cada uno borra solo las suyas.
+- Calendario en `/calendario`: cada conductor apunta qué rutas suyas va a hacer cada día. El estado (pendiente, completada, incompleta o no hecha) sale del historial, no se marca a mano. Cada ruta hecha tiene su PDF del día. Sin repetición semanal.
 - Exportar las incidencias elegidas a un PDF, para compartirlo o descargarlo, con la plantilla de `design/imagenes`.
 - Uso sin cobertura: las rutas se abren desde la copia del móvil y lo guardado se sube después.
 - Copia de seguridad manual de las rutas en un archivo, y recuperación desde él, en `/copia`.
@@ -127,6 +128,16 @@ jornadas/{jornadaId}
   pendientes: [{ orden, nombre? }]   // vacía si se completó
 ```
 
+Colección `planificadas`. Una ruta que un conductor piensa hacer un día. Se crea o se borra, no se modifica:
+
+```
+planificadas/{autorUid}_{fecha}_{rutaId}   // id fijo: no se puede apuntar dos veces
+  rutaId, rutaNombre        // copiados: el calendario no depende de que la ruta exista
+  autorUid: string
+  fecha: string             // "2026-12-28", sin hora ni zona horaria
+  creadaEn: timestamp       // servidor
+```
+
 Colección `usuariosPermitidos` (opcional, para la regla de seguridad): documentos cuyo id es el uid autorizado.
 
 ## 5. Seguridad
@@ -159,13 +170,14 @@ service cloud.firestore {
 - Las rutas son privadas: cada usuario ve, edita y borra solo las suyas. El administrador (`admin: true` en `usuariosPermitidos/{uid}`, puesto a mano en la consola) además ve y edita las de los demás, pero no puede borrarlas.
 - Incidencias: cada autor ve, corrige y borra las suyas; el administrador ve todas, pero no las edita ni las borra. Ambos pueden marcarlas como leídas, y solo por sí mismos.
 - Historial: cada autor ve y borra sus jornadas; el administrador ve todas, pero no las borra. Nadie las modifica.
+- Calendario: cada autor añade y quita las suyas; el administrador las ve, pero no las cambia.
 - El parte en PDF se crea en el móvil (`jspdf`), sin enviar datos a ningún servicio. Lleva nombres, rutas y paradas, pero no emails, uids ni posición.
 - Al cerrar sesión se borran del móvil la copia local de Firestore y todos los datos sin subir, avisando antes si los hay.
 - El archivo de la copia de seguridad contiene ubicaciones, pero no emails ni uids. Al recuperarlo se valida entero y no se sobrescribe ninguna ruta.
 - Los avisos de fallos van al formulario de Google (`src/avisos/form.ts`) con tipo, pantalla, texto y versión, sin cookies. Nunca el usuario, la ruta ni la posición. La CSP solo permite enviar a esa dirección.
 - La regla vigente es la de `firestore.rules`; la de arriba es solo la referencia inicial.
 - Las cuentas se crean a mano en la consola de Firebase. No hay pantalla de registro.
-- No registrar datos personales fuera de email, coordenadas de paradas, el nombre de pila para el saludo (campo `nombre` en `usuariosPermitidos/{uid}`), las incidencias (quién, cuándo y en qué parada, sin posición GPS) y las jornadas (quién, cuándo y qué ruta, sin posición GPS).
+- No registrar datos personales fuera de email, coordenadas de paradas, el nombre de pila para el saludo (campo `nombre` en `usuariosPermitidos/{uid}`), las incidencias (quién, cuándo y en qué parada, sin posición GPS) las jornadas (quién, cuándo y qué ruta, sin posición GPS) y las rutas planificadas (quién, qué día y qué ruta).
 
 ## 6. Comportamiento y criterios de aceptación
 
@@ -180,6 +192,7 @@ service cloud.firestore {
 - Voz: cada frase usa `src/assets/voz/<id>.mp3` si existe y, si no, la voz del móvil. Los nombres de las paradas los lee siempre la voz del móvil.
 - Sin conexión: la app carga su interfaz (service worker) y las rutas ya vistas en ese móvil (caché de Firestore); el fondo del mapa necesita red. Lo guardado queda marcado como pendiente y se sube con la app abierta y cobertura. Si el servidor lo rechaza después, se avisa en la lista y se puede reintentar (`src/firebase/pendingWrites.ts`).
 - Historial: la jornada se apunta al completar la ruta, una sola vez aunque se recargue. Deshacer la borra y al completar de nuevo se vuelve a apuntar. Una ruta a medias que se reinicia sin "Terminar jornada" no queda apuntada. No entra en la copia de seguridad.
+- Calendario: una ruta hecha sin apuntarla también sale en su día. Borrar su jornada del historial le quita la marca de completada. El día es el del reloj del móvil. No entra en la copia de seguridad.
 - Incidencias: entrar en la pantalla o exportarlas no las marca como leídas; solo el botón.
 - Avisos de fallos: sin cobertura quedan en el móvil y se envían al volver la conexión o abrir la app. Google no deja leer su respuesta, así que la app solo sabe que el aviso salió. No recrear las preguntas del formulario: cambiarían sus identificadores y los avisos dejarían de llegar sin error.
 - Errores de red o de Firestore: mensaje visible, nunca fallo silencioso. No perder las paradas ya marcadas en memoria si falla un guardado.
@@ -196,6 +209,7 @@ src/
   mapa/          componentes Leaflet, marcadores, posición en vivo
   incidencias/   registro durante la ruta e historial
   historial/     jornadas: rutas hechas cada día
+  calendario/    rutas planificadas por día y PDF del día
   avisos/        avisar de un fallo o idea desde la app
   novedades/     pantalla con el contenido de CHANGELOG.md
   copia/         copia de seguridad y recuperación

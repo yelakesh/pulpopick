@@ -5,15 +5,17 @@ import { Icon } from '../components/Icon'
 import { PulpoLoader } from '../components/PulpoLoader'
 import { Sheet } from '../components/Sheet'
 import type { Incidencia } from '../types'
-import { buildParte, MAX_OBSERVACIONES_LENGTH } from './parte'
+import { buildParte, MAX_OBSERVACIONES_LENGTH, type RutaDelDia } from './parte'
 
 interface Props {
   incidencias: Incidencia[]
   authorName: (uid: string) => string
+  /** Set for the report of one route on one day, from the calendar. */
+  ruta?: RutaDelDia
   onClose: () => void
 }
 
-export function ExportarSheet({ incidencias, authorName, onClose }: Props) {
+export function ExportarSheet({ incidencias, authorName, ruta, onClose }: Props) {
   // Fixed on opening: the list behind may change.
   const [chosen] = useState(incidencias)
   const [observaciones, setObservaciones] = useState('')
@@ -28,7 +30,7 @@ export function ExportarSheet({ incidencias, authorName, onClose }: Props) {
     setMessage(null)
     try {
       const { drawParte } = await import('./partePdf')
-      const parte = buildParte(chosen, authorName, observaciones)
+      const parte = buildParte(chosen, authorName, observaciones, new Date(), ruta)
       setFile(new File([drawParte(parte)], `parte-incidencias-${parte.ref}.pdf`, { type: 'application/pdf' }))
       heading.current?.focus()
     } catch {
@@ -50,11 +52,12 @@ export function ExportarSheet({ incidencias, authorName, onClose }: Props) {
   const total = `${chosen.length} ${chosen.length === 1 ? 'incidencia' : 'incidencias'}`
   return (
     <Sheet labelledBy="export-title" initialFocus={heading} keepOnBackdrop={file !== null || observaciones.trim() !== ''} onCancel={onClose}>
-      <h2 ref={heading} id="export-title" tabIndex={-1} className="text-title-lg">{file ? 'Parte listo' : `Parte de ${total}`}</h2>
+      <h2 ref={heading} id="export-title" tabIndex={-1} className="text-title-lg">{file ? 'Parte listo' : ruta ? `Parte de ${ruta.nombre}` : `Parte de ${total}`}</h2>
       {file ? (
         <p className="text-body-md">{total} en PDF. Lleva nombres, rutas y paradas: compártelo solo con quien deba verlo.</p>
       ) : (
         <div className="flex flex-col gap-xs">
+          {ruta && <p className="text-body-md">{total} ese día.</p>}
           <label htmlFor="export-notes" className="text-label-lg">Observaciones (opcional)</label>
           <textarea
             id="export-notes"

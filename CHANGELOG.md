@@ -2,6 +2,12 @@
 
 La versión más reciente va arriba. El número que muestra la app sale de `package.json`, y la pantalla de novedades, de este archivo: solo entiende líneas `##`, `###` y `-`, con negritas.
 
+## 1.8.0 (28 de diciembre de 2026)
+
+### Nuevo
+- **Calendario**, en el menú de usuario: apunta qué rutas vas a hacer cada día. Cada una sale como pendiente, completada, incompleta o no hecha.
+- **PDF del día**: en cada ruta hecha, un informe con sus incidencias de ese día para compartirlo o descargarlo. Sale aunque no haya ninguna.
+
 ## 1.7.2 (28 de diciembre de 2026)
 
 ### Arreglos

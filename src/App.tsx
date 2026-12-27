@@ -4,6 +4,7 @@ import { LoginPage } from './auth/LoginPage'
 import { ProtectedRoute } from './auth/ProtectedRoute'
 import { ModoRutaPage } from './modo-ruta/ModoRutaPage'
 import { SplashScreen } from './components/SplashScreen'
+import { CalendarioPage } from './calendario/CalendarioPage'
 import { CopiaPage } from './copia/CopiaPage'
 import { HistorialPage } from './historial/HistorialPage'
 import { IncidenciasPage } from './incidencias/IncidenciasPage'
@@ -19,6 +20,7 @@ const router = createHashRouter([
     element: <ProtectedRoute />,
     children: [
       { path: '/', element: <RutasPage /> },
+      { path: '/calendario', element: <CalendarioPage /> },
       { path: '/historial', element: <HistorialPage /> },
       { path: '/incidencias', element: <IncidenciasPage /> },
       { path: '/novedades', element: <NovedadesPage /> },

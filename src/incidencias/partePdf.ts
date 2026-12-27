@@ -101,6 +101,7 @@ export function drawParte(parte: Parte): Blob {
     ['Reportado por', parte.autores, 'Fecha del reporte', parte.fecha],
     ['Ruta principal', parte.ruta, 'Total de incidencias', String(parte.filas.length)],
   ]
+  if (parte.jornada) general.push(['Fecha de la ruta', parte.jornada.fecha, 'Paradas recogidas', parte.jornada.recogidas])
   for (const [label, value, label2, value2] of general) {
     const lines = wrap(value, 164, 13)
     const height = Math.max(32, lines.length * LINE_HEIGHT + 16)
@@ -123,6 +124,11 @@ export function drawParte(parte: Parte): Blob {
   }
 
   y = tableHead(section('2. REGISTRO DE INCIDENCIAS', y + 22) + 4)
+  if (parte.filas.length === 0) {
+    box(LEFT, y, WIDTH, MIN_ROW_HEIGHT)
+    write('Sin incidencias en esta ruta.', LEFT + 11, y + 30, { size: 13, color: DARK })
+    y += MIN_ROW_HEIGHT
+  }
   parte.filas.forEach((fila, index) => {
     const [, , , ruta, descripcion] = COLUMNS
     const routeLines = wrap(fila.ruta, ruta.width - 20, 12.5)

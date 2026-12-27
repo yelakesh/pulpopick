@@ -37,3 +37,10 @@ describe('PDF report', () => {
     expect(printable('n\u0303')).toBe('ñ')
   })
 })
+
+describe('report of one route on one day', () => {
+  it('has its route, author and summary even without incidents', () => {
+    const parte = buildParte([], () => 'Rubén', '', new Date(2026, 11, 28), { nombre: 'Ruta 5', autorUid: 'u1', dia: new Date(2026, 11, 21), recogidas: '10 de 12' })
+    expect(parte).toMatchObject({ ruta: 'Ruta 5', autores: 'Rubén', filas: [], jornada: { fecha: '21/12/2026', recogidas: '10 de 12' } })
+  })
+})

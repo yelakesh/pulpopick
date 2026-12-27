@@ -91,3 +91,21 @@ export interface Jornada extends DatosJornada {
   /** Not a stored field: true while it is only on this phone. */
   sinSubir?: boolean
 }
+
+/** What the screen sends. */
+export interface NuevaPlanificada {
+  rutaId: string
+  /** Copied, so the calendar still makes sense if the route is deleted. */
+  rutaNombre: string
+  autorUid: string
+  /** The day, as "2026-12-28": no time or time zone to shift it. */
+  fecha: string
+}
+
+/** A route a driver intends to do on a day. Whether it was done comes from the history. */
+export interface Planificada extends NuevaPlanificada {
+  id: string
+  creadaEn: Timestamp
+  /** Not a stored field: true while it is only on this phone. */
+  sinSubir?: boolean
+}
