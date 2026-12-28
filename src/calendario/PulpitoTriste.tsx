@@ -33,13 +33,13 @@ export function PulpitoTriste({ sentences }: { sentences: [string, string] }) {
       {/* The whole text takes its room from the start, so nothing moves while it is written. */}
       <p aria-hidden="true" className={`bocadillo ${counts[0] > 0 ? '' : 'invisible'}`}>
         {sentences.map((sentence, i) => (
-          <span key={i} className={i === 1 ? 'block font-semibold text-title-md' : 'block'}>
+          <span key={i} className={i === 1 ? 'block text-[18px]' : 'block'}>
             {sentence.slice(0, counts[i])}
             <span className="invisible">{sentence.slice(counts[i])}</span>
           </span>
         ))}
       </p>
-      <div className="w-[240px] short:w-[170px] aspect-[478/612]">
+      <div className="w-[180px] short:w-[140px] aspect-[478/612]">
         {quiet ? (
           <img src={still} alt="" className="pulpito" />
         ) : (
