@@ -7,6 +7,7 @@ La versión más reciente va arriba. El número que muestra la app sale de `pack
 ### Cambios
 - **Al añadir una ruta a un día** se ve primero su recorrido, con los botones "Confirmar" y "Quitar". Para sacar una ya añadida hay un botón "Quitar de este día".
 - **Día sin rutas**: Pulpito vuelca el cubo, ve que no hay nada y te lo cuenta, triste.
+- **La cabecera** se queda fija al hacer scroll.
 - **Separadores** sin el cubo de basura, que parecía un botón de borrar.
 
 ## 1.9.0 (28 de diciembre de 2026)

@@ -154,7 +154,7 @@ export function CalendarioPage() {
 
   return (
     <div className="min-h-dvh w-full max-w-[430px] mx-auto flex flex-col">
-      <header className="px-lg narrow:px-sm pt-lg flex items-center justify-between gap-sm">
+      <header className="sticky top-0 z-20 bg-surface/90 backdrop-blur-lg border-b border-white/5 px-lg narrow:px-sm py-sm flex items-center justify-between gap-sm">
         <div className="flex items-end gap-md narrow:gap-sm min-w-0">
           <BrandMark className="h-12 narrow:h-10" />
           {/* Bottom-aligned with the logo: the greeting sits on the same baseline as the roads. */}

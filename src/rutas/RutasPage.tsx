@@ -69,19 +69,20 @@ export function RutasPage() {
 
   return (
     <div className="min-h-dvh w-full max-w-[430px] mx-auto flex flex-col">
+      {/* Stays at the top over the photo; the shade keeps it readable over the list. */}
+      <div className="sticky top-0 z-20 -mb-[72px] h-[72px] px-lg flex items-center justify-between gap-sm bg-linear-to-b from-surface from-70% to-transparent">
+        <Link to="/" aria-label="Volver al calendario" className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-surface/80 border border-outline">
+          <Icon name="arrow_back" className="text-[24px]" />
+        </Link>
+        <AvisoButton screen="Lista de rutas" />
+      </div>
       <header className="relative overflow-hidden">
         <img src={headerPhoto} alt="" className="absolute inset-0 w-full h-full object-cover object-[100%_50%] brightness-[0.6] saturate-[0.75]" />
         {/* Melts the photo into the page: dark on the left for the title, fully faded at the bottom. */}
         <div className="absolute inset-0 bg-linear-to-r from-surface from-25% via-surface/80 via-55% to-surface/5" />
         <div className="absolute inset-0 bg-linear-to-t from-surface via-surface/30 via-40% to-surface/50" />
 
-        <div className="relative min-h-[190px] px-lg pt-lg pb-xl flex flex-col justify-between gap-2xl">
-          <div className="flex items-center justify-between gap-sm">
-            <Link to="/" aria-label="Volver al calendario" className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-surface/80 border border-outline">
-              <Icon name="arrow_back" className="text-[24px]" />
-            </Link>
-            <AvisoButton screen="Lista de rutas" />
-          </div>
+        <div className="relative min-h-[190px] px-lg pt-lg pb-xl flex flex-col justify-end">
           <h1 ref={heading} tabIndex={-1} className="text-[30px] leading-[36px] tracking-tight text-balance">Rutas guardadas</h1>
         </div>
       </header>
