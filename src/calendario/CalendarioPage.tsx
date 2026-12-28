@@ -6,7 +6,6 @@ import { AvisoButton } from '../avisos/AvisoButton'
 import { AppVersion } from '../components/AppVersion'
 import { BrandMark } from '../components/BrandMark'
 import { Icon } from '../components/Icon'
-import { Pulpo } from '../components/Pulpo'
 import { Sheet } from '../components/Sheet'
 import { useOnline } from '../components/useOnline'
 import { useScreen } from '../components/useScreen'
@@ -22,6 +21,7 @@ import { useOwnerNames } from '../rutas/useOwnerNames'
 import type { Jornada, Planificada, Ruta } from '../types'
 import { addDays, dayKey, entradasPorDia, fromDayKey, weekOf } from './calendario'
 import { DayPicker, type Vista } from './DayPicker'
+import { PulpitoTriste } from './PulpitoTriste'
 import { createPlan, deletePlan, planId, subscribeToPlanificadas } from './planificadasService'
 import { RutaDiaCard } from './RutaDiaCard'
 import { UltimasRutas } from './UltimasRutas'
@@ -248,13 +248,15 @@ export function CalendarioPage() {
             selected < today ? (
               <p className="text-body-md text-on-surface-variant">No hubo ninguna ruta.</p>
             ) : (
-              <div className="flex flex-col items-center text-center gap-sm rounded-lg border border-dashed border-outline-variant p-lg">
-                <div className="w-[200px] short:w-[130px]">
-                  <Pulpo mood="empty" />
-                </div>
-                <p className="text-title-md font-title">{noRoutes ? 'Aún no tienes rutas' : 'Ninguna ruta este día'}</p>
-                <p className="text-body-md text-on-surface-variant max-w-[260px]">
-                  {noRoutes ? 'Crea la primera y marca las paradas con el GPS mientras conduces.' : 'Añade la que vayas a hacer. Si haces otra, se apunta sola.'}
+              <div className="flex flex-col items-center text-center gap-sm py-sm">
+                <PulpitoTriste
+                  key={noRoutes ? 'sin-rutas' : 'sin-plan'}
+                  sentences={[noRoutes ? 'Todavía no tenemos ninguna ruta.' : 'Este día no tenemos ninguna ruta.', 'Pulpito está triste.']}
+                />
+                <p className="text-body-md text-on-surface-variant max-w-[280px]">
+                  {noRoutes
+                    ? 'Anímale: pulsa «Crear ruta» y marca las paradas mientras conduces.'
+                    : 'Anímale: pulsa «Añadir ruta», elige una y confírmala.'}
                 </p>
               </div>
             )

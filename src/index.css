@@ -220,3 +220,17 @@ h1, h2, h3 { font-family: var(--font-headline); font-weight: 700; text-wrap: bal
   .separador-figure { animation: separador-ride linear both; animation-timeline: view(); }
 }
 @keyframes separador-ride { from { left: 2%; } to { left: 82%; } }
+/* The sad octopus video. Its background was darkened below the page's, so lightening leaves only the drawing. */
+.pulpito {
+  width: 100%; height: 100%; object-fit: cover; mix-blend-mode: lighten;
+  /* The bin and one arm reach the edge of the frame: faded, instead of a straight cut. */
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+.bocadillo {
+  position: relative; max-width: 280px; padding: 12px 16px; border-radius: var(--radius-lg);
+  background: var(--color-on-surface); color: var(--color-surface); font-size: 16px; line-height: 22px; text-wrap: balance;
+}
+.bocadillo::after {
+  content: ''; position: absolute; left: 50%; top: 100%; margin-left: -10px;
+  border: 10px solid transparent; border-top-color: var(--color-on-surface); border-bottom: 0;
+}
