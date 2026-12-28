@@ -15,18 +15,22 @@ interface Props {
   enCurso: boolean
   /** Missing when the route no longer exists: it is what gets drawn. */
   ruta?: Ruta
-  /** Missing when the entry cannot be removed. */
-  onRemove?: () => void
+  /** Chosen but not yet saved to the day. */
+  preview?: boolean
   children?: ReactNode
 }
 
 /** A route on one day, headed by the drawing of its own way. */
-export function RutaDiaCard({ nombre, estado, enCurso, ruta, onRemove, children }: Props) {
-  const state = enCurso ? { label: 'En curso', icon: 'navigation', color: 'text-primary' } : ESTADOS[estado]
+export function RutaDiaCard({ nombre, estado, enCurso, ruta, preview, children }: Props) {
+  const state = preview
+    ? { label: 'Sin confirmar', icon: 'help', color: 'text-primary' }
+    : enCurso
+      ? { label: 'En curso', icon: 'navigation', color: 'text-primary' }
+      : ESTADOS[estado]
   const sketch = ruta ? sketchRoute(ruta, WIDTH, HEIGHT, 18) : null
 
   return (
-    <li className="rounded-lg overflow-hidden border border-outline-variant bg-surface-container-low break-words">
+    <li className={`rounded-lg overflow-hidden bg-surface-container-low break-words ${preview ? 'border-2 border-dashed border-primary' : 'border border-outline-variant'}`}>
       {sketch && (
         <div className="sketch-ground">
           <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="w-full h-auto block" aria-hidden="true">
@@ -39,20 +43,13 @@ export function RutaDiaCard({ nombre, estado, enCurso, ruta, onRemove, children 
         </div>
       )}
       <div className="p-lg narrow:p-md flex flex-col gap-md">
-        <div className="flex items-start gap-sm">
-          <div className="flex-1 min-w-0 flex flex-col gap-xs">
-            <h3 className="text-title-lg uppercase">{nombre}</h3>
-            <p className="flex items-center gap-sm text-label-lg">
-              <Icon name={state.icon} className={`text-[22px] shrink-0 ${state.color}`} />
-              {state.label}
-            </p>
-            {ruta && <p className="text-body-md text-on-surface-variant">{ruta.paradas.length === 1 ? '1 parada' : `${ruta.paradas.length} paradas`}</p>}
-          </div>
-          {onRemove && (
-            <button type="button" onClick={onRemove} aria-label={`Quitar ${nombre} de este día`} className="w-12 h-12 rounded-full bg-surface-container-high inline-flex items-center justify-center shrink-0">
-              <Icon name="close" className="text-[22px]" />
-            </button>
-          )}
+        <div className="flex flex-col gap-xs">
+          <h3 className="text-title-lg uppercase">{nombre}</h3>
+          <p className="flex items-center gap-sm text-label-lg">
+            <Icon name={state.icon} className={`text-[22px] shrink-0 ${state.color}`} />
+            {state.label}
+          </p>
+          {ruta && <p className="text-body-md text-on-surface-variant">{ruta.paradas.length === 1 ? '1 parada' : `${ruta.paradas.length} paradas`}</p>}
         </div>
         {children}
       </div>

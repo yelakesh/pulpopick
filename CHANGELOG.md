@@ -2,6 +2,13 @@
 
 La versión más reciente va arriba. El número que muestra la app sale de `package.json`, y la pantalla de novedades, de este archivo: solo entiende líneas `##`, `###` y `-`, con negritas.
 
+## 1.9.1 (28 de diciembre de 2026)
+
+### Cambios
+- **Al añadir una ruta a un día** se ve primero su recorrido, con los botones "Confirmar" y "Quitar". Para sacar una ya añadida hay un botón "Quitar de este día".
+- **Día sin rutas**: el pulpo vuelca un cubo vacío.
+- **Separadores** sin el cubo de basura, que parecía un botón de borrar.
+
 ## 1.9.0 (28 de diciembre de 2026)
 
 ### Nuevo

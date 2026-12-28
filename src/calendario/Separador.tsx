@@ -1,6 +1,6 @@
 /** A stretch of road with something on it, between two summaries. Purely decorative. */
 export function Separador({ variant }: { variant: number }) {
-  const Figure = [Truck, Bin, Octopus][variant % 3]
+  const Figure = [Truck, Octopus][variant % 2]
   return (
     <div className="separador" aria-hidden="true">
       <span className="separador-figure">
@@ -20,19 +20,6 @@ function Truck() {
       {[13, 30, 51].map((x) => (
         <circle key={x} cx={x} cy="29" r="5" fill="var(--color-surface-lowest)" stroke="var(--color-on-surface-variant)" strokeWidth="2.500" />
       ))}
-    </svg>
-  )
-}
-
-function Bin() {
-  return (
-    <svg width="30" height="36" viewBox="0 0 30 36">
-      <rect x="10" y="1" width="10" height="5" rx="2" fill="var(--color-on-surface-variant)" />
-      <rect x="1" y="5" width="28" height="6" rx="3" fill="var(--color-secondary)" />
-      <path d="M4 13h22l-2.500 17a3 3 0 0 1-3 2.600h-11a3 3 0 0 1-3-2.600Z" fill="var(--color-secondary)" />
-      <path d="M10 18v9M15 18v9M20 18v9" stroke="var(--color-secondary-container)" strokeWidth="2.500" strokeLinecap="round" />
-      <circle cx="8" cy="33.500" r="2.500" fill="var(--color-on-surface-variant)" />
-      <circle cx="22" cy="33.500" r="2.500" fill="var(--color-on-surface-variant)" />
     </svg>
   )
 }

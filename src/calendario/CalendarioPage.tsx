@@ -71,6 +71,9 @@ export function CalendarioPage() {
   const [picked, setPicked] = useState<string | null>(null)
   const selected = picked ?? today
   const select = (key: string) => setPicked(key === today ? null : key)
+  // The route chosen for a day, until it is confirmed. It counts only while that day is on screen.
+  const [chosen, setChosen] = useState<{ ruta: Ruta; fecha: string } | null>(null)
+  const chosenCard = useRef<HTMLDivElement>(null)
   const [vista, setVista] = useState(savedView)
   const [adding, setAdding] = useState(false)
   const [exportKey, setExportKey] = useState<string | null>(null)
@@ -110,6 +113,9 @@ export function CalendarioPage() {
   const authorName = (author: string) => (author === uid ? (profile?.name ?? 'Conductor') : (names[author] ?? 'Otro conductor'))
   const planned = new Set((planes ?? []).map((p) => p.id))
   const exporting = entries.find((e) => e.key === exportKey)
+  const preview = chosen?.fecha === selected ? chosen.ruta : null
+  // Its card stands for the route while it is being confirmed.
+  const shown = entries.filter((e) => !(preview && e.autorUid === uid && e.rutaId === preview.id))
   const week = weekOf(selected)
   const weekEntries = week.flatMap((d) => days.get(d) ?? []).filter((e) => e.autorUid === uid)
   const weekDone = weekEntries.filter((e) => e.estado === 'completa').length
@@ -129,6 +135,10 @@ export function CalendarioPage() {
       // Storage blocked: it opens on the week next time.
     }
   }
+
+  useEffect(() => {
+    if (chosen) chosenCard.current?.scrollIntoView({ block: 'center' })
+  }, [chosen])
 
   async function run(action: () => Promise<unknown>, message: string) {
     setError(null)
@@ -234,13 +244,13 @@ export function CalendarioPage() {
             )}
           </div>
           {planes === null && !failed && <p role="status" className="text-body-md text-on-surface-variant">Cargando…</p>}
-          {planes !== null && entries.length === 0 && (
+          {planes !== null && entries.length === 0 && !preview && (
             selected < today ? (
               <p className="text-body-md text-on-surface-variant">No hubo ninguna ruta.</p>
             ) : (
               <div className="flex flex-col items-center text-center gap-sm rounded-lg border border-dashed border-outline-variant p-lg">
-                <div className="w-[150px] short:w-[110px]">
-                  <Pulpo mood="greeting" />
+                <div className="w-[200px] short:w-[130px]">
+                  <Pulpo mood="empty" />
                 </div>
                 <p className="text-title-md font-title">{noRoutes ? 'Aún no tienes rutas' : 'Ninguna ruta este día'}</p>
                 <p className="text-body-md text-on-surface-variant max-w-[260px]">
@@ -249,8 +259,32 @@ export function CalendarioPage() {
               </div>
             )
           )}
+          {preview && uid && (
+            <div ref={chosenCard}>
+              <ul>
+                <RutaDiaCard key={preview.id} nombre={preview.nombre} estado="pendiente" enCurso={false} ruta={preview} preview>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setChosen(null)
+                      const data = { rutaId: preview.id, rutaNombre: preview.nombre, autorUid: uid, fecha: selected }
+                      void run(() => createPlan(data), 'No se ha podido guardar en el calendario. Inténtalo de nuevo.')
+                    }}
+                    className="btn-primary min-h-14"
+                  >
+                    <Icon name="check" className="text-[22px]" />
+                    Confirmar
+                  </button>
+                  <button type="button" onClick={() => setChosen(null)} className="btn-secondary w-full">
+                    <Icon name="close" className="text-[22px]" />
+                    Quitar
+                  </button>
+                </RutaDiaCard>
+              </ul>
+            </div>
+          )}
           <ul className="flex flex-col gap-md">
-            {entries.map((e) => {
+            {shown.map((e) => {
               const own = e.autorUid === uid
               const ruta = allRutas?.find((r) => r.id === e.rutaId)
               // Only one's own can be driven from here.
@@ -263,9 +297,6 @@ export function CalendarioPage() {
                   estado={e.estado}
                   enCurso={enCurso}
                   ruta={ruta}
-                  onRemove={
-                    own && e.plan ? () => void run(() => deletePlan(e.plan!.id), 'No se ha podido quitar del calendario. Inténtalo de nuevo.') : undefined
-                  }
                 >
                   {e.jornada && <p className="text-body-md tabular-nums">{recogidas(e.jornada)} de {e.jornada.total} recogidas</p>}
                   {!own && <p className="text-label-sm text-secondary">De {authorName(e.autorUid)}</p>}
@@ -293,6 +324,17 @@ export function CalendarioPage() {
                     <button type="button" onClick={() => setExportKey(e.key)} disabled={!incidents} className="btn-secondary w-full disabled:opacity-60">
                       <Icon name="picture_as_pdf" className="text-[22px]" />
                       PDF del día
+                    </button>
+                  )}
+                  {/* A route already done stays on its day, so there is nothing to take off. */}
+                  {own && e.plan && !e.jornada && (
+                    <button
+                      type="button"
+                      onClick={() => void run(() => deletePlan(e.plan!.id), 'No se ha podido quitar del calendario. Inténtalo de nuevo.')}
+                      aria-label={`Quitar ${e.rutaNombre} de este día`}
+                      className="min-h-12 w-full inline-flex items-center justify-center gap-sm text-label-lg text-on-surface-variant underline underline-offset-4"
+                    >
+                      Quitar de este día
                     </button>
                   )}
                 </RutaDiaCard>
@@ -357,7 +399,7 @@ export function CalendarioPage() {
                     disabled={already}
                     onClick={() => {
                       setAdding(false)
-                      void run(() => createPlan(data), 'No se ha podido guardar en el calendario. Inténtalo de nuevo.')
+                      setChosen({ ruta: r, fecha: selected })
                     }}
                     className="btn-secondary w-full justify-between min-h-14 uppercase disabled:opacity-60"
                   >

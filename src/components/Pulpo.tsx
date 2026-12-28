@@ -1,11 +1,13 @@
+import type { ReactNode } from 'react'
 import { prefersReducedMotion } from './motion'
 import { armFrames, GREETING, greetingFrames, type Arm, type ArmFrames, type Point } from './tentacle'
 import './Pulpo.css'
 
 interface Props {
   className?: string
-  /** `party`: arms up and happy eyes, for a finished route. `greeting`: every now and then it raises an arm and waves. */
-  mood?: 'normal' | 'party' | 'greeting'
+  /** `party`: arms up and happy eyes, for a finished route. `greeting`: every now and then it raises an arm and waves.
+   * `empty`: it turns a bin upside down, nothing falls out and it is sad, for when there is nothing. */
+  mood?: 'normal' | 'party' | 'greeting' | 'empty'
   /** The pin has a tick instead of its hole. */
   check?: boolean
   /** Without it, only the octopus: whoever uses it draws the scene. */
@@ -39,11 +41,17 @@ const RESTING: Arm = { ...WAVING, spine: [[92, 112], [64, 112], [42, 122], [28, 
 const CHEER_LEFT: Arm = { spine: [[92, 112], [62, 106], [42, 86], [36, 58], [44, 34], [58, 30], [62, 42], [53, 46]], from: 11.5, to: 3.2, sway: 10, phase: 0, suckers: 1 }
 const CHEER_RIGHT: Arm = { spine: [[148, 112], [178, 108], [200, 90], [206, 70], [198, 58], [187, 61], [186, 70], [194, 73]], from: 11.5, to: 3.2, sway: 8, phase: 0.5, suckers: -1 }
 
+// Holding the bin low by its side, until it lifts it to BIN_UP and shakes it.
+const BIN_LOW: Arm = { spine: [[148, 112], [178, 114], [200, 122], [214, 128], [222, 124], [220, 116]], from: 11.5, to: 3.6, sway: 2, phase: 0.5, suckers: -1 }
+const BIN_UP: Point[] = [[148, 112], [178, 106], [198, 92], [208, 72], [208, 54], [200, 48]]
+
 const back = BACK.map(armFrames)
 const front = FRONT.map(armFrames)
 const waving = armFrames(WAVING)
 const holding = armFrames(HOLDING)
 const greeting = greetingFrames(RESTING, WAVING.spine)
+const binArm = greetingFrames(BIN_LOW, BIN_UP)
+const hanging = armFrames(RESTING)
 const cheerLeft = armFrames(CHEER_LEFT)
 const cheerRight = armFrames(CHEER_RIGHT)
 
@@ -121,6 +129,46 @@ function Pin({ check }: { check: boolean }) {
   )
 }
 
+// The story of the empty bin, as parts of the loop. The arm is up from GREETING.wave to GREETING.down.
+const SAD = { from: 0.46, to: 0.94 }
+
+/** Upright, upside down while it is shaken, and upright again. */
+const BIN_TURN = [[0, 0], [GREETING.up, 0], [0.3, 168], [0.34, 152], [0.38, 180], [0.42, 155], [0.46, 178], [0.5, 168], [GREETING.down, 168], [GREETING.rest, 0], [1, 0]]
+
+/** The bin in the tip of the arm: nothing ever comes out of it. */
+function Bin({ tip, keyTimes, repeat }: { tip: Point[]; keyTimes: string; repeat: Repeat | null }) {
+  return (
+    <g transform={`translate(${tip[0].join(' ')})`}>
+      {repeat && <animateTransform attributeName="transform" type="translate" dur={GREETING_LOOP} keyTimes={keyTimes} repeatCount={repeat} values={tip.map((p) => p.join(' ')).join(';')} />}
+      <g>
+        {repeat && (
+          <animateTransform attributeName="transform" type="rotate" dur={GREETING_LOOP} repeatCount={repeat} keyTimes={BIN_TURN.map(([time]) => time).join(';')} values={BIN_TURN.map(([, angle]) => angle).join(';')} />
+        )}
+        {/* Bigger than life, to be read at a glance. The open mouth shows the dark, empty inside. */}
+        <g transform="scale(1.35)">
+        <path d="M-17-20H21L17 22Q16 28 10 28H-6Q-12 28-13 22Z" fill="#3ddc97" className="pulpo-outline" />
+        <ellipse cx="2" cy="-20" rx="19" ry="6" fill="#06120e" stroke="#8ef0c4" strokeWidth="3.5" />
+        <path d="M-6-7L-4 17M2-7V17M10-7L8 17" stroke="#0f4d39" strokeWidth="3.5" strokeLinecap="round" />
+        </g>
+      </g>
+      {/* Shake marks. */}
+      <path d="M-36-12Q-44 0-36 12M42-12Q50 0 42 12" stroke="#a9b9c4" strokeWidth="3.5" strokeLinecap="round" opacity="0">
+        {repeat && <animate attributeName="opacity" calcMode="discrete" dur={GREETING_LOOP} repeatCount={repeat} keyTimes="0;0.3;0.5" values="0;1;0" />}
+      </path>
+    </g>
+  )
+}
+
+/** Shows its content only during the sad part of the loop, or only outside it. Still, it is always sad. */
+function While({ sad, repeat, children }: { sad: boolean; repeat: Repeat | null; children: ReactNode }) {
+  return (
+    <g opacity={sad ? 1 : 0}>
+      {repeat && <animate attributeName="opacity" calcMode="discrete" dur={GREETING_LOOP} repeatCount={repeat} keyTimes={`0;${SAD.from};${SAD.to}`} values={sad ? '0;1;0' : '1;0;1'} />}
+      {children}
+    </g>
+  )
+}
+
 /** The road of the logos, over the curve of the planet. Drawn inside an SVG that also has the octopus or its own. */
 export function PulpoRoad() {
   return (
@@ -186,11 +234,22 @@ export function PulpoDefs() {
 
 /** `gaze`: where the eyes look, instead of wandering on their own. `calm`: mouth closed.
  * `greets`: while the arm waves, the eyes close, the mouth opens and the head tilts. */
-export function PulpoHead({ happy = false, calm = false, gaze, greets = null }: { happy?: boolean; calm?: boolean; gaze?: Point; greets?: Repeat | null }) {
+export function PulpoHead({
+  happy = false,
+  calm = false,
+  gaze,
+  greets = null,
+  sad,
+}: { happy?: boolean; calm?: boolean; gaze?: Point; greets?: Repeat | null; sad?: Repeat | null }) {
+  // Given (even as null, without motion) it has a sad part.
+  const droops = sad !== undefined
   return (
     <g className="pulpo-head">
       <g>
         {greets && <Tilt repeat={greets} />}
+        {sad && (
+          <animateTransform attributeName="transform" type="translate" dur={GREETING_LOOP} repeatCount={sad} keyTimes={`0;${SAD.from};${SAD.from + 0.08};${SAD.to - 0.06};${SAD.to};1`} values="0 0;0 0;0 7;0 7;0 0;0 0" />
+        )}
         <path d={HEAD} fill="url(#pulpo-skin)" />
         <g clipPath="url(#pulpo-head-clip)">
           {/* Light bouncing back from the right, and shade under the chin. */}
@@ -226,15 +285,35 @@ export function PulpoHead({ happy = false, calm = false, gaze, greets = null }: 
             {greets && <Blink values="1;0;1" repeat={greets} />}
           </path>
         )}
-        {(!calm || greets) && (
+        {!droops && (!calm || greets) && (
           <g opacity={calm ? 0 : 1}>
             {greets && <Blink values="0;1;0" repeat={greets} />}
-            <path d="M111 111Q120 114 129 111Q128 123 120 123Q112 123 111 111Z" fill="#0f2027" stroke="#0f2027" strokeWidth="2.5" strokeLinejoin="round" />
-            <path d="M115 119.5Q120 116 125 119.5Q123 122.5 120 122.5Q117 122.5 115 119.5Z" fill="#ff8b85" />
+            <OpenMouth />
           </g>
+        )}
+        {droops && (
+          <>
+            <While sad={false} repeat={sad}>
+              <path d="M110 114Q120 120 130 114" stroke="#0f2027" strokeWidth="4.5" strokeLinecap="round" />
+            </While>
+            <While sad repeat={sad}>
+              {/* Eyebrows up in the middle, mouth down and a tear. */}
+              <path d="M86 84L108 76M154 84L132 76M109 121Q120 110 131 121" stroke="#0f2027" strokeWidth="5" strokeLinecap="round" />
+              <path d="M152 112C158 120 160 124 156 128C152 131 147 128 147 124C147 121 149 117 152 112Z" fill="#8fd8ff" stroke="#0f2027" strokeWidth="2" />
+            </While>
+          </>
         )}
       </g>
     </g>
+  )
+}
+
+function OpenMouth() {
+  return (
+    <>
+      <path d="M111 111Q120 114 129 111Q128 123 120 123Q112 123 111 111Z" fill="#0f2027" stroke="#0f2027" strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M115 119.5Q120 116 125 119.5Q123 122.5 120 122.5Q117 122.5 115 119.5Z" fill="#ff8b85" />
+    </>
   )
 }
 
@@ -242,8 +321,9 @@ export function PulpoHead({ happy = false, calm = false, gaze, greets = null }: 
 export function Pulpo({ className = '', mood = 'normal', check = mood === 'party', scene = true, loops }: Props) {
   const party = mood === 'party'
   const greets = mood === 'greeting'
-  const left = party ? cheerLeft : greets ? greeting : waving
-  const right = party ? cheerRight : holding
+  const empty = mood === 'empty'
+  const left = party ? cheerLeft : greets ? greeting : empty ? hanging : waving
+  const right = party ? cheerRight : empty ? binArm : holding
   // The arms move with SVG's own animation, which index.css cannot switch off.
   const repeat = prefersReducedMotion() ? null : (loops ?? 'indefinite')
   return (
@@ -264,17 +344,26 @@ export function Pulpo({ className = '', mood = 'normal', check = mood === 'party
         <Tentacle frames={left} fill="url(#pulpo-arm)" repeat={repeat} />
 
         {/* The pin follows the tip of the arm, which curls in front of it. */}
-        <g transform={`translate(${right.tip[0].join(' ')})`}>
-          {repeat && <animateTransform attributeName="transform" type="translate" dur={LOOP} repeatCount={repeat} values={right.tip.map((p) => p.join(' ')).join(';')} />}
-          <Pin check={check} />
-        </g>
+        {!empty && (
+          <g transform={`translate(${right.tip[0].join(' ')})`}>
+            {repeat && <animateTransform attributeName="transform" type="translate" dur={LOOP} repeatCount={repeat} values={right.tip.map((p) => p.join(' ')).join(';')} />}
+            <Pin check={check} />
+          </g>
+        )}
         <Tentacle frames={right} fill="url(#pulpo-arm)" repeat={repeat} />
       </g>
 
       {front.map((frames, i) => <Tentacle key={i} frames={frames} fill="url(#pulpo-arm)" repeat={repeat} />)}
 
+      {/* In front of everything: it is what the scene is about. */}
+      {empty && (
+        <g className="pulpo-body">
+          <Bin tip={binArm.tip} keyTimes={binArm.keyTimes} repeat={repeat} />
+        </g>
+      )}
+
       <g className="pulpo-body">
-        <PulpoHead happy={party} calm={greets} greets={greets ? repeat : null} />
+        <PulpoHead happy={party} calm={greets} greets={greets ? repeat : null} sad={empty ? repeat : undefined} />
       </g>
     </svg>
   )
