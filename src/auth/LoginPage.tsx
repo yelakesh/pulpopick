@@ -48,7 +48,7 @@ export function LoginPage() {
     <div className="relative min-h-dvh w-full max-w-[430px] mx-auto overflow-hidden flex flex-col">
       {/* Full-bleed photo that dissolves into the navy page. */}
       <div className="absolute inset-x-0 top-0 h-[72%]" aria-hidden="true">
-        <img src={heroPhoto} alt="" className="w-full h-full object-cover object-[50%_58%] brightness-[0.62] saturate-[0.8]" />
+        <img src={heroPhoto} alt="" fetchPriority="high" className="w-full h-full object-cover object-[50%_58%] brightness-[0.62] saturate-[0.8]" />
         <div className="absolute inset-0 bg-linear-to-b from-surface/70 via-surface/10 to-surface" />
         {/* Darker pool behind the logo so its dark outlines keep their contrast over the photo. */}
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_70%_45%_at_50%_34%,rgba(10,17,24,0.85),transparent_75%)]" />
@@ -80,13 +80,15 @@ export function LoginPage() {
                 <input
                   ref={emailInput}
                   id="email"
+                  name="email"
+                  spellCheck={false}
                   aria-invalid={missing.email}
                   aria-describedby={missing.email ? 'email-error' : undefined}
                   type="email"
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="conductor@correo.es"
+                  placeholder="conductor@correo.es…"
                   className={`field pl-12 ${missing.email ? 'border-error' : ''}`}
                 />
               </div>
@@ -100,6 +102,7 @@ export function LoginPage() {
                 <input
                   ref={passwordInput}
                   id="password"
+                  name="password"
                   aria-invalid={missing.password}
                   aria-describedby={missing.password ? 'password-error' : undefined}
                   type={showPassword ? 'text' : 'password'}

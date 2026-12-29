@@ -127,6 +127,9 @@ h1, h2, h3 { font-family: var(--font-headline); font-weight: 700; text-wrap: bal
 [tabindex='-1']:focus-visible { outline: none; }
 
 @layer components {
+  button, a, label, summary, input { touch-action: manipulation; }
+  /* Tailwind removes the tap highlight: without this, a tap shows nothing. */
+  button:not(:disabled):active, a[href]:active, summary:active, label:has(input:not(:disabled)):active { opacity: 0.7; }
   /* Shared building blocks: touch targets are at least 48 px (one-handed use).
      They live in the components layer so Tailwind utilities (pl-12, min-h-14, border-error…)
      can override them; unlayered rules would always win over utilities. */

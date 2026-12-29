@@ -77,7 +77,7 @@ export function RutasPage() {
         <AvisoButton screen="Lista de rutas" />
       </div>
       <header className="relative overflow-hidden">
-        <img src={headerPhoto} alt="" className="absolute inset-0 w-full h-full object-cover object-[100%_50%] brightness-[0.6] saturate-[0.75]" />
+        <img src={headerPhoto} alt="" fetchPriority="high" className="absolute inset-0 w-full h-full object-cover object-[100%_50%] brightness-[0.6] saturate-[0.75]" />
         {/* Melts the photo into the page: dark on the left for the title, fully faded at the bottom. */}
         <div className="absolute inset-0 bg-linear-to-r from-surface from-25% via-surface/80 via-55% to-surface/5" />
         <div className="absolute inset-0 bg-linear-to-t from-surface via-surface/30 via-40% to-surface/50" />
@@ -146,7 +146,7 @@ export function RutasPage() {
             <div className="relative">
               <div className="absolute inset-0 rounded-full bg-primary/15 blur-3xl" aria-hidden="true" />
               <div className="relative w-[220px] my-lg">
-                <Pulpo mood="greeting" />
+                <Pulpo mood="greeting" loops={2} className="pulpo-rests" />
               </div>
             </div>
             <h2 className="text-title-lg">Aún no hay rutas</h2>

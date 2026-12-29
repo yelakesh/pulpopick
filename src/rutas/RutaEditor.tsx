@@ -409,7 +409,7 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
           )}
           {position && position.accuracy > MAX_GOOD_ACCURACY && (
             <p className="px-md py-xs rounded-full bg-surface-lowest border border-outline text-label-sm tabular-nums">
-              Señal GPS floja: ±{Math.round(position.accuracy)} m
+              Señal GPS floja: ±{Math.round(position.accuracy)}&nbsp;m
             </p>
           )}
           {holdHint && (
@@ -466,6 +466,7 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
               <input
                 ref={nameInput}
                 id="route-name"
+                name="route-name"
                 type="text"
                 value={nombre}
                 onChange={(e) => {
@@ -520,7 +521,7 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
               return (
                 <li
                   key={p.id}
-                  className={`flex flex-col gap-sm rounded-md p-sm border ${
+                  className={`[content-visibility:auto] [contain-intrinsic-size:auto_66px] flex flex-col gap-sm rounded-md p-sm border ${
                     isSelected || isOpen ? 'border-primary bg-surface-container' : 'border-outline-variant bg-surface-container-low'
                   }`}
                 >
@@ -672,7 +673,7 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
         <ConfirmDialog
           tone="primary"
           title="Posición poco precisa"
-          message={`El GPS tiene una precisión de ±${Math.round(position.accuracy)} m (más de ${MAX_GOOD_ACCURACY} m). La parada puede quedar lejos del cubo. Puedes esperar a mejor señal o ajustarla después.`}
+          message={`El GPS tiene una precisión de ±${Math.round(position.accuracy)}\u00a0m (más de ${MAX_GOOD_ACCURACY}\u00a0m). La parada puede quedar lejos del cubo. Puedes esperar a mejor señal o ajustarla después.`}
           confirmLabel="Marcar de todos modos"
           onConfirm={() => {
             lastMark.current = Date.now()

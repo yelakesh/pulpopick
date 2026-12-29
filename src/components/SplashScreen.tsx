@@ -64,7 +64,7 @@ export function SplashScreen() {
           </div>
         </div>
       </div>
-      <p className="splash-name">PulpoPick</p>
+      <p className="splash-name" translate="no">PulpoPick</p>
       <AppVersion className="absolute inset-x-0 bottom-[max(24px,env(safe-area-inset-bottom))]" />
     </div>
   )

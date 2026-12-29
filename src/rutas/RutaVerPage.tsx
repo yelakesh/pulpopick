@@ -39,7 +39,7 @@ function RouteView({ ruta }: { ruta: Ruta }) {
               <button
                 type="button"
                 onClick={() => setTarget({ lat: p.lat, lng: p.lng })}
-                className="w-full min-h-14 p-md rounded-md border border-outline-variant bg-surface-container-low flex items-center gap-md text-left break-words"
+                className="[content-visibility:auto] [contain-intrinsic-size:auto_74px] w-full min-h-14 p-md rounded-md border border-outline-variant bg-surface-container-low flex items-center gap-md text-left break-words"
               >
                 <span aria-hidden="true" className="w-9 h-9 rounded-full bg-on-surface text-surface inline-flex items-center justify-center font-mono shrink-0">{p.orden}</span>
                 <span className="flex-1 min-w-0 flex flex-col">

@@ -6,7 +6,7 @@ interface Props {
   size?: number
 }
 
-export function PulpoLoader({ message = 'Grabando y trazando ruta...', size = 160 }: Props) {
+export function PulpoLoader({ message = 'Grabando y trazando ruta…', size = 160 }: Props) {
   return (
     <div className="pulpo-loader-container" role={message ? 'status' : undefined}>
       <div style={{ width: size }}>

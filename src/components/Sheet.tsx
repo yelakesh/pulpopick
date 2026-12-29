@@ -40,7 +40,7 @@ export function Sheet({ labelledBy, describedBy, initialFocus, busy, keepOnBackd
         // Only the backdrop: clicks on the content have another target.
         if (e.target === e.currentTarget && !busy && !keepOnBackdrop) onCancel()
       }}
-      className="fixed inset-x-0 bottom-0 top-auto mx-auto w-full max-w-[430px] max-h-dvh overflow-y-auto bg-surface-container-low text-on-surface border-t border-outline rounded-t-lg backdrop:bg-black/70"
+      className="fixed inset-x-0 bottom-0 top-auto mx-auto w-full max-w-[430px] max-h-dvh overflow-y-auto overscroll-contain bg-surface-container-low text-on-surface border-t border-outline rounded-t-lg backdrop:bg-black/70"
     >
       <div className="p-xl pb-[max(24px,env(safe-area-inset-bottom))] flex flex-col gap-lg">{children}</div>
     </dialog>

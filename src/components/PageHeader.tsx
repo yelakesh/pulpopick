@@ -27,7 +27,7 @@ export function PageHeader({ title, back }: { title: string; back?: boolean }) {
       >
         <Icon name="arrow_back" className="text-[24px]" />
       </Link>
-      <h1 ref={heading} tabIndex={-1} className="font-title text-title-md flex-1 min-w-0">{title}</h1>
+      <h1 ref={heading} tabIndex={-1} className="font-title text-title-md flex-1 min-w-0 break-words">{title}</h1>
       <AvisoButton screen={`Pantalla ${title}`} />
     </header>
   )

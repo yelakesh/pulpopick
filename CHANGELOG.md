@@ -2,6 +2,16 @@
 
 La versión más reciente va arriba. El número que muestra la app sale de `package.json`, y la pantalla de novedades, de este archivo: solo entiende líneas `##`, `###` y `-`, con negritas.
 
+## 1.9.2 (29 de diciembre de 2026)
+
+### Cambios
+- **iPhone**: las cabeceras ya no quedan debajo de la hora ni de la muesca.
+- **Recorrido grabado**: antes de descartarlo, con "Repetir ruta" o "Volver sin guardar", pide confirmación.
+- **Botones**: se nota al tocarlos.
+- **Calendario**: al volver de una ruta sigue el día que estabas mirando, y al quitar una ruta de un día puedes deshacerlo.
+- **Nombre y nota de una parada**: ya no sale el teclado solo al abrirlo.
+- **Retoques** para que las listas largas vayan más ligeras.
+
 ## 1.9.1 (28 de diciembre de 2026)
 
 ### Cambios

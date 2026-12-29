@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/authContext'
 import { useProfile } from '../auth/useProfile'
 import { AvisoButton } from '../avisos/AvisoButton'
@@ -18,7 +18,7 @@ import { AccountButton } from '../rutas/AccountButton'
 import { SubidasFallidas } from '../rutas/SubidasFallidas'
 import { subscribeToRutas } from '../rutas/rutasService'
 import { useOwnerNames } from '../rutas/useOwnerNames'
-import type { Jornada, Planificada, Ruta } from '../types'
+import type { Jornada, NuevaPlanificada, Planificada, Ruta } from '../types'
 import { addDays, dayKey, entradasPorDia, fromDayKey, weekOf } from './calendario'
 import { DayPicker, type Vista } from './DayPicker'
 import { PulpitoTriste } from './PulpitoTriste'
@@ -67,8 +67,12 @@ export function CalendarioPage() {
   const [failed, setFailed] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const today = useToday()
-  // Null follows today, also when the date changes with the app open.
-  const [picked, setPicked] = useState<string | null>(null)
+  // Null follows today, also when the date changes with the app open. It is in the address, so that coming
+  // back from a route shows the same day.
+  const [params, setParams] = useSearchParams()
+  const inAddress = params.get('dia')
+  const picked = inAddress && dayKey(fromDayKey(inAddress)) === inAddress ? inAddress : null
+  const setPicked = (key: string | null) => setParams(key ? { dia: key } : {}, { replace: true })
   const selected = picked ?? today
   const select = (key: string) => setPicked(key === today ? null : key)
   // The route chosen for a day, until it is confirmed. It counts only while that day is on screen.
@@ -80,6 +84,8 @@ export function CalendarioPage() {
   const { loaded: incidents } = useIncidencias(profile)
   const unread = incidents?.incidencias.filter((i) => isUnread(i, uid)).length ?? 0
   const addHeading = useRef<HTMLHeadingElement>(null)
+  // The last route taken off a day, to put it back.
+  const [removed, setRemoved] = useState<NuevaPlanificada | null>(null)
 
   useEffect(() => {
     if (authorFilter === undefined) return
@@ -158,7 +164,7 @@ export function CalendarioPage() {
         <div className="flex items-end gap-md narrow:gap-sm min-w-0">
           <BrandMark className="h-12 narrow:h-10" />
           {/* Bottom-aligned with the logo: the greeting sits on the same baseline as the roads. */}
-          <p className="font-brand text-[26px] narrow:text-[20px] leading-[30px] pb-[2px] break-words min-w-0">{profile?.name ? `Hola ${profile.name}` : 'PulpoPick'}</p>
+          <p translate={profile?.name ? undefined : 'no'} className="font-brand text-[26px] narrow:text-[20px] leading-[30px] pb-[2px] break-words min-w-0">{profile?.name ? `Hola ${profile.name}` : 'PulpoPick'}</p>
         </div>
         <div className="flex items-center gap-sm shrink-0">
           <AvisoButton screen="Calendario" />
@@ -243,6 +249,22 @@ export function CalendarioPage() {
               </button>
             )}
           </div>
+          {removed?.fecha === selected && !planned.has(planId(removed)) && (
+            <div className="flex items-center justify-between gap-sm">
+              <p role="status" className="text-label-lg min-w-0 break-words">{removed.rutaNombre} quitada de este día</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setRemoved(null)
+                  void run(() => createPlan(removed), 'No se ha podido guardar en el calendario. Inténtalo de nuevo.')
+                }}
+                className="min-h-12 px-md inline-flex items-center gap-xs text-label-lg text-primary shrink-0"
+              >
+                <Icon name="undo" className="text-[20px]" />
+                Deshacer
+              </button>
+            </div>
+          )}
           {planes === null && !failed && <p role="status" className="text-body-md text-on-surface-variant">Cargando…</p>}
           {planes !== null && entries.length === 0 && !preview && (
             selected < today ? (
@@ -332,7 +354,11 @@ export function CalendarioPage() {
                   {own && e.plan && !e.jornada && (
                     <button
                       type="button"
-                      onClick={() => void run(() => deletePlan(e.plan!.id), 'No se ha podido quitar del calendario. Inténtalo de nuevo.')}
+                      onClick={() => {
+                        const { rutaId, rutaNombre, autorUid, fecha } = e.plan!
+                        setRemoved({ rutaId, rutaNombre, autorUid, fecha })
+                        void run(() => deletePlan(e.plan!.id), 'No se ha podido quitar del calendario. Inténtalo de nuevo.')
+                      }}
                       aria-label={`Quitar ${e.rutaNombre} de este día`}
                       className="min-h-12 w-full inline-flex items-center justify-center gap-sm text-label-lg text-on-surface-variant underline underline-offset-4"
                     >

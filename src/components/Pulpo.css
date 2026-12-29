@@ -69,6 +69,9 @@
   to { stroke-dashoffset: 28; }
 }
 
+/* Empty lists: it says hello and rests. */
+.pulpo-rests, .pulpo-rests * { animation-iteration-count: 4 !important; }
+
 /* Finished route: it hops with its arms up, and rests after a while to save battery. */
 .pulpo-party { position: relative; }
 .pulpo-party .pulpo-svg * { animation-iteration-count: 8; }

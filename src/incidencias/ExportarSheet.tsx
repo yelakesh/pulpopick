@@ -52,7 +52,7 @@ export function ExportarSheet({ incidencias, authorName, ruta, onClose }: Props)
   const total = `${chosen.length} ${chosen.length === 1 ? 'incidencia' : 'incidencias'}`
   return (
     <Sheet labelledBy="export-title" initialFocus={heading} keepOnBackdrop={file !== null || observaciones.trim() !== ''} onCancel={onClose}>
-      <h2 ref={heading} id="export-title" tabIndex={-1} className="text-title-lg">{file ? 'Parte listo' : ruta ? `Parte de ${ruta.nombre}` : `Parte de ${total}`}</h2>
+      <h2 ref={heading} id="export-title" tabIndex={-1} className="text-title-lg break-words">{file ? 'Parte listo' : ruta ? `Parte de ${ruta.nombre}` : `Parte de ${total}`}</h2>
       {file ? (
         <p className="text-body-md">{total} en PDF. Lleva nombres, rutas y paradas: compártelo solo con quien deba verlo.</p>
       ) : (
@@ -61,6 +61,7 @@ export function ExportarSheet({ incidencias, authorName, ruta, onClose }: Props)
           <label htmlFor="export-notes" className="text-label-lg">Observaciones (opcional)</label>
           <textarea
             id="export-notes"
+            name="export-notes"
             rows={4}
             value={observaciones}
             onChange={(e) => setObservaciones(e.target.value)}

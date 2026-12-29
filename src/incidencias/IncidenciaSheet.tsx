@@ -96,7 +96,7 @@ export function IncidenciaSheet({ paradas, onSave, onCancel }: Props) {
 
       <div className="flex flex-col gap-xs">
         <label htmlFor="incident-note" className="text-label-lg">Nota (opcional)</label>
-        <textarea id="incident-note" rows={2} value={nota} onChange={(e) => setNota(e.target.value)} maxLength={MAX_INCIDENT_NOTE_LENGTH} className="field" />
+        <textarea id="incident-note" name="incident-note" rows={2} value={nota} onChange={(e) => setNota(e.target.value)} maxLength={MAX_INCIDENT_NOTE_LENGTH} className="field" />
       </div>
 
       {error && (

@@ -66,6 +66,7 @@ export function AvisoSheet({ screen, onClose }: { screen: string; onClose: () =>
             <label htmlFor="aviso-text" className="text-label-lg">{tipo === 'Fallo' ? '¿Qué ha pasado?' : '¿Qué se te ha ocurrido?'}</label>
             <textarea
               id="aviso-text"
+              name="aviso-text"
               rows={4}
               value={texto}
               onChange={(e) => {

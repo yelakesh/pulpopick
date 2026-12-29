@@ -17,6 +17,6 @@ export function trailLength(points: { lat: number; lng: number }[]): number {
 export function formatDistance(meters: number): string {
   // Tens from 100 m on: the last digit would only flicker while driving.
   const rounded = meters < 100 ? Math.round(meters) : Math.round(meters / 10) * 10
-  if (rounded < 1000) return `${rounded} m`
-  return `${(meters / 1000).toLocaleString('es-ES', { maximumFractionDigits: 1 })} km`
+  if (rounded < 1000) return `${rounded}\u00a0m`
+  return `${(meters / 1000).toLocaleString('es-ES', { maximumFractionDigits: 1 })}\u00a0km`
 }

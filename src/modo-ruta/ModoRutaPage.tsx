@@ -447,7 +447,7 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
           </div>
         </div>
 
-        <section ref={bottomPanel} className="pointer-events-auto max-h-[56dvh] overflow-y-auto bg-surface-lowest border-t border-outline-variant rounded-t-lg px-lg pt-md pb-[max(16px,env(safe-area-inset-bottom))] flex flex-col gap-md short:gap-sm">
+        <section ref={bottomPanel} className="pointer-events-auto max-h-[56dvh] overflow-y-auto overscroll-contain bg-surface-lowest border-t border-outline-variant rounded-t-lg px-lg pt-md pb-[max(16px,env(safe-area-inset-bottom))] flex flex-col gap-md short:gap-sm">
           {problem && (
             <div role="alert" className="alert">
               <Icon name="location_off" className="text-[18px] shrink-0" />

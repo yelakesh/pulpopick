@@ -15,7 +15,7 @@ interface Props {
 export function ParadaSheet({ parada, onSave, onCancel }: Props) {
   const [nombre, setNombre] = useState(parada.nombre ?? '')
   const [nota, setNota] = useState(parada.nota ?? '')
-  const nameInput = useRef<HTMLInputElement>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
   const changed = nombre !== (parada.nombre ?? '') || nota !== (parada.nota ?? '')
 
   function handleSubmit(event: FormEvent) {
@@ -24,8 +24,8 @@ export function ParadaSheet({ parada, onSave, onCancel }: Props) {
   }
 
   return (
-    <Sheet labelledBy="stop-title" initialFocus={nameInput} keepOnBackdrop={changed} onCancel={onCancel}>
-      <h2 id="stop-title" className="text-title-lg">Parada {parada.orden}</h2>
+    <Sheet labelledBy="stop-title" initialFocus={heading} keepOnBackdrop={changed} onCancel={onCancel}>
+      <h2 ref={heading} id="stop-title" tabIndex={-1} className="text-title-lg">Parada {parada.orden}</h2>
       <form onSubmit={handleSubmit} className="flex flex-col gap-lg">
         <div className="flex flex-col gap-xs">
           <label htmlFor="stop-name" className="flex items-center gap-sm text-label-lg">
@@ -34,8 +34,8 @@ export function ParadaSheet({ parada, onSave, onCancel }: Props) {
           </label>
           <p id="stop-name-help" className="text-label-sm font-normal text-on-surface-variant">Para reconocerla en el mapa y en la lista.</p>
           <input
-            ref={nameInput}
             id="stop-name"
+            name="stop-name"
             type="text"
             value={nombre}
             onChange={(e) => setNombre(e.target.value)}
@@ -55,6 +55,7 @@ export function ParadaSheet({ parada, onSave, onCancel }: Props) {
           <p id="stop-note-help" className="text-label-sm font-normal text-on-surface-variant">Qué hay que hacer allí. La voz la lee al llegar.</p>
           <textarea
             id="stop-note"
+              name="stop-note"
             rows={3}
             value={nota}
             onChange={(e) => setNota(e.target.value)}
