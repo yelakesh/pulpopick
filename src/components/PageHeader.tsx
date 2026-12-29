@@ -13,7 +13,7 @@ export function PageHeader({ title, back }: { title: string; back?: boolean }) {
     window.scrollTo(0, 0)
   }, [])
   return (
-    <header className="sticky top-0 z-10 bg-surface border-b border-outline-variant px-lg py-sm flex items-center gap-sm">
+    <header className="sticky top-0 z-10 bg-surface border-b border-outline-variant px-lg pb-sm pt-[calc(var(--spacing-sm)+var(--safe-top))] flex items-center gap-sm">
       <Link
         to="/"
         aria-label={back ? 'Volver' : 'Volver al calendario'}

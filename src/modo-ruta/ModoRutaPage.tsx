@@ -48,7 +48,7 @@ export function ModoRutaPage() {
 
   if (error) {
     return (
-      <div className="min-h-dvh w-full max-w-[430px] mx-auto p-lg flex flex-col gap-lg">
+      <div className="min-h-dvh w-full max-w-[430px] mx-auto p-lg pt-[calc(var(--spacing-lg)+var(--safe-top))] flex flex-col gap-lg">
         <div role="alert" className="alert">
           <Icon name="error" className="text-[18px] shrink-0" />
           <span>{error}</span>
@@ -303,6 +303,17 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
     leave()
   }
 
+  // What would throw away the recorded trail waits for a confirmation.
+  const [discarding, setDiscarding] = useState<'leave' | 'repeat' | null>(null)
+
+  function repeatRoute() {
+    setDiscarding(null)
+    recorder.clear()
+    nav.restart()
+    reset()
+    setHistoryFailed(false)
+  }
+
   const lastDone = paradas.find((p) => p.id === validDone[validDone.length - 1]) ?? null
   const goingToStart = nav.hasGuide && !nav.started
   // The start of the trail before the first stop; the next stop once the route is under way.
@@ -338,7 +349,7 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
         <RouteMarkers paradas={paradas} doneIds={validDone} skippedIds={skippedIds} nextId={next?.id ?? null} />
       </MapView>
 
-      <div ref={topPanel} className="absolute top-0 inset-x-0 z-[1000] max-w-[430px] mx-auto p-md">
+      <div ref={topPanel} className="absolute top-0 inset-x-0 z-[1000] max-w-[430px] mx-auto p-md pt-[calc(var(--spacing-md)+var(--safe-top))]">
         <div className="bg-surface-lowest/95 border border-outline-variant rounded-md p-md flex flex-col gap-sm">
           <div className="flex items-center justify-between gap-sm">
             <div className="flex items-center gap-sm min-w-0">
@@ -504,7 +515,7 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
                     <Icon name="save" className="text-[22px]" />
                     {saving ? 'Guardando…' : 'Guardar recorrido y volver'}
                   </button>
-                  <button type="button" onClick={leaveWithoutSaving} disabled={saving} className="btn-secondary w-full">Volver sin guardar el recorrido</button>
+                  <button type="button" onClick={() => setDiscarding('leave')} disabled={saving} className="btn-secondary w-full">Volver sin guardar el recorrido</button>
                 </>
               ) : (
                 <Link to="/" className="btn-primary">Volver al calendario</Link>
@@ -512,12 +523,7 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
               <div className="flex gap-sm">
                 <button
                   type="button"
-                  onClick={() => {
-                    recorder.clear()
-                    nav.restart()
-                    reset()
-                    setHistoryFailed(false)
-                  }}
+                  onClick={() => (hasNewTrail ? setDiscarding('repeat') : repeatRoute())}
                   className="btn-secondary flex-1 px-sm"
                 >
                   <Icon name="replay" className="text-[20px]" />
@@ -630,6 +636,15 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
           busyLabel="Guardando…"
           onConfirm={() => void endRun(hasNewTrail)}
           onCancel={() => setEnding(false)}
+        />
+      )}
+      {discarding && (
+        <ConfirmDialog
+          title="¿Descartar el recorrido grabado?"
+          message={`Has grabado ${formatDistance(trailLength(recorder.points))} y no está guardado. No se puede deshacer.`}
+          confirmLabel={discarding === 'repeat' ? 'Descartar y repetir' : 'Descartar y volver'}
+          onConfirm={discarding === 'repeat' ? repeatRoute : leaveWithoutSaving}
+          onCancel={() => setDiscarding(null)}
         />
       )}
       {(saving || closing) && <LoadingOverlay message={closing ? 'Guardando jornada…' : 'Guardando recorrido…'} />}

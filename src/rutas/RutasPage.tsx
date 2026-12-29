@@ -70,7 +70,7 @@ export function RutasPage() {
   return (
     <div className="min-h-dvh w-full max-w-[430px] mx-auto flex flex-col">
       {/* Stays at the top over the photo; the shade keeps it readable over the list. */}
-      <div className="sticky top-0 z-20 -mb-[72px] h-[72px] px-lg flex items-center justify-between gap-sm bg-linear-to-b from-surface from-70% to-transparent">
+      <div className="sticky top-0 z-20 -mb-[calc(72px+var(--safe-top))] h-[calc(72px+var(--safe-top))] pt-[var(--safe-top)] px-lg flex items-center justify-between gap-sm bg-linear-to-b from-surface from-70% to-transparent">
         <Link to="/" aria-label="Volver al calendario" className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-surface/80 border border-outline">
           <Icon name="arrow_back" className="text-[24px]" />
         </Link>

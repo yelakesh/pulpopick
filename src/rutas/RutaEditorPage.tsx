@@ -83,7 +83,7 @@ export function RutaEditorPage() {
 
   if (error) {
     return (
-      <div className="min-h-dvh w-full max-w-[430px] mx-auto p-lg flex flex-col gap-lg">
+      <div className="min-h-dvh w-full max-w-[430px] mx-auto p-lg pt-[calc(var(--spacing-lg)+var(--safe-top))] flex flex-col gap-lg">
         <div role="alert" className="alert">
           <Icon name="error" className="text-[18px] shrink-0" />
           <span>{error}</span>

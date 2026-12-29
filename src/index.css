@@ -89,8 +89,10 @@
 
 html, body, #root { min-height: 100dvh; }
 /* Keeps a focused field clear of the sticky header and the bottom bar. */
-html { scroll-padding: 80px 0 260px; }
+html { scroll-padding: calc(80px + var(--safe-top)) 0 260px; }
 /* The browser's own pieces (scrollbars, caret, selected text) follow the dark theme. */
+/* Status bar and notch: the installed iPhone app draws underneath them. */
+:root { --safe-top: env(safe-area-inset-top, 0px); }
 :root { color-scheme: dark; accent-color: var(--color-primary); caret-color: var(--color-primary); }
 ::selection { background: var(--color-primary); color: var(--color-on-primary); }
 textarea { resize: none; }

@@ -364,7 +364,7 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
 
   return (
     <div className="min-h-dvh w-full max-w-[430px] mx-auto flex flex-col">
-      <header className="sticky top-0 z-[1100] bg-surface border-b border-outline-variant px-lg narrow:px-md py-sm flex items-center justify-between gap-sm">
+      <header className="sticky top-0 z-[1100] bg-surface border-b border-outline-variant px-lg narrow:px-md pb-sm pt-[calc(var(--spacing-sm)+var(--safe-top))] flex items-center justify-between gap-sm">
         <div className="flex items-center gap-sm min-w-0">
           <button
             type="button"
@@ -384,7 +384,7 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
         </div>
       </header>
 
-      <div ref={mapSectionRef} className="relative w-full h-[46dvh] min-h-[280px] scroll-mt-16 border-b border-outline-variant overflow-hidden">
+      <div ref={mapSectionRef} className="relative w-full h-[46dvh] min-h-[280px] scroll-mt-[calc(64px+var(--safe-top))] border-b border-outline-variant overflow-hidden">
         <MapView
           label="Mapa para añadir y mover paradas"
           position={position}
@@ -478,7 +478,7 @@ export function RutaEditor({ rutaId, initialNombre = '', initialParadas = [], in
                 enterKeyHint="done"
                 aria-invalid={nameError !== null}
                 aria-describedby={nameError ? 'route-name-error' : undefined}
-                className={`field flex-1 min-w-0 scroll-mt-20 ${nameError ? 'border-error' : ''}`}
+                className={`field flex-1 min-w-0 scroll-mt-[calc(80px+var(--safe-top))] ${nameError ? 'border-error' : ''}`}
               />
               {nameBefore && (
                 <button

@@ -22,7 +22,7 @@ function RouteView({ ruta }: { ruta: Ruta }) {
 
   return (
     <>
-      <MapView label={`Mapa de ${ruta.nombre}`} position={null} autoCenter={false} className="sticky top-[65px] h-[46dvh] shrink-0">
+      <MapView label={`Mapa de ${ruta.nombre}`} position={null} autoCenter={false} className="sticky top-[calc(65px+var(--safe-top))] h-[46dvh] shrink-0">
         <FitToStops paradas={frame} />
         <FlyToTarget target={target} />
         <TrackLine points={trail} />
