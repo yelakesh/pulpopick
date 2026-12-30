@@ -2,7 +2,11 @@
 
 Aplicación web instalable (PWA) para el conductor de un camión de recogida de residuos: graba una ruta con sus paradas, la guarda y otro día la sigue en el mapa, con guiado por voz.
 
-**[Ver la demo](DEMO_URL)**
+**[Ver la demo](https://jaunty-papayawhip-cod-15.hostingersite.com/)**
+
+| Correo | Contraseña |
+|---|---|
+| `demo@pulpopick.example` | `Demo-PulpoPick-2026` |
 
 ## Qué se puede hacer
 
@@ -15,7 +19,7 @@ Aplicación web instalable (PWA) para el conductor de un camión de recogida de 
 
 ## Cómo probarla
 
-1. Abre la demo, mejor en el móvil, y entra con la cuenta de prueba. No hay registro: las cuentas se crean a mano.
+1. Abre la demo, mejor en el móvil, y entra con la cuenta de arriba. No hay registro: las cuentas se crean a mano.
 2. Abre la «Ruta de prueba» y pulsa para iniciarla.
 3. Marca las paradas como hechas y mira el historial y el calendario.
 
