@@ -1,6 +1,7 @@
 import { collection, deleteDoc, doc, onSnapshot, query, serverTimestamp, setDoc, Timestamp, where, type Unsubscribe } from 'firebase/firestore'
 import { db } from '../firebase/config'
 import { dropCopy, saveOrQueue, settleOrQueue, type SaveResult } from '../firebase/pendingWrites'
+import { readJornadaData } from '../firebase/sanitize'
 import type { Jornada, NuevaJornada } from '../types'
 
 const jornadasCollection = collection(db, 'jornadas')
@@ -37,7 +38,7 @@ export function subscribeToJornadas(
     { includeMetadataChanges: true },
     (snapshot) => {
       const jornadas = snapshot.docs.map((d) => ({
-        ...(d.data() as Omit<Jornada, 'id'>),
+        ...readJornadaData(d.data()),
         id: d.id,
         sinSubir: d.metadata.hasPendingWrites,
       }))

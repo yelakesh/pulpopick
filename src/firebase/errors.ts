@@ -17,7 +17,7 @@ export function firestoreErrorMessage(error: unknown): string {
 
 export function saveErrorMessage(error: unknown): string {
   if (error instanceof FirebaseError && error.code === 'permission-denied') {
-    return 'Tu cuenta no tiene permiso para guardar rutas. Pide al administrador que te autorice.'
+    return 'Esta cuenta no tiene permiso para guardar. Con la cuenta de invitado solo se puede mirar.'
   }
   return 'No se ha podido guardar la ruta. Tus paradas siguen aquí: revisa la conexión y vuelve a pulsar Guardar.'
 }

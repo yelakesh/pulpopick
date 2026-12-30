@@ -2,6 +2,13 @@
 
 La versión más reciente va arriba. El número que muestra la app sale de `package.json`, y la pantalla de novedades, de este archivo: solo entiende líneas `##`, `###` y `-`, con negritas.
 
+## 1.10.1 (30 de diciembre de 2026)
+
+### Cambios
+- **Invitado**: ahora solo puede mirar; nada de lo que haga se guarda.
+- **Rutas con datos estropeados**: ya no impiden ver la lista; las paradas que no se entienden se omiten.
+- **Si una pantalla falla**, sale un aviso en español con un botón para volver al inicio.
+
 ## 1.10.0 (30 de diciembre de 2026)
 
 ### Novedades

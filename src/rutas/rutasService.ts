@@ -2,6 +2,7 @@ import { collection, deleteDoc, doc, getDocFromServer, getDocsFromServer, onSnap
 import { db } from '../firebase/config'
 import { dropCopy, saveOrQueue, settleOrQueue, type SaveResult } from '../firebase/pendingWrites'
 import { readDoc } from '../firebase/readDoc'
+import { readRutaData } from '../firebase/sanitize'
 import type { Parada, PuntoRastro, Ruta } from '../types'
 
 const rutasCollection = collection(db, 'rutas')
@@ -19,7 +20,7 @@ export function subscribeToRutas(
     // Also told when a route saved without network finally reaches the server.
     { includeMetadataChanges: true },
     (snapshot) => {
-      const rutas = snapshot.docs.map((d) => ({ ...(d.data() as Omit<Ruta, 'id'>), id: d.id, sinSubir: d.metadata.hasPendingWrites }))
+      const rutas = snapshot.docs.map((d) => ({ ...readRutaData(d.data()), id: d.id, sinSubir: d.metadata.hasPendingWrites }))
       // No date yet means just saved and not sent: those go first.
       const time = (r: Ruta) => r.actualizadaEn?.toMillis() ?? Number.MAX_SAFE_INTEGER
       rutas.sort((a, b) => time(b) - time(a))
@@ -36,13 +37,13 @@ export async function deleteRuta(id: string): Promise<void> {
 
 export async function getRuta(id: string): Promise<Ruta | null> {
   const snapshot = await readDoc(doc(db, 'rutas', id))
-  return snapshot.exists() ? { ...(snapshot.data() as Omit<Ruta, 'id'>), id: snapshot.id } : null
+  return snapshot.exists() ? { ...readRutaData(snapshot.data()), id: snapshot.id } : null
 }
 
 /** For the backup: straight from the server, never the possibly old copy on the phone. */
 export async function fetchRutas(ownerUid: string | null): Promise<Ruta[]> {
   const snapshot = await getDocsFromServer(ownerUid ? query(rutasCollection, where('propietarioUid', '==', ownerUid)) : rutasCollection)
-  return snapshot.docs.map((d) => ({ ...(d.data() as Omit<Ruta, 'id'>), id: d.id }))
+  return snapshot.docs.map((d) => ({ ...readRutaData(d.data()), id: d.id }))
 }
 
 export async function isIdTaken(id: string): Promise<boolean> {

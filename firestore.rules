@@ -9,6 +9,18 @@ service cloud.firestore {
     function admin() {
       return get(/databases/$(database)/documents/usuariosPermitidos/$(request.auth.uid)).data.get('admin', false) == true;
     }
+    // Set by hand in the console (field `soloLectura`, boolean): looks but writes nothing. For the public demo
+    // account, whose password anybody knows.
+    function puedeEscribir() {
+      return autorizado()
+        && get(/databases/$(database)/documents/usuariosPermitidos/$(request.auth.uid)).data.get('soloLectura', false) != true;
+    }
+    // Set by hand in the console (field `soloLectura`, boolean): looks but writes nothing. For the public demo
+    // account, whose password anybody knows.
+    function puedeEscribir() {
+      return autorizado()
+        && get(/databases/$(database)/documents/usuariosPermitidos/$(request.auth.uid)).data.get('soloLectura', false) != true;
+    }
     function propia() {
       return resource.data.propietarioUid == request.auth.uid;
     }
@@ -26,13 +38,13 @@ service cloud.firestore {
       // A normal user must filter the query by their own uid, or it is rejected.
       allow list: if autorizado() && (propia() || admin());
       // Not even the administrator deletes someone else's route.
-      allow delete: if autorizado() && propia();
-      allow create: if autorizado()
+      allow delete: if puedeEscribir() && propia();
+      allow create: if puedeEscribir()
         && rutaValida(request.resource.data)
         && request.resource.data.propietarioUid == request.auth.uid
         && request.resource.data.creadaEn == request.time;
       // The owner or the administrator; nobody can change who created it.
-      allow update: if autorizado()
+      allow update: if puedeEscribir()
         && (propia() || admin())
         && rutaValida(request.resource.data)
         && request.resource.data.propietarioUid == resource.data.propietarioUid
@@ -69,11 +81,11 @@ service cloud.firestore {
     match /incidencias/{incidenciaId} {
       allow get: if autorizado() && (resource == null || resource.data.autorUid == request.auth.uid || admin());
       allow list: if autorizado() && (resource.data.autorUid == request.auth.uid || admin());
-      allow create: if autorizado() && incidenciaValida(request.resource.data);
-      allow update: if autorizado()
+      allow create: if puedeEscribir() && incidenciaValida(request.resource.data);
+      allow update: if puedeEscribir()
         && ((resource.data.autorUid == request.auth.uid && incidenciaValida(request.resource.data))
           || ((resource.data.autorUid == request.auth.uid || admin()) && soloMarcaLeida()));
-      allow delete: if autorizado() && resource.data.autorUid == request.auth.uid;
+      allow delete: if puedeEscribir() && resource.data.autorUid == request.auth.uid;
     }
     // History of routes done. The author sees and deletes theirs; the administrator only looks. Nobody edits.
     function jornadaValida(j) {
@@ -92,9 +104,9 @@ service cloud.firestore {
     match /jornadas/{jornadaId} {
       allow get: if autorizado() && (resource == null || resource.data.autorUid == request.auth.uid || admin());
       allow list: if autorizado() && (resource.data.autorUid == request.auth.uid || admin());
-      allow create: if autorizado() && jornadaValida(request.resource.data);
+      allow create: if puedeEscribir() && jornadaValida(request.resource.data);
       // Deleting one that never arrived is not an error.
-      allow delete: if autorizado() && (resource == null || resource.data.autorUid == request.auth.uid);
+      allow delete: if puedeEscribir() && (resource == null || resource.data.autorUid == request.auth.uid);
     }
     // The calendar: which routes a driver intends to do each day. The author adds and removes theirs;
     // the administrator only looks. The id keeps one per driver, day and route.
@@ -110,9 +122,9 @@ service cloud.firestore {
     match /planificadas/{planId} {
       allow get: if autorizado() && (resource == null || resource.data.autorUid == request.auth.uid || admin());
       allow list: if autorizado() && (resource.data.autorUid == request.auth.uid || admin());
-      allow create: if autorizado() && planValido(request.resource.data, planId);
+      allow create: if puedeEscribir() && planValido(request.resource.data, planId);
       // Removing one that never arrived is not an error.
-      allow delete: if autorizado() && (resource == null || resource.data.autorUid == request.auth.uid);
+      allow delete: if puedeEscribir() && (resource == null || resource.data.autorUid == request.auth.uid);
     }
     // Each user reads their own document (greeting and role); the administrator also the others, to show
     // whose each route is. Who is allowed is still decided by hand in the console.

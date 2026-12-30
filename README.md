@@ -19,9 +19,9 @@ No hace falta cuenta: pulsa **Probar como invitado**.
 
 1. Abre la demo, mejor en el móvil, y pulsa **Probar como invitado**. No hay registro: las cuentas se crean a mano.
 2. Abre la «Ruta de prueba» y pulsa para iniciarla.
-3. Marca las paradas como hechas y mira el historial y el calendario.
+3. Marca las paradas como hechas y prueba el resto de pantallas.
 
-La cuenta de prueba es compartida y solo ve sus propios datos. No escribas información personal.
+La cuenta de invitado es compartida y de solo lectura: ve sus rutas de ejemplo y puede probar el modo ruta, pero no se guarda nada.
 
 ## Tecnologías
 

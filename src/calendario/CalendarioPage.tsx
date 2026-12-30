@@ -186,6 +186,12 @@ export function CalendarioPage() {
           </div>
         )}
         <SubidasFallidas />
+        {profile?.readOnly && (
+          <div role="status" className="rounded-md px-md py-sm border border-outline-variant bg-surface-container flex items-center gap-sm text-body-md">
+            <Icon name="visibility" className="text-[22px] text-primary shrink-0" />
+            <span>Modo invitado: puedes mirar y probar el modo ruta, pero no se guarda nada.</span>
+          </div>
+        )}
         {!online && (
           <div role="status" className="rounded-md px-md py-sm border border-outline-variant bg-surface-container flex items-center gap-sm text-body-md">
             <Icon name="cloud_off" className="text-[22px] text-primary shrink-0" />
