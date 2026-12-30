@@ -18,6 +18,7 @@ Aplicación web instalable (PWA) para que un conductor de camión de recogida de
 
 ### Dentro del MVP
 - Login con email y contraseña (Firebase Auth). Solo cuentas creadas manualmente por el administrador.
+- Botón "Probar como invitado" en el login, para enseñar la app: entra con la cuenta de prueba de `VITE_DEMO_EMAIL` y `VITE_DEMO_PASSWORD`, que no es administradora. Sin esas variables no aparece.
 - Lista de rutas guardadas, con nombre y número de paradas.
 - Crear ruta nueva: nombre, marcar paradas con el GPS actual (botón "Marcar parada") o manteniendo el dedo en el mapa. Un toque suelto no añade nada.
 - Numeración automática de paradas. Durante la grabación, en el orden en que se marcan; en una ruta con rastro, la parada nueva entra donde el rastro pasa por ella (al final si queda lejos). Se pueden mover una posición antes o después.

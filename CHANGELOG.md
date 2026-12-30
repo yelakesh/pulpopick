@@ -2,6 +2,11 @@
 
 La versión más reciente va arriba. El número que muestra la app sale de `package.json`, y la pantalla de novedades, de este archivo: solo entiende líneas `##`, `###` y `-`, con negritas.
 
+## 1.10.0 (30 de diciembre de 2026)
+
+### Novedades
+- **Probar como invitado**: un botón en la pantalla de entrada para ver la app sin escribir ninguna cuenta.
+
 ## 1.9.2 (29 de diciembre de 2026)
 
 ### Cambios

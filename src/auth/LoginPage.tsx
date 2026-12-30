@@ -10,6 +10,11 @@ import { Icon } from '../components/Icon'
 import { useScreen } from '../components/useScreen'
 import { PulpoPeek } from './PulpoPeek'
 
+// Shared demo account for visitors. Not a secret: it ends up in the public bundle, and the Firestore rules only
+// let it see its own data. Without both variables there is no guest button.
+const demoEmail = import.meta.env.VITE_DEMO_EMAIL
+const demoPassword = import.meta.env.VITE_DEMO_PASSWORD
+
 export function LoginPage() {
   const { user, signIn } = useAuth()
   const [email, setEmail] = useState('')
@@ -34,9 +39,14 @@ export function LoginPage() {
       ;(empty.email ? emailInput : passwordInput).current?.focus()
       return
     }
+    await enter(email.trim(), password)
+  }
+
+  async function enter(withEmail: string, withPassword: string) {
+    setError(null)
     setSubmitting(true)
     try {
-      await signIn(email.trim(), password)
+      await signIn(withEmail, withPassword)
     } catch (err) {
       setError(authErrorMessage(err))
     } finally {
@@ -146,6 +156,20 @@ export function LoginPage() {
               <Icon name="login" className="text-[20px]" />
               {submitting ? 'Entrando…' : 'Entrar'}
             </button>
+            {demoEmail && demoPassword && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMissing({ email: false, password: false })
+                  void enter(demoEmail, demoPassword)
+                }}
+                disabled={submitting || !isFirebaseConfigured}
+                className="btn-secondary"
+              >
+                <Icon name="person" className="text-[20px]" />
+                Probar como invitado
+              </button>
+            )}
           </form>
         </section>
 

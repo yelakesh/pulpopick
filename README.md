@@ -4,9 +4,7 @@ Aplicación web instalable (PWA) para el conductor de un camión de recogida de 
 
 **[Ver la demo](https://jaunty-papayawhip-cod-15.hostingersite.com/)**
 
-| Correo | Contraseña |
-|---|---|
-| `demo@pulpopick.example` | `123456` |
+No hace falta cuenta: pulsa **Probar como invitado**.
 
 ## Qué se puede hacer
 
@@ -19,7 +17,7 @@ Aplicación web instalable (PWA) para el conductor de un camión de recogida de 
 
 ## Cómo probarla
 
-1. Abre la demo, mejor en el móvil, y entra con la cuenta de arriba. No hay registro: las cuentas se crean a mano.
+1. Abre la demo, mejor en el móvil, y pulsa **Probar como invitado**. No hay registro: las cuentas se crean a mano.
 2. Abre la «Ruta de prueba» y pulsa para iniciarla.
 3. Marca las paradas como hechas y mira el historial y el calendario.
 
