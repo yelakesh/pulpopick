@@ -6,7 +6,7 @@ Aplicación web instalable (PWA) para el conductor de un camión de recogida de 
 
 | Correo | Contraseña |
 |---|---|
-| `demo@pulpopick.example` | `Demo-PulpoPick-2026` |
+| `demo@pulpopick.example` | `123456` |
 
 ## Qué se puede hacer
 
