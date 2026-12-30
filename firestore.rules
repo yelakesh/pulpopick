@@ -15,12 +15,6 @@ service cloud.firestore {
       return autorizado()
         && get(/databases/$(database)/documents/usuariosPermitidos/$(request.auth.uid)).data.get('soloLectura', false) != true;
     }
-    // Set by hand in the console (field `soloLectura`, boolean): looks but writes nothing. For the public demo
-    // account, whose password anybody knows.
-    function puedeEscribir() {
-      return autorizado()
-        && get(/databases/$(database)/documents/usuariosPermitidos/$(request.auth.uid)).data.get('soloLectura', false) != true;
-    }
     function propia() {
       return resource.data.propietarioUid == request.auth.uid;
     }
