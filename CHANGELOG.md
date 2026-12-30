@@ -2,6 +2,11 @@
 
 La versión más reciente va arriba. El número que muestra la app sale de `package.json`, y la pantalla de novedades, de este archivo: solo entiende líneas `##`, `###` y `-`, con negritas.
 
+## 1.10.2 (30 de diciembre de 2026)
+
+### Cambios
+- **Invitado**: al completar una ruta ya no sale un error; se avisa de que no se guarda en el historial.
+
 ## 1.10.1 (30 de diciembre de 2026)
 
 ### Cambios

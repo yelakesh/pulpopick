@@ -2,6 +2,7 @@ import type { Map as LeafletMap } from 'leaflet'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/authContext'
+import { useProfile } from '../auth/useProfile'
 import { AvisoButton } from '../avisos/AvisoButton'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Delayed } from '../components/Delayed'
@@ -105,6 +106,7 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
   const wakeLock = useWakeLock(true)
   const heading = useScreen(ruta.nombre)
   const uid = useAuth().user?.uid
+  const readOnly = useProfile()?.readOnly === true
   const { doneIds, skipped, markDone, markSkipped, undoLast, reset, getHours, getJornadaId, setJornadaId } = useRouteProgress(ruta.id)
   const voice = useVoice()
   const { say } = voice
@@ -482,7 +484,15 @@ function RouteRunner({ ruta }: { ruta: Ruta }) {
             </p>
           )}
 
-          {historyFailed && (
+          {/* The guest is always refused: that is expected, so it is neither an error nor worth retrying. */}
+          {historyFailed && readOnly && (
+            <p role="status" className="flex items-center gap-sm text-body-md text-on-surface-variant">
+              <Icon name="visibility" className="text-[22px] text-primary shrink-0" />
+              Modo invitado: este recorrido no se guarda en el historial.
+            </p>
+          )}
+
+          {historyFailed && !readOnly && (
             <>
               <div role="alert" className="alert">
                 <Icon name="error" className="text-[18px] shrink-0" />
